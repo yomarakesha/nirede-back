@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-page: #ffffff;
+  --color-card: #ffffff;
+
+  --color-brand-50: #edf8f3;
+  --color-brand-100: #d3eee2;
+  --color-brand-200: #a8dcc6;
+  --color-brand-300: #72c3a3;
+  --color-brand-500: #1d8663;
+  --color-brand-600: #0e6b4e;
+  --color-brand-700: #0b5840;
+  --color-brand-800: #0a4634;
+  --color-brand-900: #083a2b;
+
+  --color-gold-50: #fff8e5;
+  --color-gold-100: #fdedc0;
+  --color-gold-300: #f6cd6a;
+  --color-gold-400: #f2b93b;
+  --color-gold-600: #c88a0e;
+  --color-gold-800: #7a5205;
+  --color-gold-900: #5c3d03;
+
+  --color-surface: #f3f5f4;
+  --color-surface-strong: #e7ebe9;
+
+  --animate-route: route-dash 1.2s linear infinite;
+  --animate-swing: swing 2.6s ease-in-out infinite;
+  --animate-shake: shake 0.6s ease-in-out both;
+  --animate-pop: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s both;
+
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+
+  @keyframes pop {
+    from {
+      transform: scale(0);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes route-dash {
+    to {
+      stroke-dashoffset: -20;
+    }
+  }
+
+  @keyframes swing {
+    0%,
+    100% {
+      transform: rotate(-6deg);
+    }
+    50% {
+      transform: rotate(6deg);
+    }
+  }
+}
+
+.dark {
+  color-scheme: dark;
+
+  --color-page: #0b1110;
+  --color-card: #121a17;
+  --color-surface: #1a2320;
+  --color-surface-strong: #232e2a;
+
+  --color-neutral-50: #161e1b;
+  --color-neutral-100: #1e2825;
+  --color-neutral-200: #2a3531;
+  --color-neutral-300: #3b4743;
+  --color-neutral-400: #6e7b76;
+  --color-neutral-500: #8f9b96;
+  --color-neutral-600: #a9b3af;
+  --color-neutral-700: #c0c9c5;
+  --color-neutral-800: #d6dedb;
+  --color-neutral-900: #e8eeeb;
+  --color-neutral-950: #f4f7f6;
+
+  --color-brand-50: #102a20;
+  --color-brand-100: #15372a;
+  --color-gold-50: #2a2411;
+  --color-gold-100: #3b3115;
+  --color-rose-50: #2f161a;
+  --color-rose-100: #401c22;
+}
+
+@layer base {
+  body {
+    @apply bg-page text-neutral-900 antialiased;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  [role="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
