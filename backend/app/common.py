@@ -1,19 +1,32 @@
 """Schemas shared across modules."""
 
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 from pydantic import BaseModel, computed_field, model_validator
 
 from app.storage import media_url
 
+VIDEO_EXTENSIONS = (".mp4", ".webm", ".mov")
+
+
+def media_kind(path: str) -> Literal["photo", "video"]:
+    return "video" if path.lower().endswith(VIDEO_EXTENSIONS) else "photo"
+
 
 class PhotoOut(BaseModel):
+    """A gallery item: a photo or a video, told apart by the file extension."""
+
     path: str
 
     @computed_field
     @property
     def url(self) -> str:
         return media_url(self.path) or ""
+
+    @computed_field
+    @property
+    def kind(self) -> Literal["photo", "video"]:
+        return media_kind(self.path)
 
 
 class PhotosIn(BaseModel):

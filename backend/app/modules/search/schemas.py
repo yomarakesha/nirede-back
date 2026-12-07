@@ -36,5 +36,7 @@ class SearchOut(BaseModel):
     category: CategoryBrief | None
     total_shops: int
     total_malls: int
+    # Shop-in-mall entries: a shop in two malls counts twice ("Показать 9 мест").
+    total_places: int
     groups: list[SearchGroup]
     similar_categories: list[CategoryBrief]

@@ -79,10 +79,10 @@ async def test_user_with_both_gets_one(session):
     assert await _recipients(session, promo) == [u.id]
 
 
-async def test_respects_toggles(session):
+async def test_respects_toggle(session):
     mall, shop = await _world(session)
-    fav_off = await make_user(session, phone="+99365000001", notify_favorite_shops=False)
-    mall_off = await make_user(session, phone="+99365000002", notify_my_malls=False)
+    fav_off = await make_user(session, phone="+99365000001", notify_promotions=False)
+    mall_off = await make_user(session, phone="+99365000002", notify_promotions=False)
     await _fav(session, fav_off, shop)
     await _my_mall(session, mall_off, mall)
     promo = await make_promotion(session, shop)

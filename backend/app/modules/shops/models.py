@@ -46,11 +46,18 @@ class Shop(TimestampMixin, Base):
 
     name: Mapped[str] = mapped_column(String(100))
     logo: Mapped[str | None] = mapped_column(String(255))
+    # Short line under the name: "Женская одежда".
+    tagline_ru: Mapped[str | None] = mapped_column(String(100))
+    tagline_tk: Mapped[str | None] = mapped_column(String(100))
+    description_ru: Mapped[str | None] = mapped_column(Text)
+    description_tk: Mapped[str | None] = mapped_column(Text)
     phone: Mapped[str | None] = mapped_column(String(32))
     opens_at: Mapped[time | None] = mapped_column(Time)
     closes_at: Mapped[time | None] = mapped_column(Time)
     how_to_find_ru: Mapped[str | None] = mapped_column(Text)
     how_to_find_tk: Mapped[str | None] = mapped_column(Text)
+    instagram: Mapped[str | None] = mapped_column(String(64))
+    tiktok: Mapped[str | None] = mapped_column(String(64))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     owner_id: Mapped[int | None] = mapped_column(

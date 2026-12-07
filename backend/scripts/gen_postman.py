@@ -58,8 +58,7 @@ EXAMPLES: dict[tuple[str, str], Any] = {
     ("PATCH", "/api/v1/me"): {
         "name": "Аман",
         "language": "ru",
-        "notify_favorite_shops": True,
-        "notify_my_malls": True,
+        "notify_promotions": True,
     },
     ("POST", "/api/v1/me/devices"): {"token": "{{device_token}}", "platform": "android"},
     ("POST", "/api/v1/me/seller-applications"): {

@@ -87,3 +87,31 @@ async def save_image(file: UploadFile, storage: Storage) -> str:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "image_too_large")
     webp = await asyncio.to_thread(_to_webp, data)
     return await storage.save(webp, "webp")
+
+
+# Shop gallery videos are stored as uploaded: no transcoding, only a type and size check.
+VIDEO_TYPES = {"video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov"}
+VIDEO_MAX_BYTES = 50 * 1024 * 1024
+_CHUNK = 1024 * 1024
+
+
+def _looks_like_video(data: bytes, ext: str) -> bool:
+    if ext == "webm":
+        return data[:4] == b"\x1a\x45\xdf\xa3"  # EBML header
+    return data[4:8] == b"ftyp"  # ISO base media (mp4, mov)
+
+
+async def save_video(file: UploadFile, storage: Storage) -> str:
+    ext = VIDEO_TYPES.get(file.content_type or "")
+    if ext is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_video")
+    chunks, size = [], 0
+    while chunk := await file.read(_CHUNK):
+        size += len(chunk)
+        if size > VIDEO_MAX_BYTES:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "video_too_large")
+        chunks.append(chunk)
+    data = b"".join(chunks)
+    if not _looks_like_video(data, ext):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_video")
+    return await storage.save(data, ext)

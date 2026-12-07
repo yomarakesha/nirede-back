@@ -98,83 +98,201 @@ MALLS = [
     },
 ]
 
-# (slug, name_ru, name_tk, aliases_ru, aliases_tk, children)
+
+def _cat(slug, name_ru, name_tk, *, aliases_ru=None, aliases_tk=None, subtitle=None, children=()):
+    """A category node. `subtitle` is (ru, tk), shown on root tiles."""
+    return {
+        "slug": slug,
+        "name_ru": name_ru,
+        "name_tk": name_tk,
+        "search_aliases_ru": aliases_ru,
+        "search_aliases_tk": aliases_tk,
+        "subtitle_ru": subtitle[0] if subtitle else None,
+        "subtitle_tk": subtitle[1] if subtitle else None,
+        "children": list(children),
+    }
+
+
+# Mirrors the "Каталог" screens of the 2.0 redesign; roots in catalog order.
 CATEGORIES = [
-    (
-        "women",
-        "Женщинам",
-        "Aýallara",
-        "женская одежда",
-        "aýal eşikleri",
-        [
-            ("women-outerwear", "Верхняя одежда", "Daşky eşik", "пальто куртки", "palto kurtka"),
-            ("women-dresses", "Платья", "Köýnekler", "платье", "köýnek"),
-            ("women-shoes", "Женская обувь", "Aýal aýakgaplary", "туфли сапоги", "tufli"),
+    _cat(
+        "clothes",
+        "Одежда",
+        "Eşik",
+        subtitle=("Женская, мужская", "Aýal, erkek"),
+        children=[
+            _cat(
+                "clothes-women",
+                "Женщинам",
+                "Aýallara",
+                aliases_ru="женская женское женские",
+                aliases_tk="aýal",
+                children=[
+                    _cat("women-coats", "Пальто", "Palto", aliases_ru="верхняя одежда"),
+                    _cat("women-dresses", "Платья", "Köýnekler", aliases_ru="платье"),
+                    _cat("women-blouses", "Блузки и рубашки", "Bluzkalar we köýnekler"),
+                    _cat("women-trousers", "Джинсы и брюки", "Jinsiler we balaklar"),
+                    _cat("women-shoes", "Обувь", "Aýakgap"),
+                    _cat("women-bags", "Сумки", "Sumkalar", aliases_ru="сумка"),
+                    _cat("women-scarves", "Платки и шарфы", "Ýaglyklar we şarflar"),
+                ],
+            ),
+            _cat(
+                "clothes-men",
+                "Мужчинам",
+                "Erkeklere",
+                aliases_ru="мужская мужское мужские",
+                aliases_tk="erkek",
+                children=[
+                    _cat("men-suits", "Костюмы", "Kostýumlar", aliases_ru="пиджак брюки"),
+                    _cat("men-shirts", "Рубашки", "Köýnekler"),
+                    _cat("men-outerwear", "Верхняя одежда", "Daşky eşik", aliases_ru="куртки"),
+                ],
+            ),
+            _cat("clothes-kids", "Детям", "Çagalara", aliases_ru="детская детское"),
+            _cat("clothes-sport", "Спорт", "Sport", aliases_ru="спортивная"),
         ],
     ),
-    (
-        "men",
-        "Мужчинам",
-        "Erkeklere",
-        "мужская одежда",
-        "erkek eşikleri",
-        [
-            ("men-suits", "Костюмы", "Kostýumlar", "пиджак брюки", "pijak balak"),
-            ("men-shoes", "Мужская обувь", "Erkek aýakgaplary", "ботинки кроссовки", "krossowka"),
+    _cat(
+        "shoes",
+        "Обувь",
+        "Aýakgap",
+        subtitle=("Кроссовки, туфли", "Krossowkalar, tufliler"),
+        children=[
+            _cat(
+                "shoes-women",
+                "Женская",
+                "Aýal",
+                aliases_ru="женская обувь",
+                children=[
+                    _cat("shoes-women-heels", "Туфли", "Tufliler"),
+                    _cat("shoes-women-boots", "Сапоги и ботфорты", "Ädikler"),
+                    _cat("shoes-women-sneakers", "Кроссовки", "Krossowkalar"),
+                    _cat("shoes-women-ankle", "Ботильоны", "Botilonlar"),
+                    _cat("shoes-women-flats", "Балетки и мокасины", "Baletkalar we mokasinler"),
+                ],
+            ),
+            _cat("shoes-men", "Мужская", "Erkek", aliases_ru="мужская обувь ботинки кроссовки"),
+            _cat("shoes-kids", "Детская", "Çaga", aliases_ru="детская обувь"),
+            _cat("shoes-winter", "Зимняя", "Gyşky", aliases_ru="сапоги валенки"),
         ],
     ),
-    (
-        "kids",
-        "Детям",
-        "Çagalara",
-        "детская одежда",
-        "çaga eşikleri",
-        [
-            ("kids-clothes", "Детская одежда", "Çaga eşikleri", None, None),
-            ("toys", "Игрушки", "Oýunjaklar", "игрушка", "oýunjak"),
-        ],
-    ),
-    (
+    _cat(
         "electronics",
         "Электроника",
         "Elektronika",
-        "техника",
-        "tehnika",
-        [
-            ("phones", "Телефоны", "Telefonlar", "смартфон айфон", "smartfon"),
-            ("laptops", "Ноутбуки", "Noutbuklar", "ноутбук компьютер", "noutbuk kompýuter"),
-            (
-                "gadgets",
-                "Аксессуары и гаджеты",
-                "Aksessuarlar we gajetler",
-                "наушники зарядка",
-                "nauşnik",
-            ),
+        aliases_ru="техника",
+        aliases_tk="tehnika",
+        subtitle=("Телевизоры, аудио", "Telewizorlar, audio"),
+        children=[
+            _cat("tv", "Телевизоры", "Telewizorlar", aliases_ru="телевизор"),
+            _cat("audio", "Аудио", "Audio", aliases_ru="колонки"),
+            _cat("photo-video", "Фото и видео", "Surat we wideo", aliases_ru="фотоаппарат"),
+            _cat("games", "Игры", "Oýunlar", aliases_ru="приставка консоль"),
         ],
     ),
-    (
+    _cat(
+        "gadgets",
+        "Смартфоны и гаджеты",
+        "Smartfonlar we gajetler",
+        aliases_ru="телефоны",
+        aliases_tk="telefonlar",
+        subtitle=("Смартфоны, техника", "Smartfonlar, tehnika"),
+        children=[
+            _cat("smartphones", "Смартфоны", "Smartfonlar", aliases_ru="телефон айфон"),
+            _cat("smartwatches", "Умные часы", "Akylly sagatlar"),
+            _cat("headphones", "Наушники", "Nauşnikler", aliases_ru="наушники"),
+            _cat("gadget-accessories", "Аксессуары", "Aksessuarlar", aliases_ru="чехол зарядка"),
+        ],
+    ),
+    _cat(
         "beauty",
-        "Красота",
-        "Gözellik",
-        "косметика парфюм",
-        "kosmetika atyr",
-        [
-            ("cosmetics", "Косметика", "Kosmetika", "макияж крем", "krem"),
-            ("perfume", "Парфюмерия", "Atyrlar", "духи", "atyr"),
+        "Косметика и уход",
+        "Kosmetika we ideg",
+        subtitle=("Макияж, парфюм", "Makiýaž, atyr"),
+        children=[
+            _cat("makeup", "Макияж", "Makiýaž", aliases_ru="помада тушь"),
+            _cat("skincare", "Уход за кожей", "Deri ideg", aliases_ru="крем"),
+            _cat("perfume", "Парфюмерия", "Atyrlar", aliases_ru="духи", aliases_tk="atyr"),
+            _cat("hygiene", "Гигиена", "Arassaçylyk"),
         ],
     ),
-    (
-        "home",
-        "Дом",
-        "Öý",
-        "товары для дома",
-        "öý harytlary",
-        [
-            ("kitchen", "Кухня", "Aşhana", "посуда", "gap-gaç"),
-            ("textile", "Текстиль", "Dokma", "ткани шторы", "mata perde"),
+    _cat(
+        "computers",
+        "Компьютеры и ноутбуки",
+        "Kompýuterler we noutbuklar",
+        subtitle=("Ноутбуки, ПК", "Noutbuklar, PK"),
+        children=[
+            _cat("laptops", "Ноутбуки", "Noutbuklar", aliases_ru="ноутбук"),
+            _cat("desktops", "Компьютеры", "Kompýuterler", aliases_ru="компьютер пк"),
+            _cat("peripherals", "Периферия", "Periferiýa", aliases_ru="мышь клавиатура"),
+            _cat("office-equipment", "Оргтехника", "Ofis tehnikasy", aliases_ru="принтер"),
+        ],
+    ),
+    _cat(
+        "appliances",
+        "Бытовая техника",
+        "Öý tehnikasy",
+        subtitle=("Для кухни, климат", "Aşhana, klimat"),
+        children=[
+            _cat("large-appliances", "Крупная техника", "Iri tehnika", aliases_ru="холодильник"),
+            _cat("kitchen-appliances", "Для кухни", "Aşhana üçin", aliases_ru="микроволновка"),
+            _cat("cleaning", "Уборка и стирка", "Arassalamak we ýuwmak", aliases_ru="пылесос"),
+            _cat("climate", "Климат", "Klimat", aliases_ru="кондиционер"),
+        ],
+    ),
+    _cat(
+        "kitchen",
+        "Посуда и кухня",
+        "Gap-gaç we aşhana",
+        aliases_ru="посуда",
+        aliases_tk="gap-gaç",
+        subtitle=("Сервировка, готовка", "Saçak, bişirmek"),
+        children=[
+            _cat("cookware", "Для готовки", "Bişirmek üçin", aliases_ru="кастрюли сковороды"),
+            _cat("tableware", "Сервировка", "Saçak bezegi", aliases_ru="тарелки"),
+            _cat("tea-coffee", "Чай и кофе", "Çaý we kofe", aliases_ru="чайник"),
+            _cat("storage", "Хранение", "Saklamak"),
+        ],
+    ),
+    _cat(
+        "food",
+        "Продукты питания",
+        "Azyk önümleri",
+        subtitle=("Фрукты, сладости", "Miweler, süýjülikler"),
+        children=[
+            _cat("fruits-vegetables", "Фрукты и овощи", "Miweler we gök önümler"),
+            _cat("meat", "Мясо и птица", "Et we guş eti"),
+            _cat("dairy", "Молочное", "Süýt önümleri"),
+            _cat("sweets", "Сладости", "Süýjülikler"),
+        ],
+    ),
+    _cat(
+        "stationery",
+        "Канцелярия",
+        "Kanselýariýa",
+        subtitle=("В школу, офис", "Mekdep, ofis"),
+        children=[
+            _cat("writing", "Письмо", "Ýazuw", aliases_ru="ручки карандаши"),
+            _cat("paper", "Бумага", "Kagyz", aliases_ru="тетради"),
+            _cat("school", "В школу", "Mekdep üçin", aliases_ru="рюкзак"),
+            _cat("office", "Офис", "Ofis"),
+        ],
+    ),
+    _cat(
+        "pets",
+        "Для питомцев",
+        "Öý haýwanlary üçin",
+        subtitle=("Корм, игрушки", "Iýmit, oýunjaklar"),
+        children=[
+            _cat("pets-cats", "Кошкам", "Pişiklere"),
+            _cat("pets-dogs", "Собакам", "Itlere"),
+            _cat("pets-birds", "Птицам", "Guşlara"),
+            _cat("pets-fish", "Рыбкам", "Balyklara"),
         ],
     ),
 ]
+
 
 # Location: ("mall", mall name_ru, floor, row, number)
 #        or ("city", city name_ru, address_ru, address_tk)
@@ -182,7 +300,19 @@ SHOPS = [
     {
         "name": "Lady Style",
         "phone": "+99365100001",
-        "categories": ["women-outerwear", "women-dresses"],
+        "tagline_ru": "Женская одежда",
+        "tagline_tk": "Aýal eşikleri",
+        "description_ru": (
+            "Женская одежда из Турции и Италии: пальто, платья и деловые костюмы."
+            " Новые коллекции каждый сезон."
+        ),
+        "description_tk": (
+            "Türkiýeden we Italiýadan aýal eşikleri: palto, köýnek we iş kostýumlary."
+            " Her möwsüm täze kolleksiýa."
+        ),
+        "instagram": "ladystyle.ashgabat",
+        "tiktok": "ladystyle.tm",
+        "categories": ["women-coats", "women-dresses"],
         "how_to_find_ru": "От главного входа налево, третий павильон.",
         "how_to_find_tk": "Esasy girelgeden çepe, üçünji dükan.",
         "locations": [("mall", "Беркарар", 1, None, "12"), ("mall", "Ашхабад", 2, None, "5")],
@@ -191,26 +321,29 @@ SHOPS = [
     {
         "name": "Shoe Point",
         "phone": "+99365100002",
-        "categories": ["women-shoes", "men-shoes"],
+        "categories": ["shoes-women-heels", "shoes-women-boots", "shoes-men"],
         "locations": [("mall", "Беркарар", 1, None, "18")],
     },
     {
         "name": "Gentleman",
         "phone": "+99365100003",
-        "categories": ["men-suits"],
+        "categories": ["men-suits", "men-shirts"],
         "locations": [("mall", "Ашхабад", 2, None, "14")],
     },
     {
         "name": "Bäbek",
         "phone": "+99365100004",
-        "categories": ["kids-clothes", "toys"],
+        "categories": ["clothes-kids", "shoes-kids"],
         "locations": [("mall", "Беркарар", 3, None, "3")],
         "premium": True,
     },
     {
         "name": "Mobile World",
         "phone": "+99365100005",
-        "categories": ["phones", "gadgets"],
+        "tagline_ru": "Смартфоны и аксессуары",
+        "tagline_tk": "Smartfonlar we aksessuarlar",
+        "instagram": "mobileworld.tm",
+        "categories": ["smartphones", "headphones", "gadget-accessories"],
         "locations": [
             ("mall", "Беркарар", 2, None, "7"),
             ("city", "Ашхабад", "ул. Битарап Туркменистан, 54", "Bitarap Türkmenistan köç., 54"),
@@ -221,13 +354,13 @@ SHOPS = [
     {
         "name": "TechnoLand",
         "phone": "+99365100006",
-        "categories": ["laptops", "gadgets", "phones"],
+        "categories": ["laptops", "peripherals", "smartphones"],
         "locations": [("mall", "Беркарар", 2, None, "21")],
     },
     {
         "name": "Gözel",
         "phone": "+99365100007",
-        "categories": ["cosmetics", "perfume"],
+        "categories": ["makeup", "skincare", "perfume"],
         "locations": [("mall", "Ашхабад", 1, None, "9")],
     },
     {
@@ -239,7 +372,7 @@ SHOPS = [
     {
         "name": "Ýüpek Mata",
         "phone": "+99365100009",
-        "categories": ["textile"],
+        "categories": ["women-scarves"],
         "how_to_find_ru": "Ряд с тканями, ближе к выходу на ул. Пушкина.",
         "how_to_find_tk": "Mata hatary, Puşkin köçesine çykalgä ýakyn.",
         "locations": [("mall", "Гулистан", None, "A", "15")],
@@ -247,25 +380,36 @@ SHOPS = [
     {
         "name": "Öý Goşlary",
         "phone": "+99365100010",
-        "categories": ["kitchen", "textile"],
+        "categories": ["cookware", "tableware", "storage"],
         "locations": [("mall", "Гулистан", None, "C", "4"), ("mall", "Ашхабад", 3, None, "1")],
     },
     {
         "name": "Moda Mary",
         "phone": "+99365100011",
-        "categories": ["women-dresses", "men-suits", "kids-clothes"],
+        "categories": ["women-dresses", "men-suits", "clothes-kids"],
         "locations": [("mall", "Мары Сапар", 1, None, "6")],
     },
     {
         "name": "Sport Life",
         "phone": "+99365100012",
-        "categories": ["men-shoes", "women-shoes"],
+        "categories": ["clothes-sport", "shoes-women-sneakers", "shoes-men"],
         "locations": [
             ("city", "Туркменабат", "ул. Шабендэ, 12", "Şabende köç., 12"),
             ("mall", "Гулистан", None, "B", "8"),
         ],
     },
 ]
+
+SHOP_TEXT_FIELDS = (
+    "how_to_find_ru",
+    "how_to_find_tk",
+    "tagline_ru",
+    "tagline_tk",
+    "description_ru",
+    "description_tk",
+    "instagram",
+    "tiktok",
+)
 
 # (shop, title_ru, title_tk, badge, description_ru, starts in days, lasts days, status)
 PROMOTIONS = [
@@ -365,30 +509,24 @@ async def seed(session: AsyncSession) -> None:
             )
         malls[mall.name_ru] = mall
 
-    categories = {}
-    for root_order, (slug, name_ru, name_tk, al_ru, al_tk, children) in enumerate(CATEGORIES):
-        root = await _get_or_add(
+    categories: dict[str, Category] = {}
+
+    async def add_category(node: dict, parent: Category | None, order: int) -> None:
+        values = {k: v for k, v in node.items() if k not in ("slug", "children")}
+        cat = await _get_or_add(
             session,
             Category,
-            {"slug": slug},
-            name_ru=name_ru,
-            name_tk=name_tk,
-            search_aliases_ru=al_ru,
-            search_aliases_tk=al_tk,
-            sort_order=root_order,
+            {"slug": node["slug"]},
+            parent_id=parent.id if parent else None,
+            sort_order=order,
+            **values,
         )
-        for order, (c_slug, c_ru, c_tk, c_al_ru, c_al_tk) in enumerate(children):
-            categories[c_slug] = await _get_or_add(
-                session,
-                Category,
-                {"slug": c_slug},
-                parent_id=root.id,
-                name_ru=c_ru,
-                name_tk=c_tk,
-                search_aliases_ru=c_al_ru,
-                search_aliases_tk=c_al_tk,
-                sort_order=order,
-            )
+        categories[cat.slug] = cat
+        for child_order, child in enumerate(node["children"]):
+            await add_category(child, cat, child_order)
+
+    for root_order, root in enumerate(CATEGORIES):
+        await add_category(root, None, root_order)
 
     shops = {}
     for data in SHOPS:
@@ -399,8 +537,7 @@ async def seed(session: AsyncSession) -> None:
                 phone=data["phone"],
                 opens_at=time(10),
                 closes_at=time(21),
-                how_to_find_ru=data.get("how_to_find_ru"),
-                how_to_find_tk=data.get("how_to_find_tk"),
+                **{field: data.get(field) for field in SHOP_TEXT_FIELDS},
             )
             session.add(shop)
             await session.flush()

@@ -82,3 +82,58 @@ async def test_reject_huge_pixel_count(client, session, storage):
     r = await client.post("/api/v1/admin/uploads", files=files, headers=h)
     assert r.status_code == 422
     assert r.json()["detail"] == "image_too_large"
+
+
+MP4 = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64
+WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 64
+
+
+@pytest.mark.parametrize(
+    ("name", "data", "content_type", "ext"),
+    [("clip.mp4", MP4, "video/mp4", "mp4"), ("clip.webm", WEBM, "video/webm", "webm")],
+)
+async def test_upload_video(client, session, storage, tmp_path, name, data, content_type, ext):
+    h = auth_headers(await make_admin(session))
+    files = {"file": (name, data, content_type)}
+    r = await client.post("/api/v1/admin/uploads/video", files=files, headers=h)
+    assert r.status_code == 201, r.text
+    path = r.json()["path"]
+    assert path.endswith(f".{ext}")
+    assert (tmp_path / path).read_bytes() == data
+
+
+async def test_seller_can_upload_video(client, session, storage):
+    h = auth_headers(await make_user(session, role="seller"))
+    files = {"file": ("clip.mp4", MP4, "video/mp4")}
+    r = await client.post("/api/v1/seller/uploads/video", files=files, headers=h)
+    assert r.status_code == 201, r.text
+
+
+async def test_user_cannot_upload_video(client, session, storage):
+    h = auth_headers(await make_user(session))
+    files = {"file": ("clip.mp4", MP4, "video/mp4")}
+    r = await client.post("/api/v1/seller/uploads/video", files=files, headers=h)
+    assert r.status_code == 403
+
+
+@pytest.mark.parametrize(
+    ("data", "content_type"),
+    [(b"hello", "text/plain"), (b"not a video at all", "video/mp4"), (MP4, "video/webm")],
+)
+async def test_reject_invalid_video(client, session, storage, data, content_type):
+    h = auth_headers(await make_admin(session))
+    files = {"file": ("clip", data, content_type)}
+    r = await client.post("/api/v1/admin/uploads/video", files=files, headers=h)
+    assert r.status_code == 422
+    assert r.json()["detail"] == "invalid_video"
+
+
+async def test_reject_too_large_video(client, session, storage, monkeypatch):
+    from app import storage as storage_module
+
+    monkeypatch.setattr(storage_module, "VIDEO_MAX_BYTES", len(MP4) - 1)
+    h = auth_headers(await make_admin(session))
+    files = {"file": ("clip.mp4", MP4, "video/mp4")}
+    r = await client.post("/api/v1/admin/uploads/video", files=files, headers=h)
+    assert r.status_code == 422
+    assert r.json()["detail"] == "video_too_large"

@@ -78,3 +78,45 @@ async def test_requires_exactly_one_of_category_or_q(client, world):
 
 async def test_unknown_category_404(client, world):
     assert (await client.get("/api/v1/search", params={"category_id": 999999})).status_code == 404
+
+
+async def test_search_counts_places(client, world, session):
+    from tests.factories import add_location
+
+    shop = await _shop_named(session, "Zamana")
+    await add_location(session, shop, mall=world.berkarar, floor=1, number="99")
+    body = await _search(client, category_id=world.w_coat.id)
+    assert body["total_shops"] == 7
+    # Zamana is listed in Аркач and in Беркарар.
+    assert body["total_places"] == 8
+
+
+async def test_search_open_now(client, world, session, monkeypatch):
+    from datetime import UTC, datetime, time
+
+    from app.modules.search import service
+
+    # 12:00 in Ashgabat (UTC+5).
+    monkeypatch.setattr(service, "utcnow", lambda: datetime(2026, 12, 7, 7, 0, tzinfo=UTC))
+    for name in ("Lady Style", "Zamana"):
+        shop = await _shop_named(session, name)
+        shop.opens_at, shop.closes_at = time(10), time(21)
+    late = await _shop_named(session, "Elegant")
+    late.opens_at, late.closes_at = time(14), time(22)
+    await session.flush()
+
+    body = await _search(client, category_id=world.w_coat.id, open_now="true")
+    names = [s["name"] for g in body["groups"] for s in g["shops"]]
+    assert sorted(names) == ["Lady Style", "Zamana"]
+    assert (body["total_shops"], body["total_places"]) == (2, 2)
+
+    body = await _search(client, category_id=world.w_coat.id)
+    assert body["total_shops"] == 7
+
+
+async def _shop_named(session, name):
+    from sqlalchemy import select
+
+    from app.modules.shops.models import Shop
+
+    return await session.scalar(select(Shop).where(Shop.name == name))

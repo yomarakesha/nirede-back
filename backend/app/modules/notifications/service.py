@@ -36,14 +36,14 @@ async def _recipient_ids(session: AsyncSession, shop: Shop, malls: list[Mall]) -
     by_favorite = (
         select(favorite_shops.c.user_id)
         .join(User, User.id == favorite_shops.c.user_id)
-        .where(favorite_shops.c.shop_id == shop.id, User.notify_favorite_shops)
+        .where(favorite_shops.c.shop_id == shop.id, User.notify_promotions)
     )
     queries = [by_favorite]
     if malls:
         queries.append(
             select(user_malls.c.user_id)
             .join(User, User.id == user_malls.c.user_id)
-            .where(user_malls.c.mall_id.in_([m.id for m in malls]), User.notify_my_malls)
+            .where(user_malls.c.mall_id.in_([m.id for m in malls]), User.notify_promotions)
         )
     return list(await session.scalars(union(*queries)))
 

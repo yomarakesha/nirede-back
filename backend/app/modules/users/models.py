@@ -24,8 +24,8 @@ class User(TimestampMixin, Base):
     name: Mapped[str | None] = mapped_column(String(100))
     role: Mapped[UserRole] = mapped_column(str_enum(UserRole), default=UserRole.user)
     language: Mapped[Language] = mapped_column(str_enum(Language), default=Language.ru)
-    notify_favorite_shops: Mapped[bool] = mapped_column(Boolean, default=True)
-    notify_my_malls: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Pushes about new promotions of favorite shops and of shops in "my malls".
+    notify_promotions: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class OtpCode(TimestampMixin, Base):

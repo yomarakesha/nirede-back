@@ -2126,6 +2126,16 @@
               ],
               "title": "Mall Id"
             }
+          },
+          {
+            "name": "open_now",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Open Now"
+            }
           }
         ],
         "responses": {
@@ -3848,6 +3858,53 @@
         ]
       }
     },
+    "/api/v1/admin/uploads/video": {
+      "post": {
+        "tags": [
+          "admin: uploads"
+        ],
+        "summary": "Admin Upload Video",
+        "description": "MP4, WebM or MOV up to 50 MB, for the shop gallery (`photos`).",
+        "operationId": "admin_upload_video_api_v1_admin_uploads_video_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_admin_upload_video_api_v1_admin_uploads_video_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/seller/uploads": {
       "post": {
         "tags": [
@@ -3860,6 +3917,53 @@
             "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Body_seller_upload_api_v1_seller_uploads_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/seller/uploads/video": {
+      "post": {
+        "tags": [
+          "seller"
+        ],
+        "summary": "Seller Upload Video",
+        "description": "MP4, WebM or MOV up to 50 MB, for the shop gallery (`photos`).",
+        "operationId": "seller_upload_video_api_v1_seller_uploads_video_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_seller_upload_video_api_v1_seller_uploads_video_post"
               }
             }
           },
@@ -4213,6 +4317,20 @@
         ],
         "title": "Body_admin_upload_api_v1_admin_uploads_post"
       },
+      "Body_admin_upload_video_api_v1_admin_uploads_video_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_admin_upload_video_api_v1_admin_uploads_video_post"
+      },
       "Body_seller_upload_api_v1_seller_uploads_post": {
         "properties": {
           "file": {
@@ -4226,6 +4344,20 @@
           "file"
         ],
         "title": "Body_seller_upload_api_v1_seller_uploads_post"
+      },
+      "Body_seller_upload_video_api_v1_seller_uploads_video_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_seller_upload_video_api_v1_seller_uploads_video_post"
       },
       "CategoryAdminOut": {
         "properties": {
@@ -4255,6 +4387,28 @@
               }
             ],
             "title": "Icon"
+          },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
           },
           "parent_id": {
             "anyOf": [
@@ -4354,6 +4508,28 @@
             ],
             "title": "Icon"
           },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
+          },
           "icon_url": {
             "anyOf": [
               {
@@ -4419,6 +4595,30 @@
               }
             ],
             "title": "Icon"
+          },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
           },
           "search_aliases_ru": {
             "anyOf": [
@@ -4490,6 +4690,28 @@
             ],
             "title": "Icon"
           },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
+          },
           "children": {
             "items": {
               "$ref": "#/components/schemas/CategoryNode"
@@ -4549,6 +4771,28 @@
               }
             ],
             "title": "Icon"
+          },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
           },
           "path_ru": {
             "items": {
@@ -4657,6 +4901,30 @@
               }
             ],
             "title": "Icon"
+          },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
           },
           "search_aliases_ru": {
             "anyOf": [
@@ -6455,14 +6723,25 @@
             "type": "string",
             "title": "Url",
             "readOnly": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "video"
+            ],
+            "title": "Kind",
+            "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "path",
-          "url"
+          "url",
+          "kind"
         ],
-        "title": "PhotoOut"
+        "title": "PhotoOut",
+        "description": "A gallery item: a photo or a video, told apart by the file extension."
       },
       "PhotosIn": {
         "properties": {
@@ -6967,6 +7246,10 @@
             "type": "integer",
             "title": "Total Malls"
           },
+          "total_places": {
+            "type": "integer",
+            "title": "Total Places"
+          },
           "groups": {
             "items": {
               "$ref": "#/components/schemas/SearchGroup"
@@ -6987,6 +7270,7 @@
           "category",
           "total_shops",
           "total_malls",
+          "total_places",
           "groups",
           "similar_categories"
         ],
@@ -7013,6 +7297,28 @@
             ],
             "title": "Logo"
           },
+          "tagline_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Ru"
+          },
+          "tagline_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Tk"
+          },
           "locations": {
             "items": {
               "$ref": "#/components/schemas/LocationOut"
@@ -7030,6 +7336,16 @@
             },
             "type": "array",
             "title": "Categories"
+          },
+          "main_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "subscription_ends_at": {
             "anyOf": [
@@ -7065,9 +7381,12 @@
           "id",
           "name",
           "logo",
+          "tagline_ru",
+          "tagline_tk",
           "locations",
           "is_premium",
           "categories",
+          "main_category",
           "subscription_ends_at",
           "pending_change_requests",
           "logo_url"
@@ -7095,6 +7414,28 @@
             ],
             "title": "Logo"
           },
+          "tagline_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Ru"
+          },
+          "tagline_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Tk"
+          },
           "locations": {
             "items": {
               "$ref": "#/components/schemas/LocationOut"
@@ -7113,6 +7454,38 @@
             "type": "array",
             "title": "Categories"
           },
+          "main_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ru"
+          },
+          "description_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Tk"
+          },
           "phone": {
             "anyOf": [
               {
@@ -7123,6 +7496,28 @@
               }
             ],
             "title": "Phone"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
           },
           "opens_at": {
             "anyOf": [
@@ -7219,10 +7614,17 @@
           "id",
           "name",
           "logo",
+          "tagline_ru",
+          "tagline_tk",
           "locations",
           "is_premium",
           "categories",
+          "main_category",
+          "description_ru",
+          "description_tk",
           "phone",
+          "instagram",
+          "tiktok",
           "opens_at",
           "closes_at",
           "how_to_find_ru",
@@ -7256,6 +7658,28 @@
             ],
             "title": "Logo"
           },
+          "tagline_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Ru"
+          },
+          "tagline_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Tk"
+          },
           "locations": {
             "items": {
               "$ref": "#/components/schemas/LocationOut"
@@ -7273,6 +7697,16 @@
             },
             "type": "array",
             "title": "Categories"
+          },
+          "main_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "logo_url": {
             "anyOf": [
@@ -7292,9 +7726,12 @@
           "id",
           "name",
           "logo",
+          "tagline_ru",
+          "tagline_tk",
           "locations",
           "is_premium",
           "categories",
+          "main_category",
           "logo_url"
         ],
         "title": "ShopBrief"
@@ -7318,6 +7755,54 @@
             ],
             "title": "Logo"
           },
+          "tagline_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Ru"
+          },
+          "tagline_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Tk"
+          },
+          "description_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ru"
+          },
+          "description_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Tk"
+          },
           "phone": {
             "anyOf": [
               {
@@ -7329,6 +7814,28 @@
               }
             ],
             "title": "Phone"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
           },
           "opens_at": {
             "anyOf": [
@@ -7435,6 +7942,28 @@
             ],
             "title": "Logo"
           },
+          "tagline_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Ru"
+          },
+          "tagline_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Tk"
+          },
           "locations": {
             "items": {
               "$ref": "#/components/schemas/LocationOut"
@@ -7453,6 +7982,38 @@
             "type": "array",
             "title": "Categories"
           },
+          "main_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ru"
+          },
+          "description_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Tk"
+          },
           "phone": {
             "anyOf": [
               {
@@ -7463,6 +8024,28 @@
               }
             ],
             "title": "Phone"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
           },
           "opens_at": {
             "anyOf": [
@@ -7544,10 +8127,17 @@
           "id",
           "name",
           "logo",
+          "tagline_ru",
+          "tagline_tk",
           "locations",
           "is_premium",
           "categories",
+          "main_category",
+          "description_ru",
+          "description_tk",
           "phone",
+          "instagram",
+          "tiktok",
           "opens_at",
           "closes_at",
           "how_to_find_ru",
@@ -7584,6 +8174,54 @@
             ],
             "title": "Logo"
           },
+          "tagline_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Ru"
+          },
+          "tagline_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Tk"
+          },
+          "description_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ru"
+          },
+          "description_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Tk"
+          },
           "phone": {
             "anyOf": [
               {
@@ -7595,6 +8233,28 @@
               }
             ],
             "title": "Phone"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
           },
           "opens_at": {
             "anyOf": [
@@ -7702,6 +8362,54 @@
             ],
             "title": "Logo"
           },
+          "tagline_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Ru"
+          },
+          "tagline_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline Tk"
+          },
+          "description_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ru"
+          },
+          "description_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Tk"
+          },
           "phone": {
             "anyOf": [
               {
@@ -7713,6 +8421,28 @@
               }
             ],
             "title": "Phone"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
           },
           "opens_at": {
             "anyOf": [
@@ -8029,13 +8759,9 @@
           "language": {
             "$ref": "#/components/schemas/Language"
           },
-          "notify_favorite_shops": {
+          "notify_promotions": {
             "type": "boolean",
-            "title": "Notify Favorite Shops"
-          },
-          "notify_my_malls": {
-            "type": "boolean",
-            "title": "Notify My Malls"
+            "title": "Notify Promotions"
           }
         },
         "type": "object",
@@ -8045,8 +8771,7 @@
           "name",
           "role",
           "language",
-          "notify_favorite_shops",
-          "notify_my_malls"
+          "notify_promotions"
         ],
         "title": "UserOut"
       },
@@ -8083,7 +8808,7 @@
               }
             ]
           },
-          "notify_favorite_shops": {
+          "notify_promotions": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -8092,18 +8817,7 @@
                 "type": "null"
               }
             ],
-            "title": "Notify Favorite Shops"
-          },
-          "notify_my_malls": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notify My Malls"
+            "title": "Notify Promotions"
           }
         },
         "additionalProperties": false,

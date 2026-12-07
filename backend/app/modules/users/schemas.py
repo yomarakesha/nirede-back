@@ -30,18 +30,16 @@ class UserOut(BaseModel):
     name: str | None
     role: UserRole
     language: Language
-    notify_favorite_shops: bool
-    notify_my_malls: bool
+    notify_promotions: bool
 
 
 class UserUpdate(PatchModel):
     model_config = ConfigDict(extra="forbid")
-    non_nullable = frozenset({"language", "notify_favorite_shops", "notify_my_malls"})
+    non_nullable = frozenset({"language", "notify_promotions"})
 
     name: str | None = Field(default=None, max_length=100)
     language: Language | None = None
-    notify_favorite_shops: bool | None = None
-    notify_my_malls: bool | None = None
+    notify_promotions: bool | None = None
 
 
 class TokenPair(BaseModel):

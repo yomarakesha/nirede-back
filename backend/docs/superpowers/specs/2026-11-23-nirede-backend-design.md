@@ -85,12 +85,16 @@ All tables have `id` (bigint identity), `created_at`, `updated_at`.
   "По этажам" block. For `rows` malls this holds row blocks (e.g. label "Ряды 13–24").
 
 ### Category
-`parent_id` (nullable, self FK), `name_*`, `icon` (path), `slug`, `sort_order`, `is_active`.
+`parent_id` (nullable, self FK), `name_*`, `icon` (path), `subtitle_*` (home tile caption:
+"Женская, мужская"), `slug`, `sort_order`, `is_active`.
 Root categories (`parent_id IS NULL`) are the home-screen tiles. Depth is unlimited.
 Subtree queries use a recursive CTE.
 
 ### Shop
-- `name`, `logo`, `phone`, `opens_at`, `closes_at`, `how_to_find_*`, `is_active`.
+- `name`, `logo`, `tagline_*` ("Женская одежда" under the name), `description_*` ("О магазине"),
+  `phone`, `instagram`, `tiktok` (handles without "@"), `opens_at`, `closes_at`, `how_to_find_*`,
+  `is_active`.
+- `main_category` in responses = active root of the shop's first category (label next to a promotion).
 - Location — exactly one of two shapes (DB `CHECK` constraint):
   - **in mall**: `mall_id` set, `floor` (int, for `floors` malls) **or** `row` (str, for `rows` malls),
     `number` (str: "214", "32").
@@ -98,7 +102,8 @@ Subtree queries use a recursive CTE.
   - `city_id` is always set (for in-mall shops it equals the mall's city; service enforces it)
     so city filtering is one column.
 - `owner_id` (nullable FK user) — the seller who manages it.
-- `ShopPhoto`: `shop_id`, `path`, `position` ("1 / 6 фото").
+- `ShopPhoto`: `shop_id`, `path`, `position` ("1 / 6 фото"). Gallery items may be videos
+  (`.mp4`/`.webm`/`.mov`); responses carry `kind: photo | video`, derived from the extension.
 - `shop_categories`: M2M `shop_id`, `category_id`. A shop should link the most specific
   categories ("Пальто"); search matches subtrees, so a shop under "Пальто" is found under
   "Верхняя одежда" and "Женщинам".
@@ -144,7 +149,8 @@ Admin-created promotions are `approved` immediately.
 
 ### User
 `phone` (unique, E.164 `+993…`), `name`, `role` (`user | seller | admin`), `language` (`ru | tk`),
-`notify_favorite_shops` (bool, default true), `notify_my_malls` (bool, default true).
+`notify_promotions` (bool, default true) — one switch for promotion pushes from favorite shops
+and from "my malls" (redesign 2.0 merged the two earlier switches).
 - `favorite_shops`: M2M user–shop (the "Сохранить" button on a shop).
 - `user_malls`: M2M user–mall — "мои ТЦ". The "Сохранить" button on a mall page toggles it,
   and the profile chips edit the same list.
@@ -174,9 +180,10 @@ simpler than header negotiation and lets the client switch language instantly.)
 - `GET /shops/{id}` (photos, categories, location, is_premium, is_open_now)
 - `GET /search/suggest?q=&city_id=` → `{categories: [{id, name, path, shop_count}],
   malls_for_top_category: [{mall_id, name, shop_count}], shops: [...]}`
-- `GET /search?category_id=|q=&city_id=&mall_id=` → shops grouped by mall
+- `GET /search?category_id=|q=&city_id=&mall_id=&open_now=` → shops grouped by mall
   (`[{mall, shop_count, shops:[...]}]` + group for standalone shops), within each group premium
-  first then by name. Header totals: "18 магазинов в 4 торговых центрах".
+  first then by name. Header totals: "18 магазинов в 4 торговых центрах"; `total_places`
+  counts shop-in-mall entries ("Показать 9 мест"). `open_now=true` keeps shops open now.
   Empty result → `similar_categories` (trigram similarity on category names, plus parent of
   the best match).
 - `GET /promotions?city_id=&mall_id=` → `{featured, items}`
@@ -188,7 +195,7 @@ simpler than header negotiation and lets the client switch language instantly.)
 - `POST /auth/refresh` · `POST /auth/logout`
 
 ### Me (user)
-- `GET /me` · `PATCH /me {name, language, notify_favorite_shops, notify_my_malls}`
+- `GET /me` · `PATCH /me {name, language, notify_promotions}`
 - `GET /me/favorites` · `PUT /me/favorites/{shop_id}` · `DELETE /me/favorites/{shop_id}`
 - `GET /me/malls` · `PUT /me/malls/{mall_id}` · `DELETE /me/malls/{mall_id}`
 - `GET /me/notifications` · `GET /me/notifications/unread-count` ·
@@ -202,7 +209,7 @@ simpler than header negotiation and lets the client switch language instantly.)
 - `GET /seller/change-requests`
 - `POST /seller/shops/{id}/promotions` (created `pending`) ·
   `POST /seller/promotions/{id}/change-requests` · `GET /seller/promotions`
-- `POST /seller/uploads` (image) → `{path}`
+- `POST /seller/uploads` (image) → `{path}` · `POST /seller/uploads/video` (MP4/WebM/MOV ≤ 50 MB)
 
 ### Admin (role `admin`)
 - CRUD: `/admin/cities`, `/admin/malls` (+ `/photos`, `/floors`), `/admin/categories`,
@@ -213,7 +220,7 @@ simpler than header negotiation and lets the client switch language instantly.)
 - `GET /admin/seller-applications?status=` · approve (with optional subscription) / reject
 - `POST /admin/shops/{id}/subscriptions {amount, days}` · `GET /admin/shops/{id}/subscriptions`
 - `GET /admin/users?role=` · `PATCH /admin/users/{id} {role}`
-- `POST /admin/uploads`
+- `POST /admin/uploads` · `POST /admin/uploads/video`
 
 First admin: created by CLI command `python -m app.cli create-admin +993...`.
 

@@ -405,7 +405,7 @@
             "description": "Patch Me",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Аман\",\n  \"language\": \"ru\",\n  \"notify_favorite_shops\": true,\n  \"notify_my_malls\": true\n}",
+              "raw": "{\n  \"name\": \"Аман\",\n  \"language\": \"ru\",\n  \"notify_promotions\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1524,6 +1524,12 @@
                   "value": "{{mall_id}}",
                   "disabled": true,
                   "description": ""
+                },
+                {
+                  "key": "open_now",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
                 }
               ]
             },
@@ -1931,6 +1937,53 @@
               ]
             },
             "description": "Seller Upload",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /seller/uploads/video",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seller/uploads/video",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seller",
+                "uploads",
+                "video"
+              ]
+            },
+            "description": "Seller Upload Video",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -4021,6 +4074,53 @@
               ]
             },
             "description": "Admin Upload",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /admin/uploads/video",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/uploads/video",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "uploads",
+                "video"
+              ]
+            },
+            "description": "Admin Upload Video",
             "body": {
               "mode": "formdata",
               "formdata": [

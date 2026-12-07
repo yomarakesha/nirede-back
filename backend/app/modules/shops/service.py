@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.common import PhotoOut
 from app.modules.categories.models import Category
 from app.modules.categories.schemas import CategoryBrief
+from app.modules.categories.service import ancestors_map
 from app.modules.cities.models import City
 from app.modules.cities.service import get_city_or_404
 from app.modules.malls.models import Mall, MallLayout
@@ -200,6 +201,22 @@ async def _categories_by_shop(
     return result
 
 
+async def _root_categories(
+    session: AsyncSession, cats: dict[int, list[CategoryBrief]]
+) -> dict[int, CategoryBrief]:
+    """Per shop: the active root above its first category (the category itself if a root)."""
+    firsts = {shop_id: items[0].id for shop_id, items in cats.items() if items}
+    if not firsts:
+        return {}
+    paths = await ancestors_map(session, list(set(firsts.values())))
+    roots = {}
+    for shop_id, cat_id in firsts.items():
+        path = paths.get(cat_id)
+        if path and path[0].is_active:
+            roots[shop_id] = CategoryBrief.model_validate(path[0])
+    return roots
+
+
 async def _locations_by_shop(
     session: AsyncSession, shop_ids: list[int], *, public: bool
 ) -> dict[int, list[LocationOut]]:
@@ -231,15 +248,18 @@ async def _locations_by_shop(
     return result
 
 
-def _brief_fields(shop: Shop, locations, premium, cats, *, all_categories: bool) -> dict:
+def _brief_fields(shop: Shop, locations, premium, cats, roots, *, all_categories: bool) -> dict:
     categories = cats.get(shop.id, [])
     return {
         "id": shop.id,
         "name": shop.name,
         "logo": shop.logo,
+        "tagline_ru": shop.tagline_ru,
+        "tagline_tk": shop.tagline_tk,
         "locations": locations.get(shop.id, []),
         "is_premium": shop.id in premium,
         "categories": categories if all_categories else categories[:BRIEF_CATEGORIES],
+        "main_category": roots.get(shop.id),
     }
 
 
@@ -250,9 +270,11 @@ async def load_briefs(
     ids = [s.id for s in shops]
     premium = await _premium_ids(session, ids)
     cats = await _categories_by_shop(session, ids)
+    roots = await _root_categories(session, cats)
     locations = await _locations_by_shop(session, ids, public=public)
     return [
-        ShopBrief(**_brief_fields(s, locations, premium, cats, all_categories=False)) for s in shops
+        ShopBrief(**_brief_fields(s, locations, premium, cats, roots, all_categories=False))
+        for s in shops
     ]
 
 
@@ -265,13 +287,18 @@ def only_mall(brief: ShopBrief, mall_id: int | None) -> ShopBrief:
 async def load_detail(session: AsyncSession, shop: Shop, *, admin: bool = False) -> ShopDetail:
     premium = await _premium_ids(session, [shop.id])
     cats = await _categories_by_shop(session, [shop.id])
+    roots = await _root_categories(session, cats)
     locations = await _locations_by_shop(session, [shop.id], public=not admin)
     photos = await session.scalars(
         select(ShopPhoto.path).where(ShopPhoto.shop_id == shop.id).order_by(ShopPhoto.position)
     )
     fields = {
-        **_brief_fields(shop, locations, premium, cats, all_categories=True),
+        **_brief_fields(shop, locations, premium, cats, roots, all_categories=True),
+        "description_ru": shop.description_ru,
+        "description_tk": shop.description_tk,
         "phone": shop.phone,
+        "instagram": shop.instagram,
+        "tiktok": shop.tiktok,
         "opens_at": shop.opens_at,
         "closes_at": shop.closes_at,
         "how_to_find_ru": shop.how_to_find_ru,

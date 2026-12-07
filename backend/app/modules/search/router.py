@@ -30,6 +30,7 @@ async def search(
     q: Annotated[str | None, Query(max_length=100)] = None,
     city_id: int | None = None,
     mall_id: int | None = None,
+    open_now: bool = False,
 ) -> SearchOut:
     if (category_id is None) == (q is None):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "category_id_or_q_required")
@@ -39,4 +40,5 @@ async def search(
         q=_query(q) if q is not None else None,
         city_id=city_id,
         mall_id=mall_id,
+        open_now=open_now,
     )

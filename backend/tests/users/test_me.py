@@ -15,15 +15,14 @@ async def test_patch_me(client, session):
     user = await make_user(session)
     r = await client.patch(
         "/api/v1/me",
-        json={"name": "Аман", "language": "tk", "notify_my_malls": False},
+        json={"name": "Аман", "language": "tk", "notify_promotions": False},
         headers=auth_headers(user),
     )
     assert r.status_code == 200, r.text
     me = (await client.get("/api/v1/me", headers=auth_headers(user))).json()
     assert me["name"] == "Аман"
     assert me["language"] == "tk"
-    assert me["notify_my_malls"] is False
-    assert me["notify_favorite_shops"] is True
+    assert me["notify_promotions"] is False
 
 
 async def test_patch_me_cannot_change_role(client, session):

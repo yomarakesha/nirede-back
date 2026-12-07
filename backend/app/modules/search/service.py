@@ -31,6 +31,7 @@ from app.modules.shops.service import (
     order_premium_first,
     public_shops,
 )
+from app.timeutil import is_open, utcnow
 
 SUGGEST_LIMIT = 5
 SIMILARITY_THRESHOLD = 0.3
@@ -228,6 +229,7 @@ async def search(
     q: str | None,
     city_id: int | None,
     mall_id: int | None,
+    open_now: bool = False,
 ) -> SearchOut:
     nodes = await _active_nodes(session)
     if category_id is not None:
@@ -246,6 +248,9 @@ async def search(
             _in_categories(node.subtree_ids())
         )
         shops = list(await session.scalars(order_premium_first(stmt)))
+        if open_now:
+            now = utcnow()
+            shops = [s for s in shops if is_open(s.opens_at, s.closes_at, now)]
 
     briefs = await load_briefs(session, shops)
     # A shop is listed in every mall it has a matching location in, with those locations only.
@@ -277,6 +282,7 @@ async def search(
         category=CategoryBrief.model_validate(node.cat) if node else None,
         total_shops=len(briefs),
         total_malls=len(mall_ids),
+        total_places=sum(sizes.values()),
         groups=groups,
         similar_categories=similar,
     )
