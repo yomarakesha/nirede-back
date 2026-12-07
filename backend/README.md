@@ -36,6 +36,12 @@ uv run uvicorn app.main:app --reload
 импортируйте в Postman. Инструкция по входу в описании коллекции. После изменения API пересоберите:
 `uv run python scripts/gen_postman.py`.
 
+## Insomnia
+
+`insomnia/nirede.insomnia.json` — коллекция с Base Environment и окружениями `Nirede local` / `Nirede server`
+(Import → файл). Отдельные окружения: `insomnia/environments/*.insomnia.json`. Собирается из Postman-файлов:
+`uv run python scripts/gen_insomnia.py` (после `gen_postman.py`).
+
 ## Тесты и линтер
 
 ```bash

@@ -1,0 +1,25 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "nirede.gen_insomnia",
+  "resources": [
+    {
+      "_id": "env_501fb7328615a79a",
+      "_type": "environment",
+      "parentId": "__BASE_ENVIRONMENT_ID__",
+      "name": "Nirede server",
+      "data": {
+        "baseUrl": "http://216.250.10.134/nirede",
+        "phone": "+99365123456"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl",
+          "phone"
+        ]
+      },
+      "isPrivate": false,
+      "metaSortKey": 1
+    }
+  ]
+}

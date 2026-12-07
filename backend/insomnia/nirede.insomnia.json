@@ -1,0 +1,2358 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_source": "nirede.gen_insomnia",
+  "resources": [
+    {
+      "_id": "wrk_nirede",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Nirede API",
+      "description": "REST API Nirede: где в Ашхабаде продаётся нужная категория товаров.\n\n**Как начать**\n1. Запустите backend (`docker compose up --build`), Swagger: {{ _.baseUrl }}/docs.\n2. `1. Auth → POST /auth/otp/request` с `{{ _.phone }}`. Код SMS пока пишется в лог сервера\n   (`docker compose logs api | grep Nirede:`). Впишите его в переменную `otp_code`.\n3. `POST /auth/otp/verify` — токены сохранятся в переменные коллекции автоматически.\n4. Для админских запросов: создайте админа `uv run python -m app.cli create-admin +993...`,\n   поставьте `login_as = admin` и войдите этим телефоном — токен ляжет в `admin_access_token`.\n   Верните `login_as = user` для обычного пользователя.\n\n**Соглашения**\n- Все тексты парой полей `*_ru` / `*_tk`; клиент выбирает язык сам.\n- Списки: `?limit=&offset=` → `{\"items\": [...], \"total\": N}`.\n- Ошибки: `{\"detail\": \"код_ошибки\"}`, например `otp_invalid`, `subscription_required`,\n  `already_reviewed`.\n- Картинки: сначала `POST /admin/uploads` или `/seller/uploads` (multipart `file`),\n  затем путь `path` передаётся в поля `photos`, `logo`, `image`, `icon`.\n  Полный адрес — поле `*_url` в ответах.\n- Время работы в часовом поясе Asia/Ashgabat; даты акций — ISO 8601 с часовым поясом.\n- Созданные объекты (POST в Admin/Seller) сохраняют id в переменные (`mall_id`, `shop_id`, ...).\n\n**Insomnia**\n- Переменные коллекции лежат в Base Environment; `baseUrl` и `phone` задаёт\n  выбранное окружение (`Nirede local` / `Nirede server`).\n- After-response скрипты сохраняют токены и id в Base Environment.\n",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_nirede_base",
+      "_type": "environment",
+      "parentId": "wrk_nirede",
+      "name": "Base Environment",
+      "data": {
+        "baseUrl": "http://localhost:8000",
+        "phone": "+99365123456",
+        "otp_code": "",
+        "login_as": "user",
+        "access_token": "",
+        "admin_access_token": "",
+        "refresh_token": "",
+        "city_id": "",
+        "mall_id": "",
+        "category_id": "",
+        "shop_id": "",
+        "promotion_id": "",
+        "application_id": "",
+        "change_request_id": "",
+        "user_id": "",
+        "notification_id": "",
+        "device_token": ""
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl",
+          "phone",
+          "otp_code",
+          "login_as",
+          "access_token",
+          "admin_access_token",
+          "refresh_token",
+          "city_id",
+          "mall_id",
+          "category_id",
+          "shop_id",
+          "promotion_id",
+          "application_id",
+          "change_request_id",
+          "user_id",
+          "notification_id",
+          "device_token"
+        ]
+      },
+      "isPrivate": false,
+      "metaSortKey": 0
+    },
+    {
+      "_id": "env_5e8d113dc4d1050d",
+      "_type": "environment",
+      "parentId": "env_nirede_base",
+      "name": "Nirede local",
+      "data": {
+        "baseUrl": "http://localhost:8000",
+        "phone": "+99365123456"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl",
+          "phone"
+        ]
+      },
+      "isPrivate": false,
+      "metaSortKey": 0
+    },
+    {
+      "_id": "env_501fb7328615a79a",
+      "_type": "environment",
+      "parentId": "env_nirede_base",
+      "name": "Nirede server",
+      "data": {
+        "baseUrl": "http://216.250.10.134/nirede",
+        "phone": "+99365123456"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl",
+          "phone"
+        ]
+      },
+      "isPrivate": false,
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_605669cab962bf94",
+      "_type": "request",
+      "parentId": "wrk_nirede",
+      "name": "Health",
+      "description": "",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/health",
+      "parameters": [],
+      "headers": [],
+      "body": {},
+      "authentication": {
+        "type": "none"
+      },
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 100
+    },
+    {
+      "_id": "fld_140ae3eb7035a533",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "1. Auth (вход по SMS-коду)",
+      "description": "",
+      "authentication": {
+        "type": "none"
+      },
+      "environment": {},
+      "metaSortKey": 200
+    },
+    {
+      "_id": "req_855fccd425f1f184",
+      "_type": "request",
+      "parentId": "fld_140ae3eb7035a533",
+      "name": "POST /auth/otp/request",
+      "description": "Request Otp",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/auth/otp/request",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"phone\": \"{{ _.phone }}\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_416a9b7bf3e6e608",
+      "_type": "request",
+      "parentId": "fld_140ae3eb7035a533",
+      "name": "POST /auth/otp/verify",
+      "description": "Verify Otp",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/auth/otp/verify",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"phone\": \"{{ _.phone }}\",\n  \"code\": \"{{ _.otp_code }}\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "const body = insomnia.response.json();\ninsomnia.test(\"tokens issued\", () => insomnia.expect(body.access_token).to.be.a(\"string\"));\nconst prefix = insomnia.variables.get(\"login_as\") === \"admin\" ? \"admin_\" : \"\";\ninsomnia.collectionVariables.set(prefix + \"access_token\", body.access_token);\ninsomnia.collectionVariables.set(\"refresh_token\", body.refresh_token);\nif (body.user) { insomnia.collectionVariables.set(\"user_id\", body.user.id); }",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_301ae762a13de830",
+      "_type": "request",
+      "parentId": "fld_140ae3eb7035a533",
+      "name": "POST /auth/refresh",
+      "description": "Refresh",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/auth/refresh",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refresh_token\": \"{{ _.refresh_token }}\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "const body = insomnia.response.json();\ninsomnia.test(\"tokens issued\", () => insomnia.expect(body.access_token).to.be.a(\"string\"));\nconst prefix = insomnia.variables.get(\"login_as\") === \"admin\" ? \"admin_\" : \"\";\ninsomnia.collectionVariables.set(prefix + \"access_token\", body.access_token);\ninsomnia.collectionVariables.set(\"refresh_token\", body.refresh_token);\nif (body.user) { insomnia.collectionVariables.set(\"user_id\", body.user.id); }",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_e34c95fa15cde6bd",
+      "_type": "request",
+      "parentId": "fld_140ae3eb7035a533",
+      "name": "POST /auth/logout",
+      "description": "Logout",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/auth/logout",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"refresh_token\": \"{{ _.refresh_token }}\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "fld_461c34fac11b0a56",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "2. Me (профиль, избранное, уведомления)",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 300
+    },
+    {
+      "_id": "req_483a251641912a9d",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "GET /me",
+      "description": "Get Me",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/me",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_e235614cae086e16",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "PATCH /me",
+      "description": "Patch Me",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/v1/me",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Аман\",\n  \"language\": \"ru\",\n  \"notify_promotions\": true\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_df3cb31c6b174889",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "GET /me/favorites",
+      "description": "List Favorites",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/me/favorites",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_b73898c921e65573",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "PUT /me/favorites/{shop_id}",
+      "description": "Add Favorite",
+      "method": "PUT",
+      "url": "{{ _.baseUrl }}/api/v1/me/favorites/{{ _.shop_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_c18e56e6856273f8",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "DELETE /me/favorites/{shop_id}",
+      "description": "Remove Favorite",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/me/favorites/{{ _.shop_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_1a606e97b2915fe5",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "GET /me/malls",
+      "description": "List My Malls",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/me/malls",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 5
+    },
+    {
+      "_id": "req_bfd207894cb8c9b5",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "PUT /me/malls/{mall_id}",
+      "description": "Add My Mall",
+      "method": "PUT",
+      "url": "{{ _.baseUrl }}/api/v1/me/malls/{{ _.mall_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 6
+    },
+    {
+      "_id": "req_c985c2523f362d8b",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "DELETE /me/malls/{mall_id}",
+      "description": "Remove My Mall",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/me/malls/{{ _.mall_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 7
+    },
+    {
+      "_id": "req_fa2cdaf0f6d99e51",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "GET /me/notifications",
+      "description": "List Notifications",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/me/notifications",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 8
+    },
+    {
+      "_id": "req_65ffcf28a0d276b0",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "GET /me/notifications/unread-count",
+      "description": "Unread Count",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/me/notifications/unread-count",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 9
+    },
+    {
+      "_id": "req_9739db1dced4fa68",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "POST /me/notifications/read-all",
+      "description": "Read All",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/me/notifications/read-all",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 10
+    },
+    {
+      "_id": "req_53df89b9bfd97312",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "POST /me/notifications/{notification_id}/read",
+      "description": "Read One",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/me/notifications/{{ _.notification_id }}/read",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 11
+    },
+    {
+      "_id": "req_ede80270bd9ee6b8",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "POST /me/devices",
+      "description": "Register Device",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/me/devices",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"token\": \"{{ _.device_token }}\",\n  \"platform\": \"android\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 12
+    },
+    {
+      "_id": "req_d112a07ff8c0b633",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "DELETE /me/devices/{token}",
+      "description": "Remove Device",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/me/devices/{{ _.device_token }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 13
+    },
+    {
+      "_id": "req_f06ab188496f08a5",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "GET /me/seller-applications",
+      "description": "My Applications",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/me/seller-applications",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 14
+    },
+    {
+      "_id": "req_979c951bdff52e4b",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "POST /me/seller-applications",
+      "description": "Submit",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/me/seller-applications",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"shop_id\": null,\n  \"shop_name\": \"Moda Line\",\n  \"mall_id\": {{ _.mall_id }},\n  \"floor\": 2,\n  \"number\": \"214\",\n  \"contact_phone\": \"{{ _.phone }}\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"application_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 15
+    },
+    {
+      "_id": "fld_96d7caa24f393abb",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "3. Public: города",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 400
+    },
+    {
+      "_id": "req_87e2350845581d46",
+      "_type": "request",
+      "parentId": "fld_96d7caa24f393abb",
+      "name": "GET /cities",
+      "description": "List Cities",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/cities",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "fld_7dee93f649a64f54",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "3. Public: торговые центры",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 500
+    },
+    {
+      "_id": "req_c41aa19efd66c83a",
+      "_type": "request",
+      "parentId": "fld_7dee93f649a64f54",
+      "name": "GET /malls",
+      "description": "List Malls",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/malls",
+      "parameters": [
+        {
+          "name": "city_id",
+          "value": "{{ _.city_id }}",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_e7459c3e26a180da",
+      "_type": "request",
+      "parentId": "fld_7dee93f649a64f54",
+      "name": "GET /malls/{mall_id}",
+      "description": "Get Mall",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/malls/{{ _.mall_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "fld_801ce63e0a51c61a",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "3. Public: категории",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 600
+    },
+    {
+      "_id": "req_3c12328d1184f692",
+      "_type": "request",
+      "parentId": "fld_801ce63e0a51c61a",
+      "name": "GET /categories",
+      "description": "List Roots",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/categories",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_b51d0458402287b0",
+      "_type": "request",
+      "parentId": "fld_801ce63e0a51c61a",
+      "name": "GET /categories/tree",
+      "description": "Tree",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/categories/tree",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_901c97acab237bb7",
+      "_type": "request",
+      "parentId": "fld_801ce63e0a51c61a",
+      "name": "GET /categories/{category_id}",
+      "description": "Get Category",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/categories/{{ _.category_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "fld_33d7db68450245dc",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "3. Public: магазины",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 700
+    },
+    {
+      "_id": "req_757dd408b52bb89b",
+      "_type": "request",
+      "parentId": "fld_33d7db68450245dc",
+      "name": "GET /shops/{shop_id}",
+      "description": "Get Shop",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/shops/{{ _.shop_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_4cdbf364fa1b4340",
+      "_type": "request",
+      "parentId": "fld_33d7db68450245dc",
+      "name": "GET /malls/{mall_id}/shops",
+      "description": "Mall Shops",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/malls/{{ _.mall_id }}/shops",
+      "parameters": [
+        {
+          "name": "floor",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "row",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "category_id",
+          "value": "{{ _.category_id }}",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "fld_cdea8c02ddc99a2e",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "3. Public: поиск",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 800
+    },
+    {
+      "_id": "req_666d276bf4da414c",
+      "_type": "request",
+      "parentId": "fld_cdea8c02ddc99a2e",
+      "name": "GET /search/suggest",
+      "description": "Suggest",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/search/suggest",
+      "parameters": [
+        {
+          "name": "q",
+          "value": "",
+          "disabled": false,
+          "description": ""
+        },
+        {
+          "name": "city_id",
+          "value": "{{ _.city_id }}",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_1dbcdbd66aa83986",
+      "_type": "request",
+      "parentId": "fld_cdea8c02ddc99a2e",
+      "name": "GET /search",
+      "description": "Search",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/search",
+      "parameters": [
+        {
+          "name": "category_id",
+          "value": "{{ _.category_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "q",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "city_id",
+          "value": "{{ _.city_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "mall_id",
+          "value": "{{ _.mall_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "open_now",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "fld_c72422b2d483accf",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "3. Public: акции",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 900
+    },
+    {
+      "_id": "req_59828424351678d4",
+      "_type": "request",
+      "parentId": "fld_c72422b2d483accf",
+      "name": "GET /promotions",
+      "description": "List Promotions",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/promotions",
+      "parameters": [
+        {
+          "name": "city_id",
+          "value": "{{ _.city_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "mall_id",
+          "value": "{{ _.mall_id }}",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "fld_f38146f7fd77ff70",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "4. Seller (кабинет продавца)",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 1000
+    },
+    {
+      "_id": "req_2efb3d2d7fcddd8a",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "GET /seller/shops",
+      "description": "My Shops",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/seller/shops",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_f0bed3f3d2acb4d1",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "POST /seller/shops/{shop_id}/change-requests",
+      "description": "Request Shop Change",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/seller/shops/{{ _.shop_id }}/change-requests",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"how_to_find_ru\": \"Новый текст «как найти»\",\n  \"category_ids\": [\n    {{ _.category_id }}\n  ]\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"change_request_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_3a608c3186470816",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "GET /seller/change-requests",
+      "description": "My Change Requests",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/seller/change-requests",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_843a78b07f9fb7f0",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "POST /seller/shops/{shop_id}/promotions",
+      "description": "Create Promotion",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/seller/shops/{{ _.shop_id }}/promotions",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title_ru\": \"2+1 на платья\",\n  \"title_tk\": \"Köýneklere 2+1\",\n  \"badge\": \"2+1\",\n  \"starts_at\": \"2026-11-23T00:00:00+05:00\",\n  \"ends_at\": \"2026-12-05T23:59:00+05:00\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"promotion_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_523253421542f9b7",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "GET /seller/promotions",
+      "description": "My Promotions",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/seller/promotions",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_1661fd3042e80213",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "POST /seller/promotions/{promo_id}/change-requests",
+      "description": "Request Promotion Change",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/seller/promotions/{{ _.promotion_id }}/change-requests",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title_ru\": \"2+1 на все платья\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"change_request_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 5
+    },
+    {
+      "_id": "req_851cdffdc9876734",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "POST /seller/uploads",
+      "description": "Seller Upload",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/seller/uploads",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "file",
+            "type": "file",
+            "fileName": ""
+          }
+        ]
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 6
+    },
+    {
+      "_id": "req_6fc8a92b4ad61ba7",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "POST /seller/uploads/video",
+      "description": "Seller Upload Video",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/seller/uploads/video",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "file",
+            "type": "file",
+            "fileName": ""
+          }
+        ]
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 7
+    },
+    {
+      "_id": "fld_ca415833ef230803",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "5. Admin",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.admin_access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 1100
+    },
+    {
+      "_id": "req_f0a62e9ff920669c",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/cities",
+      "description": "List Cities",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/cities",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_1d61935b231fc507",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/cities",
+      "description": "Create City",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/cities",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name_ru\": \"Ашхабад\",\n  \"name_tk\": \"Aşgabat\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"city_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 1
+    },
+    {
+      "_id": "req_68c5dffa353a8b05",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/cities/{city_id}",
+      "description": "Get City",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/cities/{{ _.city_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 2
+    },
+    {
+      "_id": "req_005b16b7b7438c6f",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "PATCH /admin/cities/{city_id}",
+      "description": "Update City",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/v1/admin/cities/{{ _.city_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"is_active\": true\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 3
+    },
+    {
+      "_id": "req_fe1668133895d481",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "DELETE /admin/cities/{city_id}",
+      "description": "Delete City",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/admin/cities/{{ _.city_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 4
+    },
+    {
+      "_id": "req_0755c9cc958e510e",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/malls",
+      "description": "List Malls",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/malls",
+      "parameters": [
+        {
+          "name": "city_id",
+          "value": "{{ _.city_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 5
+    },
+    {
+      "_id": "req_3587a96a0a6a72b8",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/malls",
+      "description": "Create Mall",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/malls",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"city_id\": {{ _.city_id }},\n  \"name_ru\": \"Беркарар\",\n  \"name_tk\": \"Berkarar\",\n  \"address_ru\": \"ул. Ататюрка, 80\",\n  \"address_tk\": \"Atatürk köçesi, 80\",\n  \"phone\": \"+99312000000\",\n  \"opens_at\": \"09:00\",\n  \"closes_at\": \"23:00\",\n  \"layout\": \"floors\",\n  \"floors_count\": 4\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"mall_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 6
+    },
+    {
+      "_id": "req_e2f7eb1573f3306c",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/malls/{mall_id}",
+      "description": "Get Mall",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/malls/{{ _.mall_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 7
+    },
+    {
+      "_id": "req_66880e8b6b5ecee5",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "PATCH /admin/malls/{mall_id}",
+      "description": "Update Mall",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/v1/admin/malls/{{ _.mall_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"closes_at\": \"22:00\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 8
+    },
+    {
+      "_id": "req_5b5b67157e545336",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "DELETE /admin/malls/{mall_id}",
+      "description": "Delete Mall",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/admin/malls/{{ _.mall_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 9
+    },
+    {
+      "_id": "req_4c63a75ddaf5d9c1",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "PUT /admin/malls/{mall_id}/photos",
+      "description": "Replace Photos",
+      "method": "PUT",
+      "url": "{{ _.baseUrl }}/api/v1/admin/malls/{{ _.mall_id }}/photos",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"paths\": [\n    \"2026/11/example.webp\"\n  ]\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 10
+    },
+    {
+      "_id": "req_f4617a04255e0543",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "PUT /admin/malls/{mall_id}/floors",
+      "description": "Replace Floors",
+      "method": "PUT",
+      "url": "{{ _.baseUrl }}/api/v1/admin/malls/{{ _.mall_id }}/floors",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "[\n  {\n    \"number\": 1,\n    \"summary_ru\": \"Супермаркет, обувь, телефоны\",\n    \"summary_tk\": \"Supermarket, aýakgap, telefonlar\"\n  },\n  {\n    \"number\": 2,\n    \"summary_ru\": \"Одежда, сумки, аксессуары\",\n    \"summary_tk\": \"Eşikler, sumkalar\"\n  }\n]"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 11
+    },
+    {
+      "_id": "req_e95fd00567af1692",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/categories",
+      "description": "List Categories",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/categories",
+      "parameters": [
+        {
+          "name": "parent_id",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 12
+    },
+    {
+      "_id": "req_90d0f022c3734cd6",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/categories",
+      "description": "Create Category",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/categories",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"parent_id\": null,\n  \"name_ru\": \"Женщинам\",\n  \"name_tk\": \"Aýallara\",\n  \"slug\": \"women\",\n  \"search_aliases_ru\": null,\n  \"search_aliases_tk\": null\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"category_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 13
+    },
+    {
+      "_id": "req_a3daec9a99f0ee75",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/categories/{category_id}",
+      "description": "Get Category",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/categories/{{ _.category_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 14
+    },
+    {
+      "_id": "req_777f179f42c8c5d5",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "PATCH /admin/categories/{category_id}",
+      "description": "Update Category",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/v1/admin/categories/{{ _.category_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"search_aliases_ru\": \"женское пальто женские пальто\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 15
+    },
+    {
+      "_id": "req_a2504b2d5bb8ca74",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "DELETE /admin/categories/{category_id}",
+      "description": "Delete Category",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/admin/categories/{{ _.category_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 16
+    },
+    {
+      "_id": "req_3fbb5567cf85f65c",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/shops",
+      "description": "List Shops",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/shops",
+      "parameters": [
+        {
+          "name": "mall_id",
+          "value": "{{ _.mall_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "city_id",
+          "value": "{{ _.city_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "q",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 17
+    },
+    {
+      "_id": "req_8a479010584cdf75",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/shops",
+      "description": "Create Shop",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/shops",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Moda Line\",\n  \"locations\": [\n    {\n      \"mall_id\": {{ _.mall_id }},\n      \"floor\": 2,\n      \"number\": \"214\"\n    },\n    {\n      \"city_id\": {{ _.city_id }},\n      \"address_ru\": \"ул. Гёроглы, 1\",\n      \"address_tk\": \"Görogly köçesi, 1\"\n    }\n  ],\n  \"phone\": \"+99365123456\",\n  \"opens_at\": \"10:00\",\n  \"closes_at\": \"22:00\",\n  \"how_to_find_ru\": \"От главного входа на эскалаторе на 2 этаж, налево до № 214.\",\n  \"how_to_find_tk\": \"Esasy girelgeden eskalator bilen 2-nji gata, çepe № 214.\",\n  \"category_ids\": [\n    {{ _.category_id }}\n  ],\n  \"photos\": []\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"shop_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 18
+    },
+    {
+      "_id": "req_238e55928a30654d",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/shops/{shop_id}",
+      "description": "Get Shop",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/shops/{{ _.shop_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 19
+    },
+    {
+      "_id": "req_998ac17aab55f4ee",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "PATCH /admin/shops/{shop_id}",
+      "description": "Update Shop",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/v1/admin/shops/{{ _.shop_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"phone\": \"+99365000000\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 20
+    },
+    {
+      "_id": "req_d563b2a201cdcba6",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "DELETE /admin/shops/{shop_id}",
+      "description": "Delete Shop",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/admin/shops/{{ _.shop_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 21
+    },
+    {
+      "_id": "req_5d7f109c218e83a9",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/promotions",
+      "description": "List Promotions",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/promotions",
+      "parameters": [
+        {
+          "name": "status",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "shop_id",
+          "value": "{{ _.shop_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 22
+    },
+    {
+      "_id": "req_0135fba1fdddc9e0",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/promotions",
+      "description": "Create Promotion",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/promotions",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"shop_id\": {{ _.shop_id }},\n  \"title_ru\": \"−30% на пальто и пуховики\",\n  \"title_tk\": \"Paltolara we puhowiklere −30%\",\n  \"badge\": \"−30%\",\n  \"starts_at\": \"2026-11-23T00:00:00+05:00\",\n  \"ends_at\": \"2026-12-03T23:59:00+05:00\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"promotion_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 23
+    },
+    {
+      "_id": "req_fe96ec5405effb1a",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/promotions/{promo_id}",
+      "description": "Get Promotion",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/promotions/{{ _.promotion_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 24
+    },
+    {
+      "_id": "req_c16a20c37942ca88",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "PATCH /admin/promotions/{promo_id}",
+      "description": "Update Promotion",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/v1/admin/promotions/{{ _.promotion_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"badge\": \"2+1\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 25
+    },
+    {
+      "_id": "req_9907916778d3f580",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "DELETE /admin/promotions/{promo_id}",
+      "description": "Delete Promotion",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/admin/promotions/{{ _.promotion_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 26
+    },
+    {
+      "_id": "req_70e7bbae030c134e",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/promotions/{promo_id}/approve",
+      "description": "Approve",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/promotions/{{ _.promotion_id }}/approve",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 27
+    },
+    {
+      "_id": "req_7bd26d1d8922557e",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/promotions/{promo_id}/reject",
+      "description": "Reject",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/promotions/{{ _.promotion_id }}/reject",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"comment\": \"Добавьте фото\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 28
+    },
+    {
+      "_id": "req_a3341b55c6857209",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/seller-applications",
+      "description": "List Applications",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/seller-applications",
+      "parameters": [
+        {
+          "name": "status",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 29
+    },
+    {
+      "_id": "req_65cd30056c1cc353",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/seller-applications/{app_id}/approve",
+      "description": "Approve",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/seller-applications/{{ _.application_id }}/approve",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"shop\": null,\n  \"subscription\": {\n    \"amount\": \"30\",\n    \"days\": 30\n  }\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 30
+    },
+    {
+      "_id": "req_78c77c3bd9c9d216",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/seller-applications/{app_id}/reject",
+      "description": "Reject",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/seller-applications/{{ _.application_id }}/reject",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"comment\": \"Не дозвонились\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 31
+    },
+    {
+      "_id": "req_2c338866f9521ccb",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/shops/{shop_id}/subscriptions",
+      "description": "Create Subscription",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/shops/{{ _.shop_id }}/subscriptions",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": \"30\",\n  \"days\": 30,\n  \"note\": \"оплата наличными\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 32
+    },
+    {
+      "_id": "req_215db3212c3829fc",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/shops/{shop_id}/subscriptions",
+      "description": "List Subscriptions",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/shops/{{ _.shop_id }}/subscriptions",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 33
+    },
+    {
+      "_id": "req_4a6de58da6ae05e8",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/users",
+      "description": "List Users",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/users",
+      "parameters": [
+        {
+          "name": "role",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "q",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 34
+    },
+    {
+      "_id": "req_f7bb0dbbc983b42a",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "PATCH /admin/users/{user_id}",
+      "description": "Set Role",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/v1/admin/users/{{ _.user_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"role\": \"seller\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 35
+    },
+    {
+      "_id": "req_dd72edd388f7fb06",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/change-requests",
+      "description": "List Change Requests",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/change-requests",
+      "parameters": [
+        {
+          "name": "status",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "entity_type",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 36
+    },
+    {
+      "_id": "req_58c9c521cce44f7e",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/change-requests/{cr_id}/approve",
+      "description": "Approve",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/change-requests/{{ _.change_request_id }}/approve",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 37
+    },
+    {
+      "_id": "req_bcfc4d21034483c8",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/change-requests/{cr_id}/reject",
+      "description": "Reject",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/change-requests/{{ _.change_request_id }}/reject",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"comment\": \"Опечатка в адресе\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 38
+    },
+    {
+      "_id": "req_2dc7049f148b8441",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/uploads",
+      "description": "Admin Upload",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/uploads",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "file",
+            "type": "file",
+            "fileName": ""
+          }
+        ]
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 39
+    },
+    {
+      "_id": "req_654ecf83988c6f94",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/uploads/video",
+      "description": "Admin Upload Video",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/uploads/video",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "file",
+            "type": "file",
+            "fileName": ""
+          }
+        ]
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 40
+    }
+  ]
+}
