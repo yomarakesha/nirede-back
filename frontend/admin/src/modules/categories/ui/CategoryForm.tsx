@@ -97,6 +97,27 @@ export function CategoryForm({ categoryId, initialValues, submitLabel, isSaving,
           </Field>
         </FormSection>
 
+        <FormSection title={t('categories.subtitle')} description={t('categories.subtitleText')}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={t('common.russian')} error={errors.subtitle_ru?.[0]}>
+              <input
+                value={values.subtitle_ru}
+                onChange={(e) => change('subtitle_ru', e.target.value)}
+                placeholder="Женская, мужская"
+                className={inputStyles}
+              />
+            </Field>
+            <Field label={t('common.turkmen')} error={errors.subtitle_tk?.[0]}>
+              <input
+                value={values.subtitle_tk}
+                onChange={(e) => change('subtitle_tk', e.target.value)}
+                placeholder="Aýal, erkek"
+                className={inputStyles}
+              />
+            </Field>
+          </div>
+        </FormSection>
+
         <FormSection title={t('categories.icon')} description={t('categories.iconText')}>
           <ImageField label={t('categories.iconFile')} value={values.icon} onChange={(icon) => change('icon', icon)} />
         </FormSection>

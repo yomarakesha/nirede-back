@@ -95,12 +95,71 @@ export function ShopForm({ initialValues, submitLabel, isSaving, error, onSubmit
           </div>
         </FormSection>
 
+        <FormSection title={t('shops.about')} description={t('shops.aboutText')}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={t('shops.taglineRu')} error={errors.tagline_ru?.[0]}>
+              <input
+                value={values.tagline_ru}
+                onChange={(e) => change('tagline_ru', e.target.value)}
+                placeholder="Женская одежда"
+                className={inputStyles}
+              />
+            </Field>
+            <Field label={t('shops.taglineTk')} error={errors.tagline_tk?.[0]}>
+              <input
+                value={values.tagline_tk}
+                onChange={(e) => change('tagline_tk', e.target.value)}
+                placeholder="Aýal eşikleri"
+                className={inputStyles}
+              />
+            </Field>
+          </div>
+          <Field label={t('promotions.descriptionRu')} error={errors.description_ru?.[0]}>
+            <textarea
+              value={values.description_ru}
+              onChange={(e) => change('description_ru', e.target.value)}
+              placeholder="Женская одежда из Турции и Италии: пальто, платья и деловые костюмы."
+              className={textareaStyles}
+            />
+          </Field>
+          <Field label={t('promotions.descriptionTk')} error={errors.description_tk?.[0]}>
+            <textarea
+              value={values.description_tk}
+              onChange={(e) => change('description_tk', e.target.value)}
+              className={textareaStyles}
+            />
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={t('shops.instagram')} error={errors.instagram?.[0]} hint={t('shops.handleHint')}>
+              <input
+                value={values.instagram}
+                onChange={(e) => change('instagram', e.target.value)}
+                placeholder="@elegance.ashgabat"
+                className={inputStyles}
+              />
+            </Field>
+            <Field label={t('shops.tiktok')} error={errors.tiktok?.[0]} hint={t('shops.handleHint')}>
+              <input
+                value={values.tiktok}
+                onChange={(e) => change('tiktok', e.target.value)}
+                placeholder="@elegance.tm"
+                className={inputStyles}
+              />
+            </Field>
+          </div>
+        </FormSection>
+
         <FormSection
           title={t('shops.logoPhotos')}
           description={t('shops.logoPhotosText')}
         >
           <ImageField label={t('shops.logo')} value={values.logo} onChange={(logo) => change('logo', logo)} />
-          <PhotosField label={t('shops.shopPhotos')} value={values.photos} onChange={(photos) => change('photos', photos)} />
+          <PhotosField
+            label={t('shops.shopPhotos')}
+            value={values.photos}
+            onChange={(photos) => change('photos', photos)}
+            allowVideo
+          />
         </FormSection>
 
         <FormSection

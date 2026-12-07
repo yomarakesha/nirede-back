@@ -3,17 +3,22 @@ import { useTranslation } from 'react-i18next'
 import { CloseIcon, PlusIcon } from '../../../components/icons'
 import { ErrorMessage } from '../../../components/ui/ErrorMessage'
 import type { UploadedImage } from '../../../types/common'
-import { useUploadImage } from '../hooks/useUploadImage'
+import { isVideoPath } from '../api/uploadsApi'
+import { useUploadImage, useUploadMedia } from '../hooks/useUploadImage'
 
 type PhotosFieldProps = {
   label: string
   value: UploadedImage[]
   onChange: (photos: UploadedImage[]) => void
+  /** Also accept MP4 / WebM / MOV videos (shop gallery). */
+  allowVideo?: boolean
 }
 
-export function PhotosField({ label, value, onChange }: PhotosFieldProps) {
+export function PhotosField({ label, value, onChange, allowVideo = false }: PhotosFieldProps) {
   const { t } = useTranslation()
-  const upload = useUploadImage()
+  const imageUpload = useUploadImage()
+  const mediaUpload = useUploadMedia()
+  const upload = allowVideo ? mediaUpload : imageUpload
 
   async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? [])
@@ -40,7 +45,11 @@ export function PhotosField({ label, value, onChange }: PhotosFieldProps) {
       <div className="flex flex-wrap gap-3">
         {value.map((photo) => (
           <div key={photo.path} className="relative size-24 overflow-hidden rounded-2xl bg-card ring-1 ring-neutral-200">
-            <img src={photo.url} alt="" className="size-full object-cover" />
+            {isVideoPath(photo.path) ? (
+              <video src={photo.url} muted playsInline preload="metadata" className="size-full object-cover" />
+            ) : (
+              <img src={photo.url} alt="" className="size-full object-cover" />
+            )}
             <button
               type="button"
               onClick={() => removePhoto(photo.path)}
@@ -57,7 +66,7 @@ export function PhotosField({ label, value, onChange }: PhotosFieldProps) {
           {upload.isPending ? t('uploads.uploading') : t('uploads.add')}
           <input
             type="file"
-            accept="image/*"
+            accept={allowVideo ? 'image/*,video/mp4,video/webm,video/quicktime' : 'image/*'}
             multiple
             className="sr-only"
             disabled={upload.isPending}

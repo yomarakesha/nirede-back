@@ -19,7 +19,13 @@ export type ShopFormValues = {
   name: string
   logo: UploadedImage | null
   photos: UploadedImage[]
+  tagline_ru: string
+  tagline_tk: string
+  description_ru: string
+  description_tk: string
   phone: string
+  instagram: string
+  tiktok: string
   opens_at: string
   closes_at: string
   how_to_find_ru: string
@@ -43,7 +49,13 @@ export const emptyShopForm: ShopFormValues = {
   name: '',
   logo: null,
   photos: [],
+  tagline_ru: '',
+  tagline_tk: '',
+  description_ru: '',
+  description_tk: '',
   phone: '',
+  instagram: '',
+  tiktok: '',
   opens_at: '',
   closes_at: '',
   how_to_find_ru: '',
@@ -53,10 +65,26 @@ export const emptyShopForm: ShopFormValues = {
   locations: [emptyLocation],
 }
 
+// Instagram / TikTok username; "@" is optional, the API stores it without one.
+const handleSchema = z
+  .string()
+  .trim()
+  .regex(/^@?[A-Za-z0-9._]{0,30}$/, message('validation.handleFormat'))
+
+function handleOrNull(value: string) {
+  return emptyToNull(value.trim().replace(/^@/, ''))
+}
+
 export const shopSchema = z
   .object({
     name: z.string().trim().min(1, message('validation.enterName')).max(100, message('validation.maxLength', { max: 100 })),
     phone: z.string().trim().max(32, message('validation.maxLength', { max: 32 })),
+    tagline_ru: z.string().trim().max(100, message('validation.maxLength', { max: 100 })),
+    tagline_tk: z.string().trim().max(100, message('validation.maxLength', { max: 100 })),
+    description_ru: z.string().max(5000, message('validation.maxLength', { max: 5000 })),
+    description_tk: z.string().max(5000, message('validation.maxLength', { max: 5000 })),
+    instagram: handleSchema,
+    tiktok: handleSchema,
     opens_at: z.string(),
     closes_at: z.string(),
     how_to_find_ru: z.string(),
@@ -114,7 +142,13 @@ export function shopToFormValues(shop: Shop): ShopFormValues {
     name: shop.name,
     logo: shop.logo && shop.logo_url ? { path: shop.logo, url: shop.logo_url } : null,
     photos: shop.photos,
+    tagline_ru: shop.tagline_ru ?? '',
+    tagline_tk: shop.tagline_tk ?? '',
+    description_ru: shop.description_ru ?? '',
+    description_tk: shop.description_tk ?? '',
     phone: shop.phone ?? '',
+    instagram: shop.instagram ?? '',
+    tiktok: shop.tiktok ?? '',
     opens_at: shop.opens_at?.slice(0, 5) ?? '',
     closes_at: shop.closes_at?.slice(0, 5) ?? '',
     how_to_find_ru: shop.how_to_find_ru ?? '',
@@ -154,7 +188,13 @@ export function formValuesToShopInput(values: ShopFormValues): ShopInput {
     name: values.name.trim(),
     logo: values.logo?.path ?? null,
     photos: values.photos.map((photo) => photo.path),
+    tagline_ru: emptyToNull(values.tagline_ru),
+    tagline_tk: emptyToNull(values.tagline_tk),
+    description_ru: emptyToNull(values.description_ru),
+    description_tk: emptyToNull(values.description_tk),
     phone: emptyToNull(values.phone),
+    instagram: handleOrNull(values.instagram),
+    tiktok: handleOrNull(values.tiktok),
     opens_at: emptyToNull(values.opens_at),
     closes_at: emptyToNull(values.closes_at),
     how_to_find_ru: emptyToNull(values.how_to_find_ru),

@@ -23,6 +23,8 @@ export type ShopListItem = {
   id: number
   name: string
   logo_url: string | null
+  tagline_ru: string | null
+  tagline_tk: string | null
   locations: ShopLocation[]
   is_premium: boolean
   categories: ShopCategory[]
@@ -31,7 +33,11 @@ export type ShopListItem = {
 export type Shop = ShopListItem & {
   logo: string | null
   photos: UploadedImage[]
+  description_ru: string | null
+  description_tk: string | null
   phone: string | null
+  instagram: string | null
+  tiktok: string | null
   opens_at: string | null
   closes_at: string | null
   how_to_find_ru: string | null
@@ -53,7 +59,13 @@ export type ShopInput = {
   name: string
   logo: string | null
   photos: string[]
+  tagline_ru: string | null
+  tagline_tk: string | null
+  description_ru: string | null
+  description_tk: string | null
   phone: string | null
+  instagram: string | null
+  tiktok: string | null
   opens_at: string | null
   closes_at: string | null
   how_to_find_ru: string | null

@@ -10,6 +10,8 @@ export type CategoryFormValues = {
   name_ru: string
   name_tk: string
   slug: string
+  subtitle_ru: string
+  subtitle_tk: string
   search_aliases_ru: string
   search_aliases_tk: string
   sort_order: string
@@ -26,6 +28,8 @@ export const categorySchema = z.object({
     .min(1, message('validation.enterSlug'))
     .max(100, message('validation.maxLength', { max: 100 }))
     .regex(/^[a-z0-9-]+$/, message('validation.slugFormat')),
+  subtitle_ru: z.string().trim().max(100, message('validation.maxLength', { max: 100 })),
+  subtitle_tk: z.string().trim().max(100, message('validation.maxLength', { max: 100 })),
   search_aliases_ru: z.string(),
   search_aliases_tk: z.string(),
   sort_order: z.string(),
@@ -38,6 +42,8 @@ export const emptyCategoryForm: CategoryFormValues = {
   name_ru: '',
   name_tk: '',
   slug: '',
+  subtitle_ru: '',
+  subtitle_tk: '',
   search_aliases_ru: '',
   search_aliases_tk: '',
   sort_order: '0',
@@ -51,6 +57,8 @@ export function categoryToFormValues(category: Category): CategoryFormValues {
     name_ru: category.name_ru,
     name_tk: category.name_tk,
     slug: category.slug,
+    subtitle_ru: category.subtitle_ru ?? '',
+    subtitle_tk: category.subtitle_tk ?? '',
     search_aliases_ru: category.search_aliases_ru ?? '',
     search_aliases_tk: category.search_aliases_tk ?? '',
     sort_order: String(category.sort_order),
@@ -65,6 +73,8 @@ export function formValuesToCategoryInput(values: CategoryFormValues): CategoryI
     name_ru: values.name_ru.trim(),
     name_tk: values.name_tk.trim(),
     slug: values.slug.trim(),
+    subtitle_ru: emptyToNull(values.subtitle_ru),
+    subtitle_tk: emptyToNull(values.subtitle_tk),
     search_aliases_ru: emptyToNull(values.search_aliases_ru),
     search_aliases_tk: emptyToNull(values.search_aliases_tk),
     sort_order: Number(values.sort_order) || 0,

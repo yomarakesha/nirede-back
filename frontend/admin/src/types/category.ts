@@ -5,6 +5,8 @@ export type Category = {
   slug: string
   icon: string | null
   icon_url: string | null
+  subtitle_ru: string | null
+  subtitle_tk: string | null
   parent_id: number | null
   search_aliases_ru: string | null
   search_aliases_tk: string | null
