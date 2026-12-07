@@ -2,7 +2,11 @@
 
 Idempotent: every record is looked up by a natural key (city and mall name, category slug,
 shop name, user phone, promotion title) and created only when missing, so the command can
-run again on a database that already holds data.
+run again on a database that already holds data. On records that already exist it only fills
+empty fields (texts, logo, icon, banner) and adds a gallery when there is none, so admin edits
+are kept.
+
+Pictures are placeholders drawn by app.seed_images and saved through the media storage.
 """
 
 from datetime import time, timedelta
@@ -12,13 +16,15 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import seed_images
 from app.enums import ModerationStatus, UserRole
 from app.modules.categories.models import Category
 from app.modules.cities.models import City
-from app.modules.malls.models import Mall, MallFloor, MallLayout
+from app.modules.malls.models import Mall, MallFloor, MallLayout, MallPhoto
 from app.modules.promotions.models import Promotion
-from app.modules.shops.models import Shop, ShopLocation, Subscription, shop_categories
+from app.modules.shops.models import Shop, ShopLocation, ShopPhoto, Subscription, shop_categories
 from app.modules.users.models import User, favorite_shops, user_malls
+from app.storage import Storage, get_storage
 from app.timeutil import utcnow
 
 CITIES = [("Ашхабад", "Aşgabat"), ("Мары", "Mary"), ("Туркменабат", "Türkmenabat")]
@@ -321,18 +327,51 @@ SHOPS = [
     {
         "name": "Shoe Point",
         "phone": "+99365100002",
+        "tagline_ru": "Обувь для всей семьи",
+        "tagline_tk": "Tutuş maşgala üçin aýakgap",
+        "description_ru": (
+            "Туфли, сапоги и кроссовки известных брендов. Женская и мужская обувь на каждый "
+            "день и на выход."
+        ),
+        "description_tk": (
+            "Meşhur brendleriň tuflileri, ädikleri we krossowkalary. Her gün we baýramçylyk "
+            "üçin aýal we erkek aýakgaplary."
+        ),
+        "instagram": "shoepoint.tm",
         "categories": ["shoes-women-heels", "shoes-women-boots", "shoes-men"],
         "locations": [("mall", "Беркарар", 1, None, "18")],
     },
     {
         "name": "Gentleman",
         "phone": "+99365100003",
+        "tagline_ru": "Мужские костюмы",
+        "tagline_tk": "Erkek kostýumlary",
+        "description_ru": (
+            "Классические и приталенные костюмы, рубашки и галстуки. Подгонка по фигуре за "
+            "один день."
+        ),
+        "description_tk": (
+            "Klassyki we bedene laýyk kostýumlar, köýnekler we galstuklar. Bir günde bedene "
+            "laýyklamak."
+        ),
+        "instagram": "gentleman.ashgabat",
         "categories": ["men-suits", "men-shirts"],
         "locations": [("mall", "Ашхабад", 2, None, "14")],
     },
     {
         "name": "Bäbek",
         "phone": "+99365100004",
+        "tagline_ru": "Всё для детей",
+        "tagline_tk": "Çagalar üçin ähli zat",
+        "description_ru": (
+            "Детская одежда и обувь от рождения до 12 лет. Игрушки и подарки к праздникам."
+        ),
+        "description_tk": (
+            "Doglandan 12 ýaşa çenli çagalar eşikleri we aýakgaplary. Oýunjaklar we "
+            "baýramçylyk sowgatlary."
+        ),
+        "instagram": "babek.kids",
+        "tiktok": "babek.kids",
         "categories": ["clothes-kids", "shoes-kids"],
         "locations": [("mall", "Беркарар", 3, None, "3")],
         "premium": True,
@@ -340,6 +379,15 @@ SHOPS = [
     {
         "name": "Mobile World",
         "phone": "+99365100005",
+        "description_ru": (
+            "Смартфоны, наушники и аксессуары. Официальная гарантия, обмен старого телефона "
+            "на новый."
+        ),
+        "description_tk": (
+            "Smartfonlar, nauşnikler we aksessuarlar. Resmi kepillik, köne telefony täzesine "
+            "çalyşmak."
+        ),
+        "tiktok": "mobileworld.tm",
         "tagline_ru": "Смартфоны и аксессуары",
         "tagline_tk": "Smartfonlar we aksessuarlar",
         "instagram": "mobileworld.tm",
@@ -354,24 +402,57 @@ SHOPS = [
     {
         "name": "TechnoLand",
         "phone": "+99365100006",
+        "tagline_ru": "Ноутбуки и компьютеры",
+        "tagline_tk": "Noutbuklar we kompýuterler",
+        "description_ru": (
+            "Ноутбуки, мониторы и периферия для работы и игр. Сборка компьютеров на заказ и "
+            "рассрочка."
+        ),
+        "description_tk": (
+            "Iş we oýun üçin noutbuklar, monitorlar we periferiýa. Sargyt boýunça kompýuter "
+            "ýygnamak we möhletleýin töleg."
+        ),
+        "instagram": "technoland.tm",
         "categories": ["laptops", "peripherals", "smartphones"],
         "locations": [("mall", "Беркарар", 2, None, "21")],
     },
     {
         "name": "Gözel",
         "phone": "+99365100007",
+        "tagline_ru": "Косметика и парфюмерия",
+        "tagline_tk": "Kosmetika we atyrlar",
+        "description_ru": (
+            "Декоративная косметика, уход за кожей и парфюмерия. Бесплатная консультация визажиста."
+        ),
+        "description_tk": "Bezeg kosmetikasy, deri ideg we atyrlar. Wizažistiň mugt maslahaty.",
+        "instagram": "gozel.beauty",
+        "tiktok": "gozel.beauty",
         "categories": ["makeup", "skincare", "perfume"],
         "locations": [("mall", "Ашхабад", 1, None, "9")],
     },
     {
         "name": "Atyr House",
         "phone": "+99365100008",
+        "tagline_ru": "Парфюмерия на розлив",
+        "tagline_tk": "Guýma atyrlar",
+        "description_ru": (
+            "Восточные и европейские ароматы, масляные духи на розлив. Подберём аромат в подарок."
+        ),
+        "description_tk": (
+            "Gündogar we Ýewropa ysly atyrlar, guýma ýagly atyrlar. Sowgat üçin atyr saýlap "
+            "bereris."
+        ),
+        "instagram": "atyrhouse",
         "categories": ["perfume"],
         "locations": [("city", "Ашхабад", "пр. Махтумкули, 77", "Magtymguly şaýoly, 77")],
     },
     {
         "name": "Ýüpek Mata",
         "phone": "+99365100009",
+        "tagline_ru": "Платки и ткани",
+        "tagline_tk": "Ýaglyklar we matalar",
+        "description_ru": "Шёлковые платки, шарфы и национальные ткани ручной работы.",
+        "description_tk": "Ýüpek ýaglyklar, şarflar we el işi milli matalar.",
         "categories": ["women-scarves"],
         "how_to_find_ru": "Ряд с тканями, ближе к выходу на ул. Пушкина.",
         "how_to_find_tk": "Mata hatary, Puşkin köçesine çykalgä ýakyn.",
@@ -380,18 +461,44 @@ SHOPS = [
     {
         "name": "Öý Goşlary",
         "phone": "+99365100010",
+        "tagline_ru": "Посуда и товары для дома",
+        "tagline_tk": "Gap-gaç we öý harytlary",
+        "description_ru": (
+            "Кастрюли, сервизы и всё для хранения. Подарочные наборы посуды к свадьбе и новоселью."
+        ),
+        "description_tk": (
+            "Gazanlar, saçak toplumlary we saklamak üçin ähli zat. Toý we täze öý üçin sowgat"
+            " toplumlary."
+        ),
+        "instagram": "oygoslary.tm",
         "categories": ["cookware", "tableware", "storage"],
         "locations": [("mall", "Гулистан", None, "C", "4"), ("mall", "Ашхабад", 3, None, "1")],
     },
     {
         "name": "Moda Mary",
         "phone": "+99365100011",
+        "tagline_ru": "Одежда для всей семьи",
+        "tagline_tk": "Tutuş maşgala üçin eşik",
+        "description_ru": "Платья, мужские костюмы и детская одежда в Мары. Новинки каждую неделю.",
+        "description_tk": (
+            "Maryda köýnekler, erkek kostýumlary we çagalar eşikleri. Her hepde täze harytlar."
+        ),
+        "instagram": "modamary",
+        "tiktok": "modamary",
         "categories": ["women-dresses", "men-suits", "clothes-kids"],
         "locations": [("mall", "Мары Сапар", 1, None, "6")],
     },
     {
         "name": "Sport Life",
         "phone": "+99365100012",
+        "tagline_ru": "Спортивная одежда и обувь",
+        "tagline_tk": "Sport eşikleri we aýakgaplary",
+        "description_ru": "Одежда и кроссовки для бега, зала и прогулок. Инвентарь для фитнеса.",
+        "description_tk": (
+            "Ylgamak, sport zaly we gezelenç üçin eşikler we krossowkalar. Fitnes enjamlary."
+        ),
+        "instagram": "sportlife.tm",
+        "tiktok": "sportlife.tm",
         "categories": ["clothes-sport", "shoes-women-sneakers", "shoes-men"],
         "locations": [
             ("city", "Туркменабат", "ул. Шабендэ, 12", "Şabende köç., 12"),
@@ -481,8 +588,27 @@ async def _get_or_add(session: AsyncSession, model, lookup: dict, **values):
     return obj
 
 
-async def seed(session: AsyncSession) -> None:
+def _fill_missing(obj, values: dict) -> None:
+    """Set the fields that are still empty; leave values someone already entered."""
+    for key, value in values.items():
+        if value is not None and getattr(obj, key) is None:
+            setattr(obj, key, value)
+
+
+async def _has_rows(session: AsyncSession, model, **filters) -> bool:
+    return await session.scalar(select(model.id).filter_by(**filters).limit(1)) is not None
+
+
+SHOP_GALLERY_SIZE = 3
+MALL_GALLERY_SIZE = 2
+
+
+async def seed(session: AsyncSession, storage: Storage | None = None) -> None:
     now = utcnow()
+    storage = storage or get_storage()
+
+    async def save(image: bytes) -> str:
+        return await storage.save(image, "webp")
 
     cities = {}
     for name_ru, name_tk in CITIES:
@@ -507,6 +633,10 @@ async def seed(session: AsyncSession) -> None:
                 summary_ru=summary_ru,
                 summary_tk=summary_tk,
             )
+        if not await _has_rows(session, MallPhoto, mall_id=mall.id):
+            for position in range(MALL_GALLERY_SIZE):
+                image = seed_images.cover(mall.name_tk, mall.name_tk, mall.address_tk, position)
+                session.add(MallPhoto(mall_id=mall.id, path=await save(image), position=position))
         malls[mall.name_ru] = mall
 
     categories: dict[str, Category] = {}
@@ -521,6 +651,9 @@ async def seed(session: AsyncSession) -> None:
             sort_order=order,
             **values,
         )
+        _fill_missing(cat, values)
+        if parent is None and cat.icon is None:
+            cat.icon = await save(seed_images.icon(cat.slug, cat.name_ru))
         categories[cat.slug] = cat
         for child_order, child in enumerate(node["children"]):
             await add_category(child, cat, child_order)
@@ -576,11 +709,20 @@ async def seed(session: AsyncSession) -> None:
                     )
                 )
             await session.flush()
+        else:
+            _fill_missing(shop, {field: data.get(field) for field in SHOP_TEXT_FIELDS})
+        if shop.logo is None:
+            shop.logo = await save(seed_images.logo(shop.name))
+        if not await _has_rows(session, ShopPhoto, shop_id=shop.id):
+            caption = data.get("tagline_tk")
+            for position in range(SHOP_GALLERY_SIZE):
+                image = seed_images.cover(shop.name, shop.name, caption, position)
+                session.add(ShopPhoto(shop_id=shop.id, path=await save(image), position=position))
         shops[shop.name] = shop
 
     for shop_name, title_ru, title_tk, badge, desc_ru, start, days, status in PROMOTIONS:
         starts_at = now + timedelta(days=start)
-        await _get_or_add(
+        promotion = await _get_or_add(
             session,
             Promotion,
             {"shop_id": shops[shop_name].id, "title_ru": title_ru},
@@ -594,6 +736,8 @@ async def seed(session: AsyncSession) -> None:
             # Already-running promotions are marked announced so seeding sends no pushes.
             announced_at=now if starts_at <= now else None,
         )
+        if promotion.image is None:
+            promotion.image = await save(seed_images.banner(shop_name, badge, title_tk))
 
     seller = await _get_or_add(
         session, User, {"phone": SELLER_PHONE}, name="Айна (продавец)", role=UserRole.seller

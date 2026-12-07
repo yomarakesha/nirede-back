@@ -1,4 +1,7 @@
 FROM python:3.13-slim
+# Font for the placeholder pictures drawn by `python -m app.cli seed`.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
