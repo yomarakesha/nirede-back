@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app import promo_text
+from app.crud import rows_by_id
 from app.enums import Language
 from app.modules.categories.models import Category
 from app.modules.malls.models import Mall
@@ -36,41 +37,23 @@ async def _shop_malls(session: AsyncSession, shop_ids: list[int]) -> dict[int, l
     return result
 
 
+def _name(row: Mall | Category, lang: Language) -> str:
+    return row.name_ru if lang == Language.ru else row.name_tk
+
+
 def _place(malls: list[Mall], lang: Language) -> str | None:
     """The mall name tells where the shop is; a shop in several places gets none."""
-    return getattr(malls[0], f"name_{lang}") if len(malls) == 1 else None
+    return _name(malls[0], lang) if len(malls) == 1 else None
 
 
 def _text(promo: Promotion, shop: Shop, category: Category, lang: Language) -> str:
-    return promo_text.push_body(
-        shop.name,
-        promo.kind,
-        promo.discount_percent,
-        getattr(category, f"name_{lang}"),
-        promo.ends_at,
-        lang,
-    )
+    return promo_text.push_body(shop.name, promo, _name(category, lang), lang)
 
 
 async def to_out(session: AsyncSession, notifications: list[Notification]) -> list[NotificationOut]:
-    promos = {
-        p.id: p
-        for p in await session.scalars(
-            select(Promotion).where(Promotion.id.in_({n.promotion_id for n in notifications}))
-        )
-    }
-    shops = {
-        s.id: s
-        for s in await session.scalars(
-            select(Shop).where(Shop.id.in_({p.shop_id for p in promos.values()}))
-        )
-    }
-    cats = {
-        c.id: c
-        for c in await session.scalars(
-            select(Category).where(Category.id.in_({p.category_id for p in promos.values()}))
-        )
-    }
+    promos = await rows_by_id(session, Promotion, {n.promotion_id for n in notifications})
+    shops = await rows_by_id(session, Shop, {p.shop_id for p in promos.values()})
+    cats = await rows_by_id(session, Category, {p.category_id for p in promos.values()})
     malls = await _shop_malls(session, list(shops))
     out = []
     for n in notifications:

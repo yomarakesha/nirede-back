@@ -3,11 +3,11 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import promo_text
-from app.crud import get_or_404
-from app.enums import Language, ModerationStatus
+from app.crud import get_or_404, rows_by_id
+from app.enums import Language, ModerationStatus, PromotionKind
 from app.modules.categories.schemas import CategoryBrief
 from app.modules.categories.service import ancestors_map, subtree_ids
-from app.modules.promotions.models import Promotion, PromotionKind, active_clause
+from app.modules.promotions.models import Promotion, active_clause, discount_error
 from app.modules.promotions.schemas import (
     PromotionFields,
     PromotionOut,
@@ -19,15 +19,17 @@ from app.modules.shops.service import get_shop_or_404, load_briefs, located, pub
 from app.modules.users.models import User
 from app.timeutil import utcnow
 
+NOT_FOUND = "promotion_not_found"
+
 
 def not_found() -> HTTPException:
-    return HTTPException(status.HTTP_404_NOT_FOUND, "promotion_not_found")
+    return HTTPException(status.HTTP_404_NOT_FOUND, NOT_FOUND)
 
 
 async def get_promotion_or_404(
     session: AsyncSession, promo_id: int, *, lock: bool = False
 ) -> Promotion:
-    return await get_or_404(session, Promotion, promo_id, "promotion_not_found", lock=lock)
+    return await get_or_404(session, Promotion, promo_id, NOT_FOUND, lock=lock)
 
 
 def is_active(promo: Promotion) -> bool:
@@ -36,20 +38,14 @@ def is_active(promo: Promotion) -> bool:
 
 
 async def _check_category(session: AsyncSession, shop_id: int, category_id: int) -> None:
-    """The category must be on the shop's branch: one of its categories, above or below one."""
-    shop_cats = list(
-        await session.scalars(
-            select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop_id)
+    """The category must be one of the shop's own categories."""
+    sold = await session.scalar(
+        select(shop_categories.c.category_id).where(
+            shop_categories.c.shop_id == shop_id, shop_categories.c.category_id == category_id
         )
     )
-    paths = await ancestors_map(session, [*shop_cats, category_id])
-    if category_id not in paths:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "category_not_found")
-    above = {c.id for c in paths[category_id]}
-    for cat_id in shop_cats:
-        if cat_id in above or category_id in {c.id for c in paths.get(cat_id, [])}:
-            return
-    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "category_not_sold_by_shop")
+    if sold is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "category_not_sold_by_shop")
 
 
 async def create_promotion(
@@ -85,8 +81,8 @@ async def update_promotion(
     }
     if merged["ends_at"] <= merged["starts_at"]:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "ends_before_starts")
-    if (merged["kind"] == PromotionKind.discount) != (merged["discount_percent"] is not None):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "discount_percent_mismatch")
+    if error := discount_error(merged["kind"], merged["discount_percent"]):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, error)
     if "category_id" in values:
         await _check_category(session, promo.shop_id, values["category_id"])
     for field, value in values.items():
@@ -112,26 +108,17 @@ async def set_status(
 
 
 def texts(promo: Promotion, category_name: dict[Language, str]) -> dict[str, str]:
-    return {
-        f"{field}_{lang}": fn(lang)
-        for lang in Language
-        for field, fn in (
-            ("badge", lambda lg: promo_text.badge(promo.kind, promo.discount_percent, lg)),
-            (
-                "title",
-                lambda lg: promo_text.title(
-                    promo.kind, promo.discount_percent, category_name[lg], lg
-                ),
-            ),
-        )
-    }
+    """`badge_ru`, `badge_tk`, `title_ru`, `title_tk` for PromotionOut."""
+    result = {}
+    for lang in Language:
+        result[f"badge_{lang}"] = promo_text.badge(promo, lang)
+        result[f"title_{lang}"] = promo_text.title(promo, category_name[lang], lang)
+    return result
 
 
 async def to_out(session: AsyncSession, promos: list[Promotion]) -> list[PromotionOut]:
-    shops = list(
-        await session.scalars(select(Shop).where(Shop.id.in_({p.shop_id for p in promos})))
-    )
-    briefs = {b.id: b for b in await load_briefs(session, shops)}
+    shops = await rows_by_id(session, Shop, {p.shop_id for p in promos})
+    briefs = {b.id: b for b in await load_briefs(session, list(shops.values()))}
     paths = await ancestors_map(session, list({p.category_id for p in promos}))
     out = []
     for p in promos:

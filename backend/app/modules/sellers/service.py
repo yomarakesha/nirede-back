@@ -4,8 +4,10 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.sellers.schemas import MyShopOut, SubscriptionIn
+from app.enums import ModerationStatus
+from app.modules.sellers.schemas import MyShopOut
 from app.modules.shops.models import Shop, Subscription
+from app.modules.shops.schemas import SubscriptionIn
 from app.modules.shops.service import load_briefs
 from app.modules.users.models import User
 from app.timeutil import utcnow
@@ -45,15 +47,21 @@ async def has_active_subscription(session: AsyncSession, shop_id: int) -> bool:
     return found is not None
 
 
-async def check_seller_can_edit(session: AsyncSession, user: User, shop_id: int) -> Shop:
-    """The owner of an approved shop with a running subscription edits it from the app."""
+async def owned_approved_shop(session: AsyncSession, user: User, shop_id: int) -> Shop:
+    """The owner edits an approved shop from the app; no subscription needed."""
     shop = await session.get(Shop, shop_id)
     if shop is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "shop_not_found")
     if shop.owner_id != user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "not_owner")
-    if shop.status != "approved":
+    if shop.status != ModerationStatus.approved:
         raise HTTPException(status.HTTP_409_CONFLICT, "shop_not_approved")
+    return shop
+
+
+async def shop_for_new_promotion(session: AsyncSession, user: User, shop_id: int) -> Shop:
+    """Posting promotions stays a paid feature: it needs a running subscription."""
+    shop = await owned_approved_shop(session, user, shop_id)
     if not await has_active_subscription(session, shop_id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "subscription_required")
     return shop

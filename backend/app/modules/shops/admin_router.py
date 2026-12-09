@@ -5,9 +5,11 @@ from sqlalchemy import select
 from app.crud import delete_or_409, paginate
 from app.deps import AdminUser, SessionDep
 from app.enums import ModerationStatus
+from app.modules.sellers.service import create_subscription
 from app.modules.shops import service
 from app.modules.shops.models import Shop
 from app.modules.shops.schemas import (
+    ApproveIn,
     ReviewIn,
     ShopAdminOut,
     ShopBrief,
@@ -68,10 +70,18 @@ async def delete_shop(shop_id: int, _: AdminUser, session: SessionDep) -> None:
 
 
 @router.post("/{shop_id}/approve")
-async def approve_shop(shop_id: int, _: AdminUser, session: SessionDep) -> ShopAdminOut:
-    """Publish an application; its author becomes a seller."""
+async def approve_shop(
+    shop_id: int, admin: AdminUser, session: SessionDep, body: ApproveIn | None = None
+) -> ShopAdminOut:
+    """Publish an application; its author becomes a seller.
+
+    With `subscription`, the first subscription starts in the same transaction.
+    """
     shop = await service.get_shop_or_404(session, shop_id, public=False)
-    await service.approve_shop(session, shop)
+    await service.approve_shop(session, shop, commit=False)
+    if body is not None and body.subscription is not None:
+        await create_subscription(session, shop, body.subscription, admin, commit=False)
+    await session.commit()
     return await service.load_detail(session, shop, admin=True)
 
 

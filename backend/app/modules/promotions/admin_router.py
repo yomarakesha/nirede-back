@@ -12,8 +12,8 @@ from app.modules.promotions.schemas import (
     PromotionCreate,
     PromotionOut,
     PromotionUpdate,
-    ReviewIn,
 )
+from app.modules.shops.schemas import ReviewIn
 from app.pagination import Page, PageDep
 
 router = APIRouter(prefix="/admin/promotions", tags=["admin: promotions"])

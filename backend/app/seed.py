@@ -17,10 +17,10 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import seed_images
-from app.enums import ModerationStatus, UserRole
+from app.enums import ModerationStatus, PromotionKind, UserRole
 from app.modules.categories.models import Category
 from app.modules.malls.models import Mall, MallKind
-from app.modules.promotions.models import Promotion, PromotionKind
+from app.modules.promotions.models import Promotion
 from app.modules.shops.models import Shop, ShopLocation, ShopPhoto, Subscription, shop_categories
 from app.modules.users.models import User, favorite_shops, user_malls
 from app.storage import Storage, get_storage

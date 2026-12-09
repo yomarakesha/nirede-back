@@ -1,6 +1,6 @@
 """'Добавить магазин': a shop sent from the app is an application until an admin approves it."""
 
-from tests.factories import auth_headers, make_mall, make_user, make_women_tree
+from tests.factories import auth_headers, make_mall, make_shop, make_user, make_women_tree
 
 
 async def _setup(session):
@@ -117,8 +117,75 @@ async def test_owner_edits_shop_directly(client, seller_world):
     assert public["phones"] == ["+99365111111"]
 
 
-async def test_owner_cannot_touch_locations_or_visibility(client, seller_world):
+async def test_owner_cannot_change_visibility(client, seller_world):
     w = seller_world
     for body in ({"is_active": False}, {"locations": []}):
         r = await client.patch(f"/api/v1/seller/shops/{w.shop.id}", json=body, headers=w.sh)
         assert r.status_code == 422, body
+
+
+async def test_owner_moves_shop_to_standalone_address(client, seller_world):
+    w = seller_world
+    url = f"/api/v1/seller/shops/{w.shop.id}"
+    r = await client.patch(url, json={"locations": [{"address": "ул. Магтымгулы 5"}]}, headers=w.sh)
+    assert r.status_code == 422
+    assert r.json()["detail"] == "pin_required"
+    loc = {"address": "ул. Магтымгулы 5", "lat": "37.95", "lng": "58.38"}
+    r = await client.patch(url, json={"locations": [loc]}, headers=w.sh)
+    assert r.status_code == 200, r.text
+    [out] = r.json()["locations"]
+    assert (out["mall"], out["address"], out["lat"], out["lng"]) == (
+        None,
+        "ул. Магтымгулы 5",
+        37.95,
+        58.38,
+    )
+
+
+async def test_owner_edits_without_subscription(client, session):
+    owner = await make_user(session, phone="+99365000012", role="seller")
+    shop = await make_shop(
+        session,
+        "Без подписки",
+        mall=await make_mall(session),
+        floor=1,
+        number="1",
+        owner_id=owner.id,
+    )
+    r = await client.patch(
+        f"/api/v1/seller/shops/{shop.id}",
+        json={"description": "Текст"},
+        headers=auth_headers(owner),
+    )
+    assert r.status_code == 200, r.text
+
+
+async def test_approve_with_first_subscription(client, session, seller_world):
+    w = seller_world
+    _, h, mall, _, coat = await _setup(session)
+    r = await client.post(
+        "/api/v1/me/shops",
+        json=_body({"mall_id": mall.id, "floor": 2, "number": "187"}, coat.id),
+        headers=h,
+    )
+    shop_id = r.json()["id"]
+    r = await client.post(
+        f"/api/v1/admin/shops/{shop_id}/approve",
+        json={"subscription": {"amount": "30", "days": 30}},
+        headers=w.ah,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["is_premium"] is True
+    subs = await client.get(f"/api/v1/admin/shops/{shop_id}/subscriptions", headers=w.ah)
+    assert [s["amount"] for s in subs.json()] == ["30.00"]
+
+
+async def test_approve_refuses_shop_without_categories(client, session, seller_world):
+    w = seller_world
+    owner = await make_user(session, phone="+99365000013")
+    shop = await make_shop(
+        session, "Пусто", mall=w.mall, floor=1, number="9", owner_id=owner.id, status="pending"
+    )
+    r = await client.post(f"/api/v1/admin/shops/{shop.id}/approve", headers=w.ah)
+    assert r.status_code == 409
+    assert r.json()["detail"] == "shop_has_no_categories"

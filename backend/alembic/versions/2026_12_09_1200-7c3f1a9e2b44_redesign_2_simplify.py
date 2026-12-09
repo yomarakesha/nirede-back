@@ -366,6 +366,26 @@ def downgrade() -> None:
     )
     op.create_index("ix_seller_applications_status", "seller_applications", ["status"])
     op.create_index("ix_seller_applications_user_id", "seller_applications", ["user_id"])
+    # Shops still under review (or rejected) go back to applications. Without the status
+    # column they would come back as live shops.
+    op.execute(
+        """
+        INSERT INTO seller_applications
+          (user_id, shop_name, mall_id, floor, row, number, city_id, address, contact_phone,
+           status, admin_comment, reviewed_at, created_at, updated_at)
+        SELECT s.owner_id, s.name, l.mall_id, l.floor, l.row, l.number,
+               CASE WHEN l.mall_id IS NULL THEN (SELECT min(id) FROM cities) END,
+               l.address, COALESCE(s.phones[1], u.phone), s.status, s.admin_comment,
+               s.reviewed_at, s.created_at, s.updated_at
+        FROM shops s
+        JOIN users u ON u.id = s.owner_id
+        LEFT JOIN LATERAL (
+          SELECT * FROM shop_locations sl WHERE sl.shop_id = s.id ORDER BY sl.position LIMIT 1
+        ) l ON true
+        WHERE s.status <> 'approved'
+        """
+    )
+    op.execute("DELETE FROM shops WHERE status <> 'approved'")
 
     # shop_locations
     op.add_column("shop_locations", sa.Column("address_tk", sa.String(length=255), nullable=True))

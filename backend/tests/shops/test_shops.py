@@ -124,6 +124,10 @@ async def test_standalone_requires_address(client, session):
     r = await client.post(
         "/api/v1/admin/shops", json={"name": "X", "locations": [{"address": "ул. 1"}]}, headers=h
     )
+    assert r.status_code == 422
+    assert r.json()["detail"] == "pin_required"
+    loc = {"address": "ул. 1", "lat": "37.9", "lng": "58.38"}
+    r = await client.post("/api/v1/admin/shops", json={"name": "X", "locations": [loc]}, headers=h)
     assert r.status_code == 201, r.text
     assert r.json()["locations"][0]["mall"] is None
 

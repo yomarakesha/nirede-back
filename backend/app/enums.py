@@ -16,3 +16,8 @@ class ModerationStatus(StrEnum):
     pending = "pending"
     approved = "approved"
     rejected = "rejected"
+
+
+class PromotionKind(StrEnum):
+    discount = "discount"  # "−30%"
+    promo = "promo"  # "Акция": a gift, two for one

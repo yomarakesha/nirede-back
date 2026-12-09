@@ -1,16 +1,10 @@
 from datetime import datetime
-from enum import StrEnum
 
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, SmallInteger, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, str_enum
-from app.enums import ModerationStatus
-
-
-class PromotionKind(StrEnum):
-    discount = "discount"  # "−30%"
-    promo = "promo"  # "Акция": a gift, two for one
+from app.enums import ModerationStatus, PromotionKind
 
 
 class Promotion(TimestampMixin, Base):
@@ -50,6 +44,15 @@ class Promotion(TimestampMixin, Base):
     admin_comment: Mapped[str | None] = mapped_column(Text)
     # Set once followers were notified, so a promotion is never announced twice.
     announced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+def discount_error(kind: PromotionKind, percent: int | None) -> str | None:
+    """Why `kind` and `percent` do not fit together, or None. Same rule as ck_promotion_discount."""
+    if kind == PromotionKind.discount and percent is None:
+        return "discount_percent_required"
+    if kind == PromotionKind.promo and percent is not None:
+        return "discount_percent_not_allowed"
+    return None
 
 
 def active_clause(now: datetime):

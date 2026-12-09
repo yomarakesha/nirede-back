@@ -7,6 +7,8 @@ from app.modules.categories.schemas import CategoryBrief
 from app.modules.categories.service import ancestors_map
 from app.modules.malls.models import Mall, MallKind
 from app.modules.malls.schemas import MallDetail, MallListItem, MallUpdate
+from app.modules.shops.models import Shop, ShopLocation, shop_categories
+from app.modules.shops.service import visible_shop_clause
 
 
 def public_malls() -> Select:
@@ -21,24 +23,22 @@ async def get_mall_or_404(session: AsyncSession, mall_id: int, *, public: bool =
     return mall
 
 
-def _public_shop_ids():
-    # Imported here: shops depends on malls, not the other way round.
-    from app.modules.shops.models import Shop
-    from app.modules.shops.service import visible_shop_clause
-
+def _public_shop_ids() -> Select:
     return select(Shop.id).where(visible_shop_clause())
 
 
 async def check_shops_fit_kind(session: AsyncSession, mall: Mall) -> None:
     """Refuse a kind change that would leave shop places in the mall invalid."""
-    from app.modules.shops.models import ShopLocation as Loc
-
     # Same rules as shops.service._to_location.
     if mall.kind == MallKind.mall:
-        broken = Loc.floor.is_(None) | Loc.row.is_not(None)
+        broken = ShopLocation.floor.is_(None) | ShopLocation.row.is_not(None)
     else:
-        broken = Loc.row.is_(None) | (Loc.row == "") | Loc.floor.is_not(None)
-    found = await session.scalar(select(Loc.id).where(Loc.mall_id == mall.id, broken).limit(1))
+        broken = (
+            ShopLocation.row.is_(None) | (ShopLocation.row == "") | ShopLocation.floor.is_not(None)
+        )
+    found = await session.scalar(
+        select(ShopLocation.id).where(ShopLocation.mall_id == mall.id, broken).limit(1)
+    )
     if found is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "mall_has_shops_of_other_kind")
 
@@ -52,8 +52,6 @@ async def update_mall(session: AsyncSession, mall: Mall, data: MallUpdate) -> Ma
 
 async def shop_counts(session: AsyncSession, mall_ids: list[int]) -> dict[int, int]:
     """Visible shops per mall."""
-    from app.modules.shops.models import ShopLocation
-
     if not mall_ids:
         return {}
     rows = await session.execute(
@@ -73,8 +71,6 @@ async def to_list_items(session: AsyncSession, malls: list[Mall]) -> list[MallLi
 
 
 async def _root_categories(session: AsyncSession, mall_id: int) -> list[CategoryBrief]:
-    from app.modules.shops.models import ShopLocation, shop_categories
-
     in_mall = select(ShopLocation.shop_id).where(
         ShopLocation.mall_id == mall_id, ShopLocation.shop_id.in_(_public_shop_ids())
     )

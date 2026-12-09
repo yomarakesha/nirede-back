@@ -2661,6 +2661,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -2683,7 +2687,16 @@
                 }
               ]
             },
-            "description": "Approve Shop"
+            "description": "Approve Shop",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subscription\": {\n    \"amount\": 1,\n    \"days\": 1,\n    \"note\": \"string\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

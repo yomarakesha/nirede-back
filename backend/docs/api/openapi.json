@@ -1615,7 +1615,7 @@
           "admin: shops"
         ],
         "summary": "Approve Shop",
-        "description": "Publish an application; its author becomes a seller.",
+        "description": "Publish an application; its author becomes a seller.\n\nWith `subscription`, the first subscription starts in the same transaction.",
         "operationId": "approve_shop_api_v1_admin_shops__shop_id__approve_post",
         "security": [
           {
@@ -1633,6 +1633,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ApproveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2890,7 +2907,7 @@
           "seller"
         ],
         "summary": "Edit Shop",
-        "description": "The owner edits the shop directly; the admin can hide it with `is_active`.",
+        "description": "The owner edits the shop directly, places included; the admin can hide it with\n`is_active`. Needs no subscription.",
         "operationId": "edit_shop_api_v1_seller_shops__shop_id__patch",
         "security": [
           {
@@ -2913,7 +2930,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ShopFields"
+                "$ref": "#/components/schemas/SellerShopUpdate"
               }
             }
           }
@@ -3259,6 +3276,24 @@
   },
   "components": {
     "schemas": {
+      "ApproveIn": {
+        "properties": {
+          "subscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ApproveIn",
+        "description": "Optionally start the first subscription in the same call."
+      },
       "AuthOut": {
         "properties": {
           "access_token": {
@@ -3964,7 +3999,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "LocationIn",
-        "description": "A place in a mall (floor + number), in a bazaar (row + number), or a standalone address."
+        "description": "A place in a mall (floor + number), in a bazaar (row + number), or a standalone address.\n\nA standalone shop needs its pin (lat and lng)."
       },
       "LocationOut": {
         "properties": {
@@ -5359,8 +5394,7 @@
             "title": "Id"
           },
           "kind": {
-            "type": "string",
-            "title": "Kind"
+            "$ref": "#/components/schemas/PromotionKind"
           },
           "discount_percent": {
             "anyOf": [
@@ -5817,6 +5851,152 @@
           "similar_categories"
         ],
         "title": "SearchOut"
+      },
+      "SellerShopUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "phones": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phones"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
+          },
+          "telegram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram"
+          },
+          "imo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imo"
+          },
+          "category_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Ids"
+          },
+          "photos": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photos"
+          },
+          "locations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LocationIn"
+                },
+                "type": "array",
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SellerShopUpdate",
+        "description": "PATCH /seller/shops/{id}: the owner's fields plus the places (address and pin)."
       },
       "ShopAdminOut": {
         "properties": {
@@ -6330,11 +6510,6 @@
             "title": "Photos",
             "default": []
           },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active",
-            "default": true
-          },
           "locations": {
             "items": {
               "$ref": "#/components/schemas/LocationIn"
@@ -6342,6 +6517,11 @@
             "type": "array",
             "minItems": 1,
             "title": "Locations"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
           }
         },
         "additionalProperties": false,
@@ -6518,137 +6698,6 @@
         ],
         "title": "ShopDetail"
       },
-      "ShopFields": {
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "logo": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Logo"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 5000
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "phones": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array",
-                "maxItems": 5
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phones"
-          },
-          "instagram": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instagram"
-          },
-          "tiktok": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tiktok"
-          },
-          "telegram": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Telegram"
-          },
-          "imo": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Imo"
-          },
-          "category_ids": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "integer"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category Ids"
-          },
-          "photos": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Photos"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "ShopFields",
-        "description": "What the owner edits from the app (and the admin too); all optional."
-      },
       "ShopUpdate": {
         "properties": {
           "name": {
@@ -6774,17 +6823,6 @@
             ],
             "title": "Photos"
           },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          },
           "locations": {
             "anyOf": [
               {
@@ -6799,6 +6837,17 @@
               }
             ],
             "title": "Locations"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
           }
         },
         "additionalProperties": false,

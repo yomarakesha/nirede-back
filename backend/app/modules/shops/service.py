@@ -85,9 +85,7 @@ async def get_shop_or_404(session: AsyncSession, shop_id: int, *, public: bool) 
     return shop
 
 
-async def _to_location(
-    session: AsyncSession, data: LocationIn, position: int, *, pin_required: bool = False
-) -> ShopLocation:
+async def _to_location(session: AsyncSession, data: LocationIn, position: int) -> ShopLocation:
     """Check and normalise a location; fields that do not apply are cleared."""
     loc = ShopLocation(**data.model_dump(), position=position)
     if loc.mall_id is not None:
@@ -111,7 +109,7 @@ async def _to_location(
         loc.floor = loc.row = loc.number = None
         if not loc.address:
             raise _invalid("address_required")
-        if (loc.lat is None) != (loc.lng is None) or (pin_required and loc.lat is None):
+        if loc.lat is None or loc.lng is None:
             raise _invalid("pin_required")
     return loc
 
@@ -141,18 +139,13 @@ async def _set_photos(session: AsyncSession, shop: Shop, paths: list[str]) -> No
     session.add_all(ShopPhoto(shop_id=shop.id, path=p, position=i) for i, p in enumerate(paths))
 
 
-async def _apply(
-    session: AsyncSession, shop: Shop, values: dict[str, Any], *, pin_required: bool = False
-) -> None:
+async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> None:
     category_ids = values.pop("category_ids", None)
     photos = values.pop("photos", None)
     items: list[LocationIn] | None = values.pop("locations", None)
     locations = None
     if items is not None:
-        locations = [
-            await _to_location(session, item, i, pin_required=pin_required)
-            for i, item in enumerate(items)
-        ]
+        locations = [await _to_location(session, item, i) for i, item in enumerate(items)]
     for field, value in values.items():
         setattr(shop, field, value)
     session.add(shop)
@@ -195,7 +188,7 @@ async def submit_application(session: AsyncSession, user: User, data: ShopApplic
     values = data.model_dump(exclude={"location"})
     values["locations"] = [data.location]
     shop = Shop(owner_id=user.id, status=ModerationStatus.pending, is_active=True)
-    await _apply(session, shop, values, pin_required=True)
+    await _apply(session, shop, values)
     await session.commit()
     return shop
 
@@ -205,16 +198,25 @@ def _ensure_pending(shop: Shop) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, "already_reviewed")
 
 
-async def approve_shop(session: AsyncSession, shop: Shop) -> None:
-    """Publish an application; its author becomes a seller."""
+async def approve_shop(session: AsyncSession, shop: Shop, *, commit: bool = True) -> None:
+    """Publish an application; its author becomes a seller.
+
+    A shop without categories cannot be found or post promotions, so it is refused.
+    """
     _ensure_pending(shop)
+    has_category = await session.scalar(
+        select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop.id).limit(1)
+    )
+    if has_category is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "shop_has_no_categories")
     shop.status = ModerationStatus.approved
     shop.admin_comment = None
     shop.reviewed_at = utcnow()
     owner = await session.get(User, shop.owner_id) if shop.owner_id else None
     if owner is not None and owner.role == UserRole.user:
         owner.role = UserRole.seller
-    await session.commit()
+    if commit:
+        await session.commit()
 
 
 async def reject_shop(session: AsyncSession, shop: Shop, comment: str) -> None:

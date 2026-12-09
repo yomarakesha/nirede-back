@@ -3,19 +3,10 @@ from datetime import datetime
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from app.common import PatchModel
-from app.enums import ModerationStatus
+from app.enums import ModerationStatus, PromotionKind
 from app.modules.categories.schemas import CategoryBrief
-from app.modules.promotions.models import PromotionKind
-from app.modules.shops.schemas import ReviewIn, ShopBrief
-
-__all__ = ["ReviewIn"]
-
-
-def _check_discount(kind: PromotionKind | None, percent: int | None) -> None:
-    if kind == PromotionKind.discount and percent is None:
-        raise ValueError("discount_percent is required for a discount")
-    if kind == PromotionKind.promo and percent is not None:
-        raise ValueError("discount_percent is only for a discount")
+from app.modules.promotions.models import discount_error
+from app.modules.shops.schemas import ShopBrief
 
 
 class PromotionFields(BaseModel):
@@ -25,15 +16,16 @@ class PromotionFields(BaseModel):
 
     kind: PromotionKind
     discount_percent: int | None = Field(default=None, ge=1, le=99)
-    # One of the shop's categories (any level: "Пальто" or "Одежда").
+    # One of the shop's own categories.
     category_id: int
     description: str = Field(min_length=1, max_length=2000)
     starts_at: AwareDatetime
     ends_at: AwareDatetime
 
     @model_validator(mode="after")
-    def _valid(self) -> "PromotionFields":
-        _check_discount(self.kind, self.discount_percent)
+    def _check_kind_and_period(self) -> "PromotionFields":
+        if error := discount_error(self.kind, self.discount_percent):
+            raise ValueError(error)
         if self.ends_at <= self.starts_at:
             raise ValueError("ends_at must be after starts_at")
         return self

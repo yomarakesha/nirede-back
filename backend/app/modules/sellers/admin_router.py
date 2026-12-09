@@ -3,8 +3,8 @@ from sqlalchemy import select
 
 from app.deps import AdminUser, SessionDep
 from app.modules.sellers import service
-from app.modules.sellers.schemas import SubscriptionIn, SubscriptionOut
 from app.modules.shops.models import Subscription
+from app.modules.shops.schemas import SubscriptionIn, SubscriptionOut
 from app.modules.shops.service import get_shop_or_404
 
 router = APIRouter(prefix="/admin", tags=["admin: sellers"])

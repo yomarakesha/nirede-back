@@ -5,20 +5,21 @@ from app.deps import SellerUser, SessionDep
 from app.modules.promotions import service as promotions
 from app.modules.promotions.models import Promotion
 from app.modules.promotions.schemas import PromotionFields, PromotionOut
-from app.modules.sellers.service import check_seller_can_edit
+from app.modules.sellers.service import owned_approved_shop, shop_for_new_promotion
 from app.modules.shops import service as shops
 from app.modules.shops.models import Shop
-from app.modules.shops.schemas import ShopAdminOut, ShopFields, ShopUpdate
+from app.modules.shops.schemas import SellerShopUpdate, ShopAdminOut, ShopUpdate
 
 router = APIRouter(prefix="/seller", tags=["seller"])
 
 
 @router.patch("/shops/{shop_id}")
 async def edit_shop(
-    shop_id: int, body: ShopFields, user: SellerUser, session: SessionDep
+    shop_id: int, body: SellerShopUpdate, user: SellerUser, session: SessionDep
 ) -> ShopAdminOut:
-    """The owner edits the shop directly; the admin can hide it with `is_active`."""
-    shop = await check_seller_can_edit(session, user, shop_id)
+    """The owner edits the shop directly, places included; the admin can hide it with
+    `is_active`. Needs no subscription."""
+    shop = await owned_approved_shop(session, user, shop_id)
     await shops.update_shop(session, shop, ShopUpdate(**body.model_dump(exclude_unset=True)))
     return await shops.load_detail(session, shop, admin=True)
 
@@ -27,7 +28,7 @@ async def edit_shop(
 async def create_promotion(
     shop_id: int, body: PromotionFields, user: SellerUser, session: SessionDep
 ) -> PromotionOut:
-    shop = await check_seller_can_edit(session, user, shop_id)
+    shop = await shop_for_new_promotion(session, user, shop_id)
     promo = await promotions.create_promotion(session, shop, body, user, approved=False)
     return (await promotions.to_out(session, [promo]))[0]
 

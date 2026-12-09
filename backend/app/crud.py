@@ -21,6 +21,11 @@ async def get_or_404[M](
     return obj
 
 
+async def rows_by_id[M](session: AsyncSession, model: type[M], ids: set[int]) -> dict[int, M]:
+    rows = await session.scalars(select(model).where(model.id.in_(ids)))
+    return {row.id: row for row in rows}
+
+
 def apply_update(obj: Any, data: BaseModel, *, exclude: set[str] | None = None) -> None:
     for field, value in data.model_dump(exclude_unset=True, exclude=exclude).items():
         setattr(obj, field, value)

@@ -20,7 +20,7 @@ async def _world(session):
         session, "Moda Line", mall=berkarar, floor=2, number="214", premium=True, categories=[coat]
     )
     zamana = await make_shop(
-        session, "Zamana", mall=arkach, floor=1, number="24", categories=[outer]
+        session, "Zamana", mall=arkach, floor=1, number="24", categories=[outer, coat]
     )
     return berkarar, arkach, moda, zamana, root, coat
 
@@ -76,11 +76,12 @@ async def test_promo_kind_has_no_percent(client, session):
     assert (await client.post("/api/v1/admin/promotions", json=body, headers=h)).status_code == 422
 
 
-async def test_category_must_be_on_shops_branch(client, session):
+async def test_category_must_be_one_of_shops(client, session):
     h = auth_headers(await make_admin(session))
     *_, zamana, root, coat = await _world(session)
     shoes = await make_category(session, "Обувь")
-    for cat, code in ((root, 201), (coat, 201), (shoes, 422)):
+    # Zamana sells "Верхняя одежда" and "Пальто"; the root above them is not its own.
+    for cat, code in ((coat, 201), (root, 422), (shoes, 422)):
         r = await client.post("/api/v1/admin/promotions", json=_body(zamana.id, cat.id), headers=h)
         assert r.status_code == code, (cat.name_ru, r.text)
     assert r.json()["detail"] == "category_not_sold_by_shop"
@@ -215,7 +216,7 @@ async def test_admin_update_and_delete(client, session):
     assert (r.json()["kind"], r.json()["discount_percent"]) == ("promo", None)
     r = await client.patch(url, json={"discount_percent": 10}, headers=h)
     assert r.status_code == 422
-    assert r.json()["detail"] == "discount_percent_mismatch"
+    assert r.json()["detail"] == "discount_percent_not_allowed"
     r = await client.patch(url, json={"shop_id": 1}, headers=h)
     assert r.status_code == 422
     assert (await client.delete(url, headers=h)).status_code == 204

@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, computed_field
 
 from app.common import PatchModel, PhotoOut
-from app.enums import ModerationStatus
+from app.enums import ModerationStatus, PromotionKind
 from app.modules.categories.schemas import CategoryBrief
 from app.modules.malls.schemas import Lat, Lng, MallRef
 from app.phone import normalize_phone
@@ -78,7 +78,10 @@ class ShopFields(PatchModel):
 
 
 class LocationIn(BaseModel):
-    """A place in a mall (floor + number), in a bazaar (row + number), or a standalone address."""
+    """A place in a mall (floor + number), in a bazaar (row + number), or a standalone address.
+
+    A standalone shop needs its pin (lat and lng).
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -91,12 +94,19 @@ class LocationIn(BaseModel):
     lng: Decimal | None = Lng
 
 
-class ShopUpdate(ShopFields):
-    non_nullable = ShopFields.non_nullable | {"is_active", "locations"}
+class SellerShopUpdate(ShopFields):
+    """PATCH /seller/shops/{id}: the owner's fields plus the places (address and pin)."""
 
-    is_active: bool | None = None
+    non_nullable = ShopFields.non_nullable | {"locations"}
+
     # Replaces all locations of the shop.
     locations: list[LocationIn] | None = Field(default=None, min_length=1)
+
+
+class ShopUpdate(SellerShopUpdate):
+    non_nullable = SellerShopUpdate.non_nullable | {"is_active"}
+
+    is_active: bool | None = None
 
 
 class ShopCreate(ShopUpdate):
@@ -122,6 +132,32 @@ class ReviewIn(BaseModel):
     comment: str = Field(min_length=1, max_length=1000)
 
 
+class SubscriptionIn(BaseModel):
+    amount: Decimal = Field(default=Decimal("30"), ge=0, max_digits=10, decimal_places=2)
+    days: int = Field(default=30, ge=1, le=366)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class SubscriptionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    shop_id: int
+    starts_at: datetime
+    ends_at: datetime
+    amount: Decimal
+    activated_by: int | None
+    note: str | None
+
+
+class ApproveIn(BaseModel):
+    """Optionally start the first subscription in the same call."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    subscription: SubscriptionIn | None = None
+
+
 class LocationOut(BaseModel):
     id: int
     mall: MallRef | None
@@ -138,7 +174,7 @@ class PromotionBadge(BaseModel):
     """ "−30%" or "Акция" next to the shop name."""
 
     id: int
-    kind: str
+    kind: PromotionKind
     discount_percent: int | None
 
 

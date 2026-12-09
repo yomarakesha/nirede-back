@@ -1,5 +1,16 @@
 # Nirede backend — design
 
+> **Redesign 2.0 (2026-12-09) supersedes parts of this document.** The current behaviour is in
+> `backend/README.md` and `docs/changes/`. Superseded here: cities and every `city_id` / `open_now` /
+> `is_open_now`; mall floors and mall photos (a place is a mall or bazaar with one photo, text
+> hours and a pin); `SellerApplication` (now `POST /me/shops` creates a pending shop, approved via
+> `/admin/shops/{id}/approve` with an optional first subscription); `ChangeRequest` (the owner edits
+> with `PATCH /seller/shops/{id}`, no subscription needed); promotion `title_*` / `badge` /
+> `image` (now `kind`, `discount_percent`, `category_id` — one of the shop's own categories —
+> and `description`; texts built in `app/promo_text.py`); notification `title_*` / `body_*`
+> (now built from the promotion; the feed returns both `text_ru` and `text_tk`); the
+> `cities/` and `moderation/` modules.
+
 Date: 2026-11-23
 Status: draft, awaiting approval
 

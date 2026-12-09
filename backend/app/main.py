@@ -75,7 +75,7 @@ def create_app() -> FastAPI:
         users_admin.router,
         seller_router.router,
         uploads.admin_router,
-        uploads.seller_router,
+        uploads.app_router,
     ]
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)
