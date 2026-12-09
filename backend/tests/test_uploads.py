@@ -111,10 +111,13 @@ async def test_seller_can_upload_video(client, session, storage):
     assert r.status_code == 201, r.text
 
 
-async def test_guest_cannot_upload_video(client, session, storage):
+async def test_only_seller_uploads_video(client, session, storage):
     files = {"file": ("clip.mp4", MP4, "video/mp4")}
     r = await client.post("/api/v1/seller/uploads/video", files=files)
     assert r.status_code == 401
+    h = auth_headers(await make_user(session))
+    r = await client.post("/api/v1/seller/uploads/video", files=files, headers=h)
+    assert r.status_code == 403
 
 
 @pytest.mark.parametrize(
