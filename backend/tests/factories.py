@@ -1,5 +1,9 @@
+import itertools
+
 from app.modules.users.models import User
 from app.security import create_access_token
+
+_SLUGS = itertools.count()
 
 
 async def make_user(session, phone: str = "+99365123456", role: str = "user", **kw) -> User:
@@ -17,16 +21,9 @@ async def make_admin(session, phone: str = "+99361000000") -> User:
     return await make_user(session, phone=phone, role="admin")
 
 
-async def make_city(session, name_ru: str = "Ашхабад", name_tk: str = "Aşgabat"):
-    from app.modules.cities.models import City
+async def make_mall(session, name: str = "Беркарар", kind: str = "mall", **kw):
+    from decimal import Decimal
 
-    city = City(name_ru=name_ru, name_tk=name_tk)
-    session.add(city)
-    await session.flush()
-    return city
-
-
-async def make_mall(session, city, name: str = "Беркарар", layout: str = "floors", **kw):
     from app.modules.malls.models import Mall
 
     defaults = {
@@ -34,9 +31,10 @@ async def make_mall(session, city, name: str = "Беркарар", layout: str =
         "name_tk": name,
         "address_ru": "ул. Ататюрка, 80",
         "address_tk": "Atatürk köç., 80",
-        "floors_count": 4 if layout == "floors" else None,
+        "lat": Decimal("37.913700"),
+        "lng": Decimal("58.379700"),
     }
-    mall = Mall(city_id=city.id, layout=layout, **{**defaults, **kw})
+    mall = Mall(kind=kind, **{**defaults, **kw})
     session.add(mall)
     await session.flush()
     return mall
@@ -45,7 +43,7 @@ async def make_mall(session, city, name: str = "Беркарар", layout: str =
 async def make_category(session, name: str, parent=None, **kw):
     from app.modules.categories.models import Category
 
-    slug = kw.pop("slug", None) or f"{name}-{id(object())}"
+    slug = kw.pop("slug", None) or f"{name}-{next(_SLUGS)}"
     cat = Category(
         name_ru=name,
         name_tk=kw.pop("name_tk", name),
@@ -71,7 +69,6 @@ async def make_shop(
     name: str,
     *,
     mall=None,
-    city=None,
     floor=None,
     row=None,
     number=None,
@@ -88,7 +85,7 @@ async def make_shop(
     shop = Shop(name=name, **kw)
     session.add(shop)
     await session.flush()
-    await add_location(session, shop, mall=mall, city=city, floor=floor, row=row, number=number)
+    await add_location(session, shop, mall=mall, floor=floor, row=row, number=number)
     for cat in categories:
         await session.execute(shop_categories.insert().values(shop_id=shop.id, category_id=cat.id))
     if premium:
@@ -106,28 +103,22 @@ async def make_shop(
 
 
 async def add_location(
-    session,
-    shop,
-    *,
-    mall=None,
-    city=None,
-    floor=None,
-    row=None,
-    number=None,
-    address_ru="ул. Гёроглы, 1",
-    address_tk="Görogly köç., 1",
+    session, shop, *, mall=None, floor=None, row=None, number=None, address="ул. Гёроглы, 1"
 ):
+    """A place in `mall` (floor for a mall, row for a bazaar) or a standalone address."""
+    from decimal import Decimal
+
     from sqlalchemy import func, select
 
     from app.modules.shops.models import ShopLocation
 
     position = await session.scalar(select(func.count()).where(ShopLocation.shop_id == shop.id))
     if mall is not None:
-        loc = ShopLocation(
-            mall_id=mall.id, city_id=mall.city_id, floor=floor, row=row, number=number or "1"
-        )
+        if floor is None and row is None:
+            floor, row = (1, None) if mall.kind == "mall" else (None, "1")
+        loc = ShopLocation(mall_id=mall.id, floor=floor, row=row, number=number or "1")
     else:
-        loc = ShopLocation(city_id=city.id, address_ru=address_ru, address_tk=address_tk)
+        loc = ShopLocation(address=address, lat=Decimal("37.9"), lng=Decimal("58.4"))
     loc.shop_id = shop.id
     loc.position = position
     session.add(loc)
@@ -135,18 +126,45 @@ async def add_location(
     return loc
 
 
-async def make_promotion(session, shop, title: str = "−30% на пальто", *, status="approved", **kw):
+async def make_promotion(
+    session,
+    shop,
+    category=None,
+    *,
+    kind: str = "discount",
+    percent: int | None = 30,
+    status="approved",
+    **kw,
+):
+    """A promotion for `category` (default: the shop's first category)."""
     from datetime import timedelta
 
+    from sqlalchemy import select
+
     from app.modules.promotions.models import Promotion
+    from app.modules.shops.models import shop_categories
     from app.timeutil import utcnow
 
+    if category is None:
+        category_id = await session.scalar(
+            select(shop_categories.c.category_id)
+            .where(shop_categories.c.shop_id == shop.id)
+            .limit(1)
+        )
+        if category_id is None:
+            category_id = (await make_category(session, f"cat-{shop.name}")).id
+            await session.execute(
+                shop_categories.insert().values(shop_id=shop.id, category_id=category_id)
+            )
+    else:
+        category_id = category.id
     now = utcnow()
     promo = Promotion(
         shop_id=shop.id,
-        title_ru=title,
-        title_tk=kw.pop("title_tk", title),
-        badge=kw.pop("badge", "−30%"),
+        category_id=category_id,
+        kind=kind,
+        discount_percent=percent if kind == "discount" else None,
+        description=kw.pop("description", "Скидка на пальто"),
         starts_at=kw.pop("starts_at", now - timedelta(days=1)),
         ends_at=kw.pop("ends_at", now + timedelta(days=10)),
         status=status,

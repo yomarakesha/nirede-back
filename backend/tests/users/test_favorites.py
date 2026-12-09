@@ -1,12 +1,11 @@
-from tests.factories import auth_headers, make_city, make_mall, make_shop, make_user
+from tests.factories import auth_headers, make_mall, make_shop, make_user
 
 
 async def _world(session):
     user = await make_user(session)
-    city = await make_city(session)
-    mall = await make_mall(session, city)
+    mall = await make_mall(session)
     a = await make_shop(session, "Moda Line", mall=mall, floor=2, number="214")
-    b = await make_shop(session, "Ýüpek", city=city)
+    b = await make_shop(session, "Ýüpek")
     return auth_headers(user), mall, a, b
 
 

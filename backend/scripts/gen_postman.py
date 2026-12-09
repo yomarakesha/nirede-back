@@ -26,8 +26,7 @@ ENVIRONMENT_ID = "48461070-3a11-4519-8ed2-0242522d74fd"
 FOLDERS = [
     ("auth", "1. Auth (вход по SMS-коду)", "noauth"),
     ("me", "2. Me (профиль, избранное, уведомления)", "user"),
-    ("cities", "3. Public: города", "user"),
-    ("malls", "3. Public: торговые центры", "user"),
+    ("malls", "3. Public: места (ТЦ и базары)", "user"),
     ("categories", "3. Public: категории", "user"),
     ("shops", "3. Public: магазины", "user"),
     ("search", "3. Public: поиск", "user"),
@@ -37,13 +36,10 @@ FOLDERS = [
 ]
 
 PATH_VARS = {
-    "city_id": "city_id",
     "mall_id": "mall_id",
     "category_id": "category_id",
     "shop_id": "shop_id",
     "promo_id": "promotion_id",
-    "app_id": "application_id",
-    "cr_id": "change_request_id",
     "user_id": "user_id",
     "notification_id": "notification_id",
     "token": "device_token",
@@ -61,38 +57,31 @@ EXAMPLES: dict[tuple[str, str], Any] = {
         "notify_promotions": True,
     },
     ("POST", "/api/v1/me/devices"): {"token": "{{device_token}}", "platform": "android"},
-    ("POST", "/api/v1/me/seller-applications"): {
-        "shop_id": None,
-        "shop_name": "Moda Line",
-        "mall_id": "{{mall_id}}",
-        "floor": 2,
-        "number": "214",
-        "contact_phone": "{{phone}}",
+    ("POST", "/api/v1/me/shops"): {
+        "name": "Moda Line TM",
+        "location": {"mall_id": "{{mall_id}}", "floor": 2, "number": "187"},
+        "logo": None,
+        "photos": [],
+        "category_ids": ["{{category_id}}"],
+        "phones": ["+99365555555", "+99362112233"],
+        "instagram": "@modaline.tm",
+        "tiktok": None,
+        "telegram": None,
+        "imo": None,
     },
-    ("POST", "/api/v1/admin/cities"): {"name_ru": "Ашхабад", "name_tk": "Aşgabat"},
-    ("PATCH", "/api/v1/admin/cities/{city_id}"): {"is_active": True},
     ("POST", "/api/v1/admin/malls"): {
-        "city_id": "{{city_id}}",
+        "kind": "mall",
         "name_ru": "Беркарар",
         "name_tk": "Berkarar",
         "address_ru": "ул. Ататюрка, 80",
         "address_tk": "Atatürk köçesi, 80",
-        "phone": "+99312000000",
-        "opens_at": "09:00",
-        "closes_at": "23:00",
-        "layout": "floors",
-        "floors_count": 4,
+        "hours_ru": "ежедневно 9:00–23:00",
+        "hours_tk": "her gün 9:00–23:00",
+        "photo": None,
+        "lat": 37.9137,
+        "lng": 58.3797,
     },
-    ("PATCH", "/api/v1/admin/malls/{mall_id}"): {"closes_at": "22:00"},
-    ("PUT", "/api/v1/admin/malls/{mall_id}/photos"): {"paths": ["2026/11/example.webp"]},
-    ("PUT", "/api/v1/admin/malls/{mall_id}/floors"): [
-        {
-            "number": 1,
-            "summary_ru": "Супермаркет, обувь, телефоны",
-            "summary_tk": "Supermarket, aýakgap, telefonlar",
-        },
-        {"number": 2, "summary_ru": "Одежда, сумки, аксессуары", "summary_tk": "Eşikler, sumkalar"},
-    ],
+    ("PATCH", "/api/v1/admin/malls/{mall_id}"): {"hours_ru": "ежедневно 10:00–22:00"},
     ("POST", "/api/v1/admin/categories"): {
         "parent_id": None,
         "name_ru": "Женщинам",
@@ -108,21 +97,15 @@ EXAMPLES: dict[tuple[str, str], Any] = {
         "name": "Moda Line",
         "locations": [
             {"mall_id": "{{mall_id}}", "floor": 2, "number": "214"},
-            {
-                "city_id": "{{city_id}}",
-                "address_ru": "ул. Гёроглы, 1",
-                "address_tk": "Görogly köçesi, 1",
-            },
+            {"address": "пр. Махтумкули, 72", "lat": 37.93, "lng": 58.38},
         ],
-        "phone": "+99365123456",
-        "opens_at": "10:00",
-        "closes_at": "22:00",
-        "how_to_find_ru": "От главного входа на эскалаторе на 2 этаж, налево до № 214.",
-        "how_to_find_tk": "Esasy girelgeden eskalator bilen 2-nji gata, çepe № 214.",
+        "phones": ["+99365123456"],
+        "description": "Мужская одежда и обувь.",
         "category_ids": ["{{category_id}}"],
         "photos": [],
     },
-    ("PATCH", "/api/v1/admin/shops/{shop_id}"): {"phone": "+99365000000"},
+    ("PATCH", "/api/v1/admin/shops/{shop_id}"): {"phones": ["+99365000000"]},
+    ("POST", "/api/v1/admin/shops/{shop_id}/reject"): {"comment": "Не дозвонились"},
     ("POST", "/api/v1/admin/shops/{shop_id}/subscriptions"): {
         "amount": "30",
         "days": 30,
@@ -130,34 +113,27 @@ EXAMPLES: dict[tuple[str, str], Any] = {
     },
     ("POST", "/api/v1/admin/promotions"): {
         "shop_id": "{{shop_id}}",
-        "title_ru": "−30% на пальто и пуховики",
-        "title_tk": "Paltolara we puhowiklere −30%",
-        "badge": "−30%",
-        "starts_at": "2026-11-23T00:00:00+05:00",
-        "ends_at": "2026-12-03T23:59:00+05:00",
+        "kind": "discount",
+        "discount_percent": 30,
+        "category_id": "{{category_id}}",
+        "description": "Зимняя распродажа: скидка 30% на все пальто.",
+        "starts_at": "2026-12-01T00:00:00+05:00",
+        "ends_at": "2026-12-31T23:59:00+05:00",
     },
-    ("PATCH", "/api/v1/admin/promotions/{promo_id}"): {"badge": "2+1"},
+    ("PATCH", "/api/v1/admin/promotions/{promo_id}"): {"discount_percent": 40},
     ("POST", "/api/v1/admin/promotions/{promo_id}/reject"): {"comment": "Добавьте фото"},
-    ("POST", "/api/v1/admin/seller-applications/{app_id}/approve"): {
-        "shop": None,
-        "subscription": {"amount": "30", "days": 30},
-    },
-    ("POST", "/api/v1/admin/seller-applications/{app_id}/reject"): {"comment": "Не дозвонились"},
-    ("POST", "/api/v1/admin/change-requests/{cr_id}/reject"): {"comment": "Опечатка в адресе"},
     ("PATCH", "/api/v1/admin/users/{user_id}"): {"role": "seller"},
-    ("POST", "/api/v1/seller/shops/{shop_id}/change-requests"): {
-        "how_to_find_ru": "Новый текст «как найти»",
-        "category_ids": ["{{category_id}}"],
+    ("PATCH", "/api/v1/seller/shops/{shop_id}"): {
+        "description": "Новое описание магазина",
+        "phones": ["+99365555555"],
     },
     ("POST", "/api/v1/seller/shops/{shop_id}/promotions"): {
-        "title_ru": "2+1 на платья",
-        "title_tk": "Köýneklere 2+1",
-        "badge": "2+1",
-        "starts_at": "2026-11-23T00:00:00+05:00",
-        "ends_at": "2026-12-05T23:59:00+05:00",
-    },
-    ("POST", "/api/v1/seller/promotions/{promo_id}/change-requests"): {
-        "title_ru": "2+1 на все платья"
+        "kind": "promo",
+        "discount_percent": None,
+        "category_id": "{{category_id}}",
+        "description": "Второе платье за полцены.",
+        "starts_at": "2026-12-01T00:00:00+05:00",
+        "ends_at": "2026-12-15T23:59:00+05:00",
     },
 }
 
@@ -274,7 +250,6 @@ def _events(method: str, path: str) -> list[dict]:
     ):
         resource = path.rstrip("/").split("/")[-1]
         var = {
-            "cities": "city_id",
             "malls": "mall_id",
             "categories": "category_id",
             "shops": "shop_id",
@@ -282,10 +257,8 @@ def _events(method: str, path: str) -> list[dict]:
         }.get(resource)
         if var:
             lines.append(SAVE_ID.format(var=var))
-    elif path == "/api/v1/me/seller-applications" and method == "POST":
-        lines.append(SAVE_ID.format(var="application_id"))
-    elif path.endswith("/change-requests") and method == "POST":
-        lines.append(SAVE_ID.format(var="change_request_id"))
+    elif path == "/api/v1/me/shops" and method == "POST":
+        lines.append(SAVE_ID.format(var="shop_id"))
     return [
         {
             "listen": "test",

@@ -26,9 +26,6 @@ class Category(TimestampMixin, Base):
     name_tk: Mapped[str] = mapped_column(String(100))
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     icon: Mapped[str | None] = mapped_column(String(255))
-    # Tile caption on the home screen: "Женская, мужская".
-    subtitle_ru: Mapped[str | None] = mapped_column(String(100))
-    subtitle_tk: Mapped[str | None] = mapped_column(String(100))
     # Extra words to match in search, e.g. "женское пальто" for Женщинам › … › Пальто.
     search_aliases_ru: Mapped[str | None] = mapped_column(Text)
     search_aliases_tk: Mapped[str | None] = mapped_column(Text)

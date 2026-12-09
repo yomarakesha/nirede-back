@@ -10,11 +10,8 @@ from fastapi.staticfiles import StaticFiles
 from app.config import get_settings
 from app.modules.categories import admin_router as categories_admin
 from app.modules.categories import router as categories
-from app.modules.cities import admin_router as cities_admin
-from app.modules.cities import router as cities
 from app.modules.malls import admin_router as malls_admin
 from app.modules.malls import router as malls
-from app.modules.moderation import admin_router as moderation_admin
 from app.modules.notifications import router as notifications
 from app.modules.promotions import admin_router as promotions_admin
 from app.modules.promotions import router as promotions
@@ -63,8 +60,6 @@ def create_app() -> FastAPI:
     routers = [
         auth_router,
         me_router,
-        cities.router,
-        cities_admin.router,
         malls.router,
         malls_admin.router,
         categories.router,
@@ -76,11 +71,9 @@ def create_app() -> FastAPI:
         promotions_admin.router,
         notifications.router,
         sellers.me_router,
-        sellers.seller_router,
         sellers_admin.router,
         users_admin.router,
         seller_router.router,
-        moderation_admin.router,
         uploads.admin_router,
         uploads.seller_router,
     ]

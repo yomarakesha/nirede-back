@@ -1,11 +1,19 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter
+from fastapi import status as http
 from sqlalchemy import select
 
 from app.crud import delete_or_409, paginate
 from app.deps import AdminUser, SessionDep
+from app.enums import ModerationStatus
 from app.modules.shops import service
 from app.modules.shops.models import Shop
-from app.modules.shops.schemas import ShopAdminOut, ShopBrief, ShopCreate, ShopUpdate
+from app.modules.shops.schemas import (
+    ReviewIn,
+    ShopAdminOut,
+    ShopBrief,
+    ShopCreate,
+    ShopUpdate,
+)
 from app.pagination import Page, PageDep
 
 router = APIRouter(prefix="/admin/shops", tags=["admin: shops"])
@@ -17,19 +25,22 @@ async def list_shops(
     session: SessionDep,
     page: PageDep,
     mall_id: int | None = None,
-    city_id: int | None = None,
+    status: ModerationStatus | None = None,
     q: str | None = None,
 ) -> Page[ShopBrief]:
+    """`status=pending`: applications sent from the app ("Добавить магазин")."""
     stmt = select(Shop).order_by(Shop.name, Shop.id)
-    if mall_id is not None or city_id is not None:
-        stmt = stmt.where(service.located(city_id=city_id, mall_id=mall_id, public=False))
+    if mall_id is not None:
+        stmt = stmt.where(service.located(mall_id=mall_id, public=False))
+    if status is not None:
+        stmt = stmt.where(Shop.status == status)
     if q:
         stmt = stmt.where(Shop.name.ilike(f"%{q}%"))
     items, total = await paginate(session, stmt, page)
     return Page(items=await service.load_briefs(session, items, public=False), total=total)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=http.HTTP_201_CREATED)
 async def create_shop(body: ShopCreate, _: AdminUser, session: SessionDep) -> ShopAdminOut:
     shop = await service.create_shop(session, body)
     return await service.load_detail(session, shop, admin=True)
@@ -50,7 +61,24 @@ async def update_shop(
     return await service.load_detail(session, shop, admin=True)
 
 
-@router.delete("/{shop_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{shop_id}", status_code=http.HTTP_204_NO_CONTENT)
 async def delete_shop(shop_id: int, _: AdminUser, session: SessionDep) -> None:
     shop = await service.get_shop_or_404(session, shop_id, public=False)
     await delete_or_409(session, shop, "shop_in_use")
+
+
+@router.post("/{shop_id}/approve")
+async def approve_shop(shop_id: int, _: AdminUser, session: SessionDep) -> ShopAdminOut:
+    """Publish an application; its author becomes a seller."""
+    shop = await service.get_shop_or_404(session, shop_id, public=False)
+    await service.approve_shop(session, shop)
+    return await service.load_detail(session, shop, admin=True)
+
+
+@router.post("/{shop_id}/reject")
+async def reject_shop(
+    shop_id: int, body: ReviewIn, _: AdminUser, session: SessionDep
+) -> ShopAdminOut:
+    shop = await service.get_shop_or_404(session, shop_id, public=False)
+    await service.reject_shop(session, shop, body.comment)
+    return await service.load_detail(session, shop, admin=True)

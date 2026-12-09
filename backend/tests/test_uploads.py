@@ -56,13 +56,15 @@ async def test_reject_too_large(client, session, storage):
     assert r.json()["detail"] == "image_too_large"
 
 
-async def test_user_cannot_upload(client, session, storage):
+async def test_user_uploads_only_through_seller_endpoint(client, session, storage):
+    """A user uploads the logo and photos of "Добавить магазин" before becoming a seller."""
     h = auth_headers(await make_user(session))
     files = {"file": ("a.png", _png(10, 10), "image/png")}
     r = await client.post("/api/v1/admin/uploads", files=files, headers=h)
     assert r.status_code == 403
     r = await client.post("/api/v1/seller/uploads", files=files, headers=h)
-    assert r.status_code == 403
+    assert r.status_code == 201
+    assert (await client.post("/api/v1/seller/uploads", files=files)).status_code == 401
 
 
 async def test_seller_can_upload(client, session, storage):
@@ -109,11 +111,10 @@ async def test_seller_can_upload_video(client, session, storage):
     assert r.status_code == 201, r.text
 
 
-async def test_user_cannot_upload_video(client, session, storage):
-    h = auth_headers(await make_user(session))
+async def test_guest_cannot_upload_video(client, session, storage):
     files = {"file": ("clip.mp4", MP4, "video/mp4")}
-    r = await client.post("/api/v1/seller/uploads/video", files=files, headers=h)
-    assert r.status_code == 403
+    r = await client.post("/api/v1/seller/uploads/video", files=files)
+    assert r.status_code == 401
 
 
 @pytest.mark.parametrize(

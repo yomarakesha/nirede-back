@@ -3,12 +3,12 @@ from decimal import Decimal
 
 from app.modules.shops.models import Subscription
 from app.timeutil import utcnow
-from tests.factories import auth_headers, make_admin, make_city, make_shop
+from tests.factories import auth_headers, make_admin, make_shop
 
 
 async def test_create_subscription_defaults(client, session):
     h = auth_headers(await make_admin(session))
-    shop = await make_shop(session, "X", city=await make_city(session))
+    shop = await make_shop(session, "X")
     r = await client.post(f"/api/v1/admin/shops/{shop.id}/subscriptions", json={}, headers=h)
     assert r.status_code == 201, r.text
     body = r.json()
@@ -23,7 +23,7 @@ async def test_create_subscription_defaults(client, session):
 
 async def test_subscription_extends_from_end(client, session):
     h = auth_headers(await make_admin(session))
-    shop = await make_shop(session, "X", city=await make_city(session))
+    shop = await make_shop(session, "X")
     now = utcnow()
     current_end = now + timedelta(days=10)
     session.add(

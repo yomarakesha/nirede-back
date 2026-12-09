@@ -6,12 +6,11 @@ from sqlalchemy import Select, delete, exists, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common import PhotoOut
+from app.enums import ModerationStatus, UserRole
 from app.modules.categories.models import Category
 from app.modules.categories.schemas import CategoryBrief
 from app.modules.categories.service import ancestors_map
-from app.modules.cities.models import City
-from app.modules.cities.service import get_city_or_404
-from app.modules.malls.models import Mall, MallLayout
+from app.modules.malls.models import Mall, MallKind
 from app.modules.malls.schemas import MallRef
 from app.modules.shops.models import (
     Shop,
@@ -24,13 +23,16 @@ from app.modules.shops.schemas import (
     BRIEF_CATEGORIES,
     LocationIn,
     LocationOut,
+    PromotionBadge,
     ShopAdminOut,
+    ShopApplication,
     ShopBrief,
     ShopCreate,
     ShopDetail,
     ShopUpdate,
 )
-from app.timeutil import is_open, utcnow
+from app.modules.users.models import User
+from app.timeutil import utcnow
 
 
 def _invalid(detail: str) -> HTTPException:
@@ -38,17 +40,14 @@ def _invalid(detail: str) -> HTTPException:
 
 
 def _visible(stmt: Select) -> Select:
-    """Keep locations whose city (and mall, if any) are active."""
-    return (
-        stmt.join(City, City.id == ShopLocation.city_id)
-        .outerjoin(Mall, Mall.id == ShopLocation.mall_id)
-        .where(City.is_active, or_(ShopLocation.mall_id.is_(None), Mall.is_active))
+    """Keep locations that are standalone or in an active mall."""
+    return stmt.outerjoin(Mall, Mall.id == ShopLocation.mall_id).where(
+        or_(ShopLocation.mall_id.is_(None), Mall.is_active)
     )
 
 
 def located(
     *,
-    city_id: int | None = None,
     mall_id: int | None = None,
     floor: int | None = None,
     row: str | None = None,
@@ -59,7 +58,6 @@ def located(
     if public:
         stmt = _visible(stmt)
     for column, value in (
-        (ShopLocation.city_id, city_id),
         (ShopLocation.mall_id, mall_id),
         (ShopLocation.floor, floor),
         (ShopLocation.row, row),
@@ -69,9 +67,14 @@ def located(
     return exists(stmt)
 
 
+def visible_shop_clause():
+    """SQL boolean: the shop is shown in the app."""
+    return Shop.is_active & (Shop.status == ModerationStatus.approved) & located()
+
+
 def public_shops() -> Select:
-    """Active shops with at least one visible location."""
-    return select(Shop).where(Shop.is_active, located())
+    """Approved active shops with at least one visible location."""
+    return select(Shop).where(visible_shop_clause())
 
 
 async def get_shop_or_404(session: AsyncSession, shop_id: int, *, public: bool) -> Shop:
@@ -82,20 +85,19 @@ async def get_shop_or_404(session: AsyncSession, shop_id: int, *, public: bool) 
     return shop
 
 
-async def _to_location(session: AsyncSession, data: LocationIn, position: int) -> ShopLocation:
+async def _to_location(
+    session: AsyncSession, data: LocationIn, position: int, *, pin_required: bool = False
+) -> ShopLocation:
     """Check and normalise a location; fields that do not apply are cleared."""
     loc = ShopLocation(**data.model_dump(), position=position)
     if loc.mall_id is not None:
         mall = await session.get(Mall, loc.mall_id)
         if mall is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "mall_not_found")
-        loc.city_id = mall.city_id
-        loc.address_ru = loc.address_tk = None
-        if mall.layout == MallLayout.floors:
+        loc.address = loc.lat = loc.lng = None
+        if mall.kind == MallKind.mall:
             if loc.floor is None:
                 raise _invalid("floor_required")
-            if not 1 <= loc.floor <= (mall.floors_count or 0):
-                raise _invalid("floor_out_of_range")
             if loc.row is not None:
                 raise _invalid("row_not_allowed")
         else:
@@ -107,16 +109,14 @@ async def _to_location(session: AsyncSession, data: LocationIn, position: int) -
             raise _invalid("number_required")
     else:
         loc.floor = loc.row = loc.number = None
-        if loc.city_id is None:
-            raise _invalid("city_required")
-        await get_city_or_404(session, loc.city_id)
-        if not loc.address_ru:
+        if not loc.address:
             raise _invalid("address_required")
+        if (loc.lat is None) != (loc.lng is None) or (pin_required and loc.lat is None):
+            raise _invalid("pin_required")
     return loc
 
 
-async def _set_locations(session: AsyncSession, shop: Shop, items: list[LocationIn]) -> None:
-    locations = [await _to_location(session, item, i) for i, item in enumerate(items)]
+async def _set_locations(session: AsyncSession, shop: Shop, locations: list[ShopLocation]) -> None:
     await session.execute(delete(ShopLocation).where(ShopLocation.shop_id == shop.id))
     for loc in locations:
         loc.shop_id = shop.id
@@ -141,10 +141,18 @@ async def _set_photos(session: AsyncSession, shop: Shop, paths: list[str]) -> No
     session.add_all(ShopPhoto(shop_id=shop.id, path=p, position=i) for i, p in enumerate(paths))
 
 
-async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> None:
+async def _apply(
+    session: AsyncSession, shop: Shop, values: dict[str, Any], *, pin_required: bool = False
+) -> None:
     category_ids = values.pop("category_ids", None)
     photos = values.pop("photos", None)
-    locations = values.pop("locations", None)
+    items: list[LocationIn] | None = values.pop("locations", None)
+    locations = None
+    if items is not None:
+        locations = [
+            await _to_location(session, item, i, pin_required=pin_required)
+            for i, item in enumerate(items)
+        ]
     for field, value in values.items():
         setattr(shop, field, value)
     session.add(shop)
@@ -158,7 +166,7 @@ async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> N
 
 
 async def create_shop(session: AsyncSession, data: ShopCreate, *, commit: bool = True) -> Shop:
-    shop = Shop()
+    shop = Shop(status=ModerationStatus.approved)
     await _apply(session, shop, {**data.model_dump(), "locations": data.locations})
     if commit:
         await session.commit()
@@ -175,6 +183,46 @@ async def update_shop(
     if commit:
         await session.commit()
     return shop
+
+
+async def submit_application(session: AsyncSession, user: User, data: ShopApplication) -> Shop:
+    """A shop added from the app; it stays hidden until an admin approves it."""
+    pending = await session.scalar(
+        select(Shop.id).where(Shop.owner_id == user.id, Shop.status == ModerationStatus.pending)
+    )
+    if pending is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "application_pending")
+    values = data.model_dump(exclude={"location"})
+    values["locations"] = [data.location]
+    shop = Shop(owner_id=user.id, status=ModerationStatus.pending, is_active=True)
+    await _apply(session, shop, values, pin_required=True)
+    await session.commit()
+    return shop
+
+
+def _ensure_pending(shop: Shop) -> None:
+    if shop.status != ModerationStatus.pending:
+        raise HTTPException(status.HTTP_409_CONFLICT, "already_reviewed")
+
+
+async def approve_shop(session: AsyncSession, shop: Shop) -> None:
+    """Publish an application; its author becomes a seller."""
+    _ensure_pending(shop)
+    shop.status = ModerationStatus.approved
+    shop.admin_comment = None
+    shop.reviewed_at = utcnow()
+    owner = await session.get(User, shop.owner_id) if shop.owner_id else None
+    if owner is not None and owner.role == UserRole.user:
+        owner.role = UserRole.seller
+    await session.commit()
+
+
+async def reject_shop(session: AsyncSession, shop: Shop, comment: str) -> None:
+    _ensure_pending(shop)
+    shop.status = ModerationStatus.rejected
+    shop.admin_comment = comment
+    shop.reviewed_at = utcnow()
+    await session.commit()
 
 
 async def _premium_ids(session: AsyncSession, shop_ids: list[int]) -> set[int]:
@@ -217,6 +265,27 @@ async def _root_categories(
     return roots
 
 
+async def _promotions_by_shop(
+    session: AsyncSession, shop_ids: list[int]
+) -> dict[int, PromotionBadge]:
+    """The running promotion that ends first, per shop."""
+    # Imported here: promotions depends on shops.
+    from app.modules.promotions.models import Promotion, active_clause
+
+    rows = await session.scalars(
+        select(Promotion)
+        .where(Promotion.shop_id.in_(shop_ids), active_clause(utcnow()))
+        .order_by(Promotion.ends_at, Promotion.id)
+    )
+    result: dict[int, PromotionBadge] = {}
+    for p in rows:
+        result.setdefault(
+            p.shop_id,
+            PromotionBadge(id=p.id, kind=p.kind, discount_percent=p.discount_percent),
+        )
+    return result
+
+
 async def _locations_by_shop(
     session: AsyncSession, shop_ids: list[int], *, public: bool
 ) -> dict[int, list[LocationOut]]:
@@ -233,33 +302,44 @@ async def _locations_by_shop(
         malls = {m.id: MallRef.model_validate(m) for m in rows}
     result: dict[int, list[LocationOut]] = defaultdict(list)
     for loc in locations:
+        mall = malls.get(loc.mall_id) if loc.mall_id else None
         result[loc.shop_id].append(
             LocationOut(
                 id=loc.id,
-                city_id=loc.city_id,
-                mall=malls.get(loc.mall_id) if loc.mall_id else None,
+                mall=mall,
                 floor=loc.floor,
                 row=loc.row,
                 number=loc.number,
-                address_ru=loc.address_ru,
-                address_tk=loc.address_tk,
+                address=loc.address,
+                lat=mall.lat if mall else loc.lat,
+                lng=mall.lng if mall else loc.lng,
             )
         )
     return result
 
 
-def _brief_fields(shop: Shop, locations, premium, cats, roots, *, all_categories: bool) -> dict:
-    categories = cats.get(shop.id, [])
+def _brief_fields(shop: Shop, extra: dict, *, all_categories: bool) -> dict:
+    categories = extra["cats"].get(shop.id, [])
     return {
         "id": shop.id,
         "name": shop.name,
         "logo": shop.logo,
-        "tagline_ru": shop.tagline_ru,
-        "tagline_tk": shop.tagline_tk,
-        "locations": locations.get(shop.id, []),
-        "is_premium": shop.id in premium,
+        "locations": extra["locations"].get(shop.id, []),
+        "is_premium": shop.id in extra["premium"],
         "categories": categories if all_categories else categories[:BRIEF_CATEGORIES],
-        "main_category": roots.get(shop.id),
+        "main_category": extra["roots"].get(shop.id),
+        "promotion": extra["promotions"].get(shop.id),
+    }
+
+
+async def _extra(session: AsyncSession, ids: list[int], *, public: bool) -> dict:
+    cats = await _categories_by_shop(session, ids)
+    return {
+        "premium": await _premium_ids(session, ids),
+        "cats": cats,
+        "roots": await _root_categories(session, cats),
+        "promotions": await _promotions_by_shop(session, ids),
+        "locations": await _locations_by_shop(session, ids, public=public),
     }
 
 
@@ -267,15 +347,8 @@ async def load_briefs(
     session: AsyncSession, shops: list[Shop], *, public: bool = True
 ) -> list[ShopBrief]:
     """With `public`, only visible locations are listed."""
-    ids = [s.id for s in shops]
-    premium = await _premium_ids(session, ids)
-    cats = await _categories_by_shop(session, ids)
-    roots = await _root_categories(session, cats)
-    locations = await _locations_by_shop(session, ids, public=public)
-    return [
-        ShopBrief(**_brief_fields(s, locations, premium, cats, roots, all_categories=False))
-        for s in shops
-    ]
+    extra = await _extra(session, [s.id for s in shops], public=public)
+    return [ShopBrief(**_brief_fields(s, extra, all_categories=False)) for s in shops]
 
 
 def only_mall(brief: ShopBrief, mall_id: int | None) -> ShopBrief:
@@ -285,29 +358,29 @@ def only_mall(brief: ShopBrief, mall_id: int | None) -> ShopBrief:
 
 
 async def load_detail(session: AsyncSession, shop: Shop, *, admin: bool = False) -> ShopDetail:
-    premium = await _premium_ids(session, [shop.id])
-    cats = await _categories_by_shop(session, [shop.id])
-    roots = await _root_categories(session, cats)
-    locations = await _locations_by_shop(session, [shop.id], public=not admin)
+    extra = await _extra(session, [shop.id], public=not admin)
     photos = await session.scalars(
         select(ShopPhoto.path).where(ShopPhoto.shop_id == shop.id).order_by(ShopPhoto.position)
     )
     fields = {
-        **_brief_fields(shop, locations, premium, cats, roots, all_categories=True),
-        "description_ru": shop.description_ru,
-        "description_tk": shop.description_tk,
-        "phone": shop.phone,
+        **_brief_fields(shop, extra, all_categories=True),
+        "description": shop.description,
+        "phones": list(shop.phones or []),
         "instagram": shop.instagram,
         "tiktok": shop.tiktok,
-        "opens_at": shop.opens_at,
-        "closes_at": shop.closes_at,
-        "how_to_find_ru": shop.how_to_find_ru,
-        "how_to_find_tk": shop.how_to_find_tk,
+        "telegram": shop.telegram,
+        "imo": shop.imo,
         "photos": [PhotoOut(path=p) for p in photos],
-        "is_open_now": is_open(shop.opens_at, shop.closes_at, utcnow()),
     }
     if admin:
-        return ShopAdminOut(**fields, is_active=shop.is_active, owner_id=shop.owner_id)
+        return ShopAdminOut(
+            **fields,
+            is_active=shop.is_active,
+            owner_id=shop.owner_id,
+            status=shop.status,
+            admin_comment=shop.admin_comment,
+            reviewed_at=shop.reviewed_at,
+        )
     return ShopDetail(**fields)
 
 

@@ -3,11 +3,10 @@
 from sqlalchemy import insert, select
 
 from app.modules.notifications.models import Notification
-from app.modules.notifications.service import notify_promotion_published
+from app.modules.notifications.service import notify_promotion_published, to_out
 from app.modules.users.models import user_malls
 from tests.factories import (
     add_location,
-    make_city,
     make_mall,
     make_promotion,
     make_shop,
@@ -17,22 +16,20 @@ from tests.factories import (
 
 
 async def _chain(session):
-    """Moda Line: Беркарар floor 2, Аркач floor 1, and a street address in Мары."""
-    city = await make_city(session)
-    other = await make_city(session, "Мары", "Mary")
-    berkarar = await make_mall(session, city, "Беркарар")
-    arkach = await make_mall(session, city, "Аркач")
+    """Moda Line: Беркарар floor 2, Аркач floor 1, and a standalone shop."""
+    berkarar = await make_mall(session, "Беркарар")
+    arkach = await make_mall(session, "Аркач")
     _, _, coat = await make_women_tree(session)
     shop = await make_shop(
         session, "Moda Line", mall=berkarar, floor=2, number="214", categories=[coat]
     )
     await add_location(session, shop, mall=arkach, floor=1, number="24")
-    await add_location(session, shop, city=other)
-    return shop, city, other, berkarar, arkach, coat
+    await add_location(session, shop)
+    return shop, berkarar, arkach, coat
 
 
 async def test_mall_shops_lists_only_that_malls_locations(client, session):
-    shop, _, _, berkarar, arkach, _ = await _chain(session)
+    shop, berkarar, arkach, _ = await _chain(session)
     for mall, number in ((berkarar, "214"), (arkach, "24")):
         r = await client.get(f"/api/v1/malls/{mall.id}/shops")
         [item] = r.json()["items"]
@@ -41,7 +38,7 @@ async def test_mall_shops_lists_only_that_malls_locations(client, session):
 
 
 async def test_mall_shops_floor_filter_uses_location_in_that_mall(client, session):
-    _, _, _, berkarar, arkach, _ = await _chain(session)
+    _, berkarar, arkach, _ = await _chain(session)
     # Floor 1 is the Аркач location, not the Беркарар one.
     r = await client.get(f"/api/v1/malls/{berkarar.id}/shops", params={"floor": 1})
     assert r.json()["total"] == 0
@@ -50,13 +47,13 @@ async def test_mall_shops_floor_filter_uses_location_in_that_mall(client, sessio
 
 
 async def test_mall_detail_counts_shop_in_each_mall(client, session):
-    _, _, _, berkarar, arkach, _ = await _chain(session)
+    _, berkarar, arkach, _ = await _chain(session)
     for mall in (berkarar, arkach):
         assert (await client.get(f"/api/v1/malls/{mall.id}")).json()["shop_count"] == 1
 
 
 async def test_search_lists_shop_in_every_group(client, session):
-    shop, _, _, berkarar, arkach, coat = await _chain(session)
+    shop, berkarar, arkach, coat = await _chain(session)
     r = await client.get("/api/v1/search", params={"category_id": coat.id})
     body = r.json()
     assert body["total_shops"] == 1
@@ -71,16 +68,8 @@ async def test_search_lists_shop_in_every_group(client, session):
     assert [loc["mall"] for loc in standalone["locations"]] == [None]
 
 
-async def test_search_city_filter_keeps_locations_in_that_city(client, session):
-    _, _, other, _, _, coat = await _chain(session)
-    r = await client.get("/api/v1/search", params={"category_id": coat.id, "city_id": other.id})
-    body = r.json()
-    assert body["total_shops"] == 1
-    assert [g["mall"] for g in body["groups"]] == [None]
-
-
 async def test_suggest_counts_shop_per_mall(client, session):
-    _, _, _, berkarar, arkach, _ = await _chain(session)
+    _, berkarar, arkach, _ = await _chain(session)
     r = await client.get("/api/v1/search/suggest", params={"q": "пальто"})
     malls = r.json()["malls_for_top_category"]
     assert sorted(m["mall_id"] for m in malls) == sorted([berkarar.id, arkach.id])
@@ -88,16 +77,16 @@ async def test_suggest_counts_shop_per_mall(client, session):
 
 
 async def test_promotion_feed_mall_filter(client, session):
-    shop, city, other, _, arkach, _ = await _chain(session)
+    shop, _, arkach, _ = await _chain(session)
     await make_promotion(session, shop)
-    for params in ({"mall_id": arkach.id}, {"city_id": other.id}, {"city_id": city.id}):
+    for params in ({"mall_id": arkach.id}, {}):
         r = await client.get("/api/v1/promotions", params=params)
         items = r.json()["items"]
         assert [p["shop"]["id"] for p in items] == [shop.id], params
 
 
 async def test_promotion_reaches_followers_of_every_mall(session):
-    shop, _, _, berkarar, arkach, _ = await _chain(session)
+    shop, berkarar, arkach, _ = await _chain(session)
     u1 = await make_user(session, phone="+99365000001")
     u2 = await make_user(session, phone="+99365000002")
     await session.execute(insert(user_malls).values(user_id=u1.id, mall_id=berkarar.id))
@@ -106,4 +95,7 @@ async def test_promotion_reaches_followers_of_every_mall(session):
     sent = await notify_promotion_published(session, promo)
     assert sorted(n.user_id for n in sent) == sorted([u1.id, u2.id])
     n = await session.scalar(select(Notification).where(Notification.user_id == u1.id))
-    assert n.title_ru == "Moda Line"
+    [out] = await to_out(session, [n])
+    # A shop in several places has no single place to name.
+    assert out.place_ru is None
+    assert out.text_ru.startswith("Moda Line: Скидка −30% · Пальто, до ")

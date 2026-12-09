@@ -2,41 +2,32 @@ from fastapi import APIRouter, status
 from sqlalchemy import select
 
 from app.deps import SellerUser, SessionDep
-from app.modules.moderation import service as moderation
-from app.modules.moderation.models import ChangeRequest, EntityType
-from app.modules.moderation.schemas import ChangeRequestOut
 from app.modules.promotions import service as promotions
 from app.modules.promotions.models import Promotion
-from app.modules.promotions.schemas import PromotionFields, PromotionOut, PromotionUpdate
+from app.modules.promotions.schemas import PromotionFields, PromotionOut
+from app.modules.sellers.service import check_seller_can_edit
+from app.modules.shops import service as shops
 from app.modules.shops.models import Shop
-from app.modules.shops.schemas import ShopFields
+from app.modules.shops.schemas import ShopAdminOut, ShopFields, ShopUpdate
 
 router = APIRouter(prefix="/seller", tags=["seller"])
 
 
-@router.post("/shops/{shop_id}/change-requests", status_code=status.HTTP_201_CREATED)
-async def request_shop_change(
+@router.patch("/shops/{shop_id}")
+async def edit_shop(
     shop_id: int, body: ShopFields, user: SellerUser, session: SessionDep
-) -> ChangeRequestOut:
-    cr = await moderation.submit_change_request(session, user, EntityType.shop, shop_id, body)
-    return ChangeRequestOut.model_validate(cr)
-
-
-@router.get("/change-requests")
-async def my_change_requests(user: SellerUser, session: SessionDep) -> list[ChangeRequestOut]:
-    rows = await session.scalars(
-        select(ChangeRequest)
-        .where(ChangeRequest.author_id == user.id)
-        .order_by(ChangeRequest.id.desc())
-    )
-    return [ChangeRequestOut.model_validate(cr) for cr in rows]
+) -> ShopAdminOut:
+    """The owner edits the shop directly; the admin can hide it with `is_active`."""
+    shop = await check_seller_can_edit(session, user, shop_id)
+    await shops.update_shop(session, shop, ShopUpdate(**body.model_dump(exclude_unset=True)))
+    return await shops.load_detail(session, shop, admin=True)
 
 
 @router.post("/shops/{shop_id}/promotions", status_code=status.HTTP_201_CREATED)
 async def create_promotion(
     shop_id: int, body: PromotionFields, user: SellerUser, session: SessionDep
 ) -> PromotionOut:
-    shop = await moderation.check_seller_can_edit(session, user, shop_id)
+    shop = await check_seller_can_edit(session, user, shop_id)
     promo = await promotions.create_promotion(session, shop, body, user, approved=False)
     return (await promotions.to_out(session, [promo]))[0]
 
@@ -52,9 +43,12 @@ async def my_promotions(user: SellerUser, session: SessionDep) -> list[Promotion
     return await promotions.to_out(session, list(rows))
 
 
-@router.post("/promotions/{promo_id}/change-requests", status_code=status.HTTP_201_CREATED)
-async def request_promotion_change(
-    promo_id: int, body: PromotionUpdate, user: SellerUser, session: SessionDep
-) -> ChangeRequestOut:
-    cr = await moderation.submit_change_request(session, user, EntityType.promotion, promo_id, body)
-    return ChangeRequestOut.model_validate(cr)
+@router.delete("/promotions/{promo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_promotion(promo_id: int, user: SellerUser, session: SessionDep) -> None:
+    """To change a promotion, delete it and add a new one."""
+    promo = await promotions.get_promotion_or_404(session, promo_id)
+    shop = await session.get(Shop, promo.shop_id)
+    if shop is None or shop.owner_id != user.id:
+        raise promotions.not_found()
+    await session.delete(promo)
+    await session.commit()

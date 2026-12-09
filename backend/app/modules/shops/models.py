@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -14,14 +14,15 @@ from sqlalchemy import (
     String,
     Table,
     Text,
-    Time,
     exists,
     select,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db import Base, TimestampMixin
+from app.db import Base, TimestampMixin, str_enum
+from app.enums import ModerationStatus
 from app.modules.categories.models import Category
 
 shop_categories = Table(
@@ -46,19 +47,20 @@ class Shop(TimestampMixin, Base):
 
     name: Mapped[str] = mapped_column(String(100))
     logo: Mapped[str | None] = mapped_column(String(255))
-    # Short line under the name: "Женская одежда".
-    tagline_ru: Mapped[str | None] = mapped_column(String(100))
-    tagline_tk: Mapped[str | None] = mapped_column(String(100))
-    description_ru: Mapped[str | None] = mapped_column(Text)
-    description_tk: Mapped[str | None] = mapped_column(Text)
-    phone: Mapped[str | None] = mapped_column(String(32))
-    opens_at: Mapped[time | None] = mapped_column(Time)
-    closes_at: Mapped[time | None] = mapped_column(Time)
-    how_to_find_ru: Mapped[str | None] = mapped_column(Text)
-    how_to_find_tk: Mapped[str | None] = mapped_column(Text)
+    # Written by the owner from their phone, in one language.
+    description: Mapped[str | None] = mapped_column(Text)
+    phones: Mapped[list[str]] = mapped_column(ARRAY(String(16)), default=list)
     instagram: Mapped[str | None] = mapped_column(String(64))
     tiktok: Mapped[str | None] = mapped_column(String(64))
+    telegram: Mapped[str | None] = mapped_column(String(64))
+    imo: Mapped[str | None] = mapped_column(String(16))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # A shop added by a seller from the app is an application until an admin approves it.
+    status: Mapped[ModerationStatus] = mapped_column(
+        str_enum(ModerationStatus), default=ModerationStatus.approved, index=True
+    )
+    admin_comment: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     owner_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("users.id", ondelete="SET NULL"), index=True
@@ -74,14 +76,14 @@ class Shop(TimestampMixin, Base):
 
 
 class ShopLocation(TimestampMixin, Base):
-    """One point of sale: a place in a mall or a standalone address in a city."""
+    """One point of sale: a place in a mall or bazaar, or a standalone shop with an address."""
 
     __tablename__ = "shop_locations"
     __table_args__ = (
         CheckConstraint(
             "(mall_id IS NOT NULL AND number IS NOT NULL"
-            " AND address_ru IS NULL AND address_tk IS NULL)"
-            " OR (mall_id IS NULL AND address_ru IS NOT NULL"
+            " AND address IS NULL AND lat IS NULL AND lng IS NULL)"
+            " OR (mall_id IS NULL AND address IS NOT NULL"
             " AND floor IS NULL AND row IS NULL AND number IS NULL)",
             name="ck_shop_location",
         ),
@@ -91,17 +93,17 @@ class ShopLocation(TimestampMixin, Base):
         BigInteger, ForeignKey("shops.id", ondelete="CASCADE"), index=True
     )
     position: Mapped[int] = mapped_column(Integer)
-    city_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("cities.id", ondelete="RESTRICT"), index=True
-    )
     mall_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("malls.id", ondelete="RESTRICT"), index=True
     )
+    # In a mall: floor + number. In a bazaar: row + number (the place).
     floor: Mapped[int | None] = mapped_column(Integer)
     row: Mapped[str | None] = mapped_column(String(16))
     number: Mapped[str | None] = mapped_column(String(16))
-    address_ru: Mapped[str | None] = mapped_column(String(255))
-    address_tk: Mapped[str | None] = mapped_column(String(255))
+    # Standalone shop: address and the pin on the map. A place in a mall uses the mall's pin.
+    address: Mapped[str | None] = mapped_column(String(255))
+    lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
 
 
 class ShopPhoto(TimestampMixin, Base):

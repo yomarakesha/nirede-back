@@ -2,13 +2,19 @@ from fastapi import APIRouter
 
 from app.deps import SessionDep
 from app.modules.promotions import service
-from app.modules.promotions.schemas import PromotionsFeed
+from app.modules.promotions.schemas import PromotionOut, PromotionsFeed
 
 router = APIRouter(prefix="/promotions", tags=["promotions"])
 
 
 @router.get("")
 async def list_promotions(
-    session: SessionDep, city_id: int | None = None, mall_id: int | None = None
+    session: SessionDep, mall_id: int | None = None, category_id: int | None = None
 ) -> PromotionsFeed:
-    return await service.feed(session, city_id, mall_id)
+    """ "Скидки и акции"; `category_id` is a chip ("Одежда") and covers its subcategories."""
+    return await service.feed(session, mall_id, category_id)
+
+
+@router.get("/{promo_id}")
+async def get_promotion(promo_id: int, session: SessionDep) -> PromotionOut:
+    return await service.get_public(session, promo_id)

@@ -26,7 +26,7 @@ async def list_notifications(
         .order_by(Notification.created_at.desc(), Notification.id.desc())
     )
     items, total = await paginate(session, stmt, page)
-    return Page(items=[NotificationOut.model_validate(n) for n in items], total=total)
+    return Page(items=await service.to_out(session, items), total=total)
 
 
 @router.get("/notifications/unread-count")

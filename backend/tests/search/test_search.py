@@ -40,12 +40,22 @@ async def test_search_mall_filter(client, world):
     assert body["total_shops"] == 1
 
 
-async def test_search_city_filter(client, world, session):
-    from tests.factories import make_city
+async def test_pending_shop_not_found(client, world, session):
+    from tests.factories import make_shop
 
-    other = await make_city(session, "Мары", "Mary")
-    body = await _search(client, category_id=world.w_coat.id, city_id=other.id)
-    assert body["total_shops"] == 0
+    await make_shop(
+        session, "Заявка", mall=world.berkarar, floor=1, categories=[world.w_coat], status="pending"
+    )
+    body = await _search(client, category_id=world.w_coat.id)
+    names = {s["name"] for g in body["groups"] for s in g["shops"]}
+    assert "Заявка" not in names
+
+
+async def test_groups_carry_place_kind(client, world):
+    body = await _search(client, category_id=world.w_coat.id)
+    kinds = {g["mall"]["name_ru"]: g["mall"]["kind"] for g in body["groups"] if g["mall"]}
+    assert kinds["Толкучка"] == "bazaar"
+    assert kinds["Беркарар"] == "mall"
 
 
 async def test_empty_result_similar_categories(client, world):
@@ -89,29 +99,6 @@ async def test_search_counts_places(client, world, session):
     assert body["total_shops"] == 7
     # Zamana is listed in Аркач and in Беркарар.
     assert body["total_places"] == 8
-
-
-async def test_search_open_now(client, world, session, monkeypatch):
-    from datetime import UTC, datetime, time
-
-    from app.modules.search import service
-
-    # 12:00 in Ashgabat (UTC+5).
-    monkeypatch.setattr(service, "utcnow", lambda: datetime(2026, 12, 7, 7, 0, tzinfo=UTC))
-    for name in ("Lady Style", "Zamana"):
-        shop = await _shop_named(session, name)
-        shop.opens_at, shop.closes_at = time(10), time(21)
-    late = await _shop_named(session, "Elegant")
-    late.opens_at, late.closes_at = time(14), time(22)
-    await session.flush()
-
-    body = await _search(client, category_id=world.w_coat.id, open_now="true")
-    names = [s["name"] for g in body["groups"] for s in g["shops"]]
-    assert sorted(names) == ["Lady Style", "Zamana"]
-    assert (body["total_shops"], body["total_places"]) == (2, 2)
-
-    body = await _search(client, category_id=world.w_coat.id)
-    assert body["total_shops"] == 7
 
 
 async def _shop_named(session, name):

@@ -127,26 +127,3 @@ async def test_admin_patch_category_null_422(client, session):
     cat = await make_category(session, "X")
     r = await client.patch(f"/api/v1/admin/categories/{cat.id}", json={"name_ru": None}, headers=h)
     assert r.status_code == 422
-
-
-async def test_roots_carry_subtitle(client, session):
-    await make_category(
-        session, "Одежда", subtitle_ru="Женская, мужская", subtitle_tk="Aýal, erkek"
-    )
-    [root] = (await client.get("/api/v1/categories")).json()
-    assert (root["subtitle_ru"], root["subtitle_tk"]) == ("Женская, мужская", "Aýal, erkek")
-
-
-async def test_admin_sets_subtitle(client, session):
-    h = auth_headers(await make_admin(session))
-    body = {"name_ru": "Обувь", "name_tk": "Aýakgap", "slug": "shoes"}
-    r = await client.post("/api/v1/admin/categories", json=body, headers=h)
-    assert r.status_code == 201, r.text
-    cat_id = r.json()["id"]
-    r = await client.patch(
-        f"/api/v1/admin/categories/{cat_id}",
-        json={"subtitle_ru": "Кроссовки, туфли"},
-        headers=h,
-    )
-    assert r.status_code == 200, r.text
-    assert r.json()["subtitle_ru"] == "Кроссовки, туфли"

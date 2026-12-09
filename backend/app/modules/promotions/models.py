@@ -1,25 +1,44 @@
 from datetime import datetime
+from enum import StrEnum
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, String, Text
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, SmallInteger, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, str_enum
 from app.enums import ModerationStatus
 
 
+class PromotionKind(StrEnum):
+    discount = "discount"  # "−30%"
+    promo = "promo"  # "Акция": a gift, two for one
+
+
 class Promotion(TimestampMixin, Base):
+    """A discount or a promo of a shop for one of its categories.
+
+    The owner fills in four things: kind, percent (discounts only), category and description.
+    The badge, the card title and the push text are built from them.
+    """
+
     __tablename__ = "promotions"
-    __table_args__ = (CheckConstraint("ends_at > starts_at", name="ck_promotion_period"),)
+    __table_args__ = (
+        CheckConstraint("ends_at > starts_at", name="ck_promotion_period"),
+        CheckConstraint(
+            "(kind = 'discount' AND discount_percent BETWEEN 1 AND 99)"
+            " OR (kind = 'promo' AND discount_percent IS NULL)",
+            name="ck_promotion_discount",
+        ),
+    )
 
     shop_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("shops.id", ondelete="CASCADE"), index=True
     )
-    title_ru: Mapped[str] = mapped_column(String(200))
-    title_tk: Mapped[str] = mapped_column(String(200))
-    badge: Mapped[str] = mapped_column(String(16))
-    description_ru: Mapped[str | None] = mapped_column(Text)
-    description_tk: Mapped[str | None] = mapped_column(Text)
-    image: Mapped[str | None] = mapped_column(String(255))
+    category_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("categories.id", ondelete="RESTRICT"), index=True
+    )
+    kind: Mapped[PromotionKind] = mapped_column(str_enum(PromotionKind))
+    discount_percent: Mapped[int | None] = mapped_column(SmallInteger)
+    description: Mapped[str] = mapped_column(Text)
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     status: Mapped[ModerationStatus] = mapped_column(

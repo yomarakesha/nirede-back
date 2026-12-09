@@ -1,15 +1,19 @@
-from datetime import time
+from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, computed_field
 
 from app.common import PatchModel, PhotoOut
+from app.enums import ModerationStatus
 from app.modules.categories.schemas import CategoryBrief
-from app.modules.malls.schemas import MallRef
+from app.modules.malls.schemas import Lat, Lng, MallRef
+from app.phone import normalize_phone
 from app.storage import media_url
 
 BRIEF_CATEGORIES = 3
 HANDLE_MAX = 30
+MAX_PHONES = 5
 
 
 def _strip_at(value: object) -> object:
@@ -30,46 +34,61 @@ def _check_handle(value: str | None) -> str | None:
     return value
 
 
+def _handle_or_phone(value: str | None) -> str | None:
+    """Telegram: "@nick" or a phone number."""
+    if value is None:
+        return None
+    if value.lstrip("+").replace(" ", "").isdigit():
+        return normalize_phone(value)
+    return _check_handle(value)
+
+
+def _blank_to_none(value: object) -> object:
+    return value.strip() or None if isinstance(value, str) else value
+
+
+Phone = Annotated[str, AfterValidator(normalize_phone)]
 # Instagram / TikTok username, stored without "@".
 Handle = Annotated[str | None, BeforeValidator(_strip_at), AfterValidator(_check_handle)]
+Telegram = Annotated[str | None, BeforeValidator(_strip_at), AfterValidator(_handle_or_phone)]
+OptionalPhone = Annotated[
+    str | None,
+    BeforeValidator(_blank_to_none),
+    AfterValidator(lambda v: normalize_phone(v) if v else None),
+]
 
 
 class ShopFields(PatchModel):
-    """Editable shop fields, all optional; shared by admin update and seller change requests."""
+    """What the owner edits from the app (and the admin too); all optional."""
 
     model_config = ConfigDict(extra="forbid")
-    non_nullable = frozenset({"name", "category_ids", "photos"})
+    non_nullable = frozenset({"name", "category_ids", "photos", "phones"})
 
     name: str | None = Field(default=None, min_length=1, max_length=100)
     logo: str | None = None
-    tagline_ru: str | None = Field(default=None, max_length=100)
-    tagline_tk: str | None = Field(default=None, max_length=100)
-    description_ru: str | None = Field(default=None, max_length=5000)
-    description_tk: str | None = Field(default=None, max_length=5000)
-    phone: str | None = Field(default=None, max_length=32)
+    description: str | None = Field(default=None, max_length=5000)
+    phones: list[Phone] | None = Field(default=None, max_length=MAX_PHONES)
     instagram: Handle = None
     tiktok: Handle = None
-    opens_at: time | None = None
-    closes_at: time | None = None
-    how_to_find_ru: str | None = None
-    how_to_find_tk: str | None = None
+    telegram: Telegram = None
+    imo: OptionalPhone = None
     category_ids: list[int] | None = None
     # Gallery in order; a path ending in a video extension is a video.
     photos: list[str] | None = None
 
 
 class LocationIn(BaseModel):
-    """A place in a mall (`mall_id` + floor or row + number) or a city address."""
+    """A place in a mall (floor + number), in a bazaar (row + number), or a standalone address."""
 
     model_config = ConfigDict(extra="forbid")
 
     mall_id: int | None = None
-    city_id: int | None = None
     floor: int | None = Field(default=None, ge=0, le=500)
     row: str | None = Field(default=None, max_length=16)
     number: str | None = Field(default=None, max_length=16)
-    address_ru: str | None = Field(default=None, max_length=255)
-    address_tk: str | None = Field(default=None, max_length=255)
+    address: str | None = Field(default=None, max_length=255)
+    lat: Decimal | None = Lat
+    lng: Decimal | None = Lng
 
 
 class ShopUpdate(ShopFields):
@@ -84,32 +103,55 @@ class ShopCreate(ShopUpdate):
     name: str = Field(min_length=1, max_length=100)
     category_ids: list[int] = []
     photos: list[str] = []
+    phones: list[Phone] = Field(default=[], max_length=MAX_PHONES)
     is_active: bool = True
     locations: list[LocationIn] = Field(min_length=1)
 
 
+class ShopApplication(ShopFields):
+    """ "Добавить магазин" from the app: one place; the admin approves it."""
+
+    name: str = Field(min_length=1, max_length=100)
+    category_ids: list[int] = Field(min_length=1)
+    photos: list[str] = []
+    phones: list[Phone] = Field(min_length=1, max_length=MAX_PHONES)
+    location: LocationIn
+
+
+class ReviewIn(BaseModel):
+    comment: str = Field(min_length=1, max_length=1000)
+
+
 class LocationOut(BaseModel):
     id: int
-    city_id: int
     mall: MallRef | None
     floor: int | None
     row: str | None
     number: str | None
-    address_ru: str | None
-    address_tk: str | None
+    address: str | None
+    # The pin: the shop's own for a standalone shop, the mall's for a place in a mall.
+    lat: float | None
+    lng: float | None
+
+
+class PromotionBadge(BaseModel):
+    """ "−30%" or "Акция" next to the shop name."""
+
+    id: int
+    kind: str
+    discount_percent: int | None
 
 
 class ShopBrief(BaseModel):
     id: int
     name: str
     logo: str | None
-    tagline_ru: str | None
-    tagline_tk: str | None
     locations: list[LocationOut]
     is_premium: bool
     categories: list[CategoryBrief]
-    # Root of the shop's first category ("Одежда"); the label next to a promotion.
+    # Root of the shop's first category ("Одежда"): the group in favorites, the map marker.
     main_category: CategoryBrief | None
+    promotion: PromotionBadge | None = None
 
     @computed_field
     @property
@@ -118,23 +160,22 @@ class ShopBrief(BaseModel):
 
 
 class ShopDetail(ShopBrief):
-    description_ru: str | None
-    description_tk: str | None
-    phone: str | None
+    description: str | None
+    phones: list[str]
     instagram: str | None
     tiktok: str | None
-    opens_at: time | None
-    closes_at: time | None
-    how_to_find_ru: str | None
-    how_to_find_tk: str | None
+    telegram: str | None
+    imo: str | None
     photos: list[PhotoOut]
-    is_open_now: bool
     is_saved: bool = False
 
 
 class ShopAdminOut(ShopDetail):
     is_active: bool
     owner_id: int | None
+    status: ModerationStatus
+    admin_comment: str | None
+    reviewed_at: datetime | None
 
 
 class MallShopsOut(BaseModel):

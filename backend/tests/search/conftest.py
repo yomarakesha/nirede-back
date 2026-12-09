@@ -2,17 +2,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.factories import make_category, make_city, make_mall, make_shop
+from tests.factories import make_category, make_mall, make_shop
 
 
 @pytest.fixture
 async def world(session):
     """Seed mirroring the Figma screens."""
-    city = await make_city(session)
-    berkarar = await make_mall(session, city, "Беркарар", floors_count=4)
-    arkach = await make_mall(session, city, "Аркач", floors_count=3)
-    mall = await make_mall(session, city, "Ашхабад Молл", floors_count=4)
-    market = await make_mall(session, city, "Толкучка", layout="rows")
+    berkarar = await make_mall(session, "Беркарар")
+    arkach = await make_mall(session, "Аркач")
+    mall = await make_mall(session, "Ашхабад Молл")
+    market = await make_mall(session, "Толкучка", kind="bazaar")
 
     women = await make_category(session, "Женщинам", name_tk="Aýallara", slug="women")
     w_outer = await make_category(
@@ -48,14 +47,13 @@ async def world(session):
     await make_shop(session, "Elegant", mall=berkarar, floor=2, number="216", categories=c)
     await make_shop(session, "Zamana", mall=arkach, floor=1, number="24", categories=c)
     await make_shop(session, "Ýüpek", mall=market, row="14", number="32", categories=c)
-    await make_shop(session, "Город Пальто", city=city, categories=c)
+    await make_shop(session, "Город Пальто", categories=c)
     await make_shop(session, "Men Coats", mall=mall, floor=1, number="5", categories=[m_coat])
     await make_shop(
         session, "Hidden", mall=berkarar, floor=3, number="300", categories=c, is_active=False
     )
 
     return SimpleNamespace(
-        city=city,
         berkarar=berkarar,
         arkach=arkach,
         mall=mall,

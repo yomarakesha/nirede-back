@@ -12,15 +12,24 @@ from app.db import Base, get_session
 from app.main import create_app
 from app.modules.users import service as users_service
 from app.modules.users.sms import get_sms_sender
-from tests.factories import auth_headers, make_admin, make_city, make_mall, make_shop, make_user
+from tests.factories import (
+    auth_headers,
+    make_admin,
+    make_mall,
+    make_shop,
+    make_user,
+    make_women_tree,
+)
 
 
 @pytest.fixture(scope="session")
 async def engine():
     engine = create_async_engine(get_settings().test_database_url)
     async with engine.begin() as conn:
+        # A clean schema each run: tables dropped from the models would block drop_all.
+        await conn.execute(text("DROP SCHEMA public CASCADE"))
+        await conn.execute(text("CREATE SCHEMA public"))
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
-        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield engine
     await engine.dispose()
@@ -61,8 +70,8 @@ async def client(app) -> AsyncIterator[AsyncClient]:
 async def seller_world(session):
     admin = await make_admin(session)
     seller = await make_user(session, phone="+99365000011", role="seller")
-    city = await make_city(session)
-    mall = await make_mall(session, city)
+    mall = await make_mall(session)
+    _, _, coat = await make_women_tree(session)
     shop = await make_shop(
         session,
         "Moda Line",
@@ -71,16 +80,17 @@ async def seller_world(session):
         number="214",
         owner_id=seller.id,
         premium=True,
-        how_to_find_ru="Старый текст",
+        description="Старый текст",
+        categories=[coat],
     )
     return SimpleNamespace(
         admin=admin,
         ah=auth_headers(admin),
         seller=seller,
         sh=auth_headers(seller),
-        city=city,
         mall=mall,
         shop=shop,
+        coat=coat,
     )
 
 

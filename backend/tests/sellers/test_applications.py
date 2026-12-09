@@ -1,202 +1,124 @@
-from sqlalchemy import select
+"""'Добавить магазин': a shop sent from the app is an application until an admin approves it."""
 
-from app.modules.shops.models import Shop
-from tests.factories import auth_headers, make_admin, make_city, make_mall, make_shop, make_user
-
-
-async def _world(session):
-    admin = await make_admin(session)
-    user = await make_user(session)
-    city = await make_city(session)
-    mall = await make_mall(session, city)
-    return auth_headers(admin), user, auth_headers(user), city, mall
+from tests.factories import auth_headers, make_mall, make_user, make_women_tree
 
 
-APP = {
-    "shop_name": "Moda Line",
-    "floor": 2,
-    "number": "214",
-    "contact_phone": "+993 65 12 34 56",
-}
+async def _setup(session):
+    user = await make_user(session, phone="+99365000077")
+    mall = await make_mall(session)
+    bazaar = await make_mall(session, "Толкучка", kind="bazaar")
+    _, _, coat = await make_women_tree(session)
+    return user, auth_headers(user), mall, bazaar, coat
 
 
-async def test_claim_existing_shop_flow(client, session):
-    ah, user, uh, city, mall = await _world(session)
-    shop = await make_shop(session, "Moda Line", mall=mall, floor=2, number="214")
+def _body(location, category_id, **kw):
+    return {
+        "name": "Moda Line TM",
+        "location": location,
+        "category_ids": [category_id],
+        "logo": "logo.webp",
+        "photos": ["front.webp"],
+        "phones": ["+99365555555", "+99362112233"],
+        "instagram": "@modaline.tm",
+        **kw,
+    }
+
+
+async def test_application_flow(client, session, seller_world):
+    w = seller_world
+    user, h, mall, _, coat = await _setup(session)
     r = await client.post(
-        "/api/v1/me/seller-applications",
-        json={**APP, "shop_id": shop.id, "mall_id": mall.id},
-        headers=uh,
+        "/api/v1/me/shops",
+        json=_body({"mall_id": mall.id, "floor": 2, "number": "187"}, coat.id),
+        headers=h,
     )
     assert r.status_code == 201, r.text
-    app_id = r.json()["id"]
-    assert r.json()["status"] == "pending"
-    assert r.json()["contact_phone"] == "+99365123456"
-
-    r = await client.get(
-        "/api/v1/admin/seller-applications", params={"status": "pending"}, headers=ah
-    )
-    assert [a["id"] for a in r.json()["items"]] == [app_id]
-
-    r = await client.post(
-        f"/api/v1/admin/seller-applications/{app_id}/approve",
-        json={"subscription": {"amount": "30", "days": 30}},
-        headers=ah,
-    )
-    assert r.status_code == 200, r.text
-    assert r.json()["status"] == "approved"
-    assert r.json()["shop_id"] == shop.id
-
-    me = (await client.get("/api/v1/me", headers=uh)).json()
-    assert me["role"] == "seller"
-    assert (await client.get(f"/api/v1/shops/{shop.id}")).json()["is_premium"] is True
-    mine = (await client.get("/api/v1/seller/shops", headers=uh)).json()
-    assert [s["name"] for s in mine] == ["Moda Line"]
-    assert mine[0]["subscription_ends_at"] is not None
-
-
-async def test_new_shop_flow_requires_shop_data(client, session):
-    ah, user, uh, city, mall = await _world(session)
-    r = await client.post(
-        "/api/v1/me/seller-applications", json={**APP, "mall_id": mall.id}, headers=uh
-    )
-    app_id = r.json()["id"]
-    r = await client.post(
-        f"/api/v1/admin/seller-applications/{app_id}/approve", json={}, headers=ah
-    )
-    assert r.status_code == 422
-    assert r.json()["detail"] == "shop_data_required"
-    r = await client.post(
-        f"/api/v1/admin/seller-applications/{app_id}/approve",
-        json={
-            "shop": {
-                "name": "Moda Line",
-                "locations": [{"mall_id": mall.id, "floor": 2, "number": "214"}],
-            }
-        },
-        headers=ah,
-    )
-    assert r.status_code == 200, r.text
-    shop_id = r.json()["shop_id"]
-    shop = (await client.get(f"/api/v1/admin/shops/{shop_id}", headers=ah)).json()
+    shop = r.json()
+    assert shop["status"] == "pending"
     assert shop["owner_id"] == user.id
-    assert shop["is_premium"] is False
+    assert (await client.get(f"/api/v1/shops/{shop['id']}")).status_code == 404
 
-
-async def test_one_pending_application(client, session):
-    _, _, uh, _, mall = await _world(session)
-    body = {**APP, "mall_id": mall.id}
-    assert (
-        await client.post("/api/v1/me/seller-applications", json=body, headers=uh)
-    ).status_code == 201
-    r = await client.post("/api/v1/me/seller-applications", json=body, headers=uh)
+    mine = (await client.get("/api/v1/me/shops", headers=h)).json()
+    assert [(s["id"], s["status"]) for s in mine] == [(shop["id"], "pending")]
+    r = await client.post("/api/v1/me/shops", json=_body({"address": "x"}, coat.id), headers=h)
     assert r.status_code == 409
     assert r.json()["detail"] == "application_pending"
 
-
-async def test_unknown_shop_in_application_404(client, session):
-    _, _, uh, _, _ = await _world(session)
-    r = await client.post(
-        "/api/v1/me/seller-applications", json={**APP, "shop_id": 999999}, headers=uh
-    )
-    assert r.status_code == 404
-
-
-async def test_shop_already_owned_conflict(client, session):
-    ah, _, uh, _, mall = await _world(session)
-    owner = await make_user(session, phone="+99365000077", role="seller")
-    shop = await make_shop(session, "Moda Line", mall=mall, floor=2, owner_id=owner.id)
-    r = await client.post(
-        "/api/v1/me/seller-applications", json={**APP, "shop_id": shop.id}, headers=uh
-    )
-    app_id = r.json()["id"]
-    r = await client.post(
-        f"/api/v1/admin/seller-applications/{app_id}/approve", json={}, headers=ah
-    )
+    pending = await client.get("/api/v1/admin/shops", params={"status": "pending"}, headers=w.ah)
+    assert [s["id"] for s in pending.json()["items"]] == [shop["id"]]
+    r = await client.post(f"/api/v1/admin/shops/{shop['id']}/approve", headers=w.ah)
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "approved"
+    assert (await client.get(f"/api/v1/shops/{shop['id']}")).status_code == 200
+    await session.refresh(user)
+    assert user.role == "seller"
+    r = await client.post(f"/api/v1/admin/shops/{shop['id']}/approve", headers=w.ah)
     assert r.status_code == 409
-    assert r.json()["detail"] == "shop_already_owned"
 
 
-async def test_reject_sets_comment(client, session):
-    ah, _, uh, _, mall = await _world(session)
+async def test_reject_with_comment(client, session, seller_world):
+    w = seller_world
+    _, h, _, bazaar, coat = await _setup(session)
     r = await client.post(
-        "/api/v1/me/seller-applications", json={**APP, "mall_id": mall.id}, headers=uh
+        "/api/v1/me/shops",
+        json=_body({"mall_id": bazaar.id, "row": "12", "number": "48"}, coat.id),
+        headers=h,
     )
-    app_id = r.json()["id"]
+    shop_id = r.json()["id"]
     r = await client.post(
-        f"/api/v1/admin/seller-applications/{app_id}/reject",
-        json={"comment": "не дозвонились"},
-        headers=ah,
+        f"/api/v1/admin/shops/{shop_id}/reject", json={"comment": "нет фото"}, headers=w.ah
     )
-    assert r.status_code == 200
-    mine = (await client.get("/api/v1/me/seller-applications", headers=uh)).json()
-    assert mine[0]["status"] == "rejected"
-    assert mine[0]["admin_comment"] == "не дозвонились"
+    assert r.json()["status"] == "rejected"
+    [mine] = (await client.get("/api/v1/me/shops", headers=h)).json()
+    assert (mine["status"], mine["admin_comment"]) == ("rejected", "нет фото")
+
+
+async def test_standalone_needs_pin(client, session):
+    _, h, _, _, coat = await _setup(session)
     r = await client.post(
-        f"/api/v1/admin/seller-applications/{app_id}/approve", json={}, headers=ah
+        "/api/v1/me/shops", json=_body({"address": "пр. Махтумкули, 72"}, coat.id), headers=h
     )
-    assert r.status_code == 409
-    assert r.json()["detail"] == "already_reviewed"
+    assert r.status_code == 422
+    assert r.json()["detail"] == "pin_required"
+    r = await client.post(
+        "/api/v1/me/shops",
+        json=_body({"address": "пр. Махтумкули, 72", "lat": 37.93, "lng": 58.38}, coat.id),
+        headers=h,
+    )
+    assert r.status_code == 201, r.text
 
 
-async def test_seller_shops_lists_only_own(client, session):
-    _, _, _, city, mall = await _world(session)
-    seller = await make_user(session, phone="+99365000011", role="seller")
-    await make_shop(session, "Mine", mall=mall, floor=1, owner_id=seller.id)
-    await make_shop(session, "Not mine", mall=mall, floor=1)
-    r = await client.get("/api/v1/seller/shops", headers=auth_headers(seller))
-    assert [s["name"] for s in r.json()] == ["Mine"]
-    assert r.json()[0]["pending_change_requests"] == 0
+async def test_application_needs_category_and_phone(client, session):
+    _, h, mall, _, coat = await _setup(session)
+    loc = {"mall_id": mall.id, "floor": 1, "number": "1"}
+    for extra in ({"category_ids": []}, {"phones": []}):
+        r = await client.post("/api/v1/me/shops", json=_body(loc, coat.id, **extra), headers=h)
+        assert r.status_code == 422, extra
 
 
-async def test_plain_user_cannot_list_seller_shops(client, session):
-    _, _, uh, _, _ = await _world(session)
-    assert (await client.get("/api/v1/seller/shops", headers=uh)).status_code == 403
+async def test_guest_cannot_apply(client, session):
+    _, _, mall, _, coat = await _setup(session)
+    r = await client.post(
+        "/api/v1/me/shops", json=_body({"mall_id": mall.id, "floor": 1, "number": "1"}, coat.id)
+    )
+    assert r.status_code == 401
 
 
-async def test_admin_change_user_role(client, session):
-    ah, user, _, _, _ = await _world(session)
-    r = await client.get("/api/v1/admin/users", params={"q": "6512"}, headers=ah)
-    assert [u["id"] for u in r.json()["items"]] == [user.id]
-    r = await client.patch(f"/api/v1/admin/users/{user.id}", json={"role": "seller"}, headers=ah)
-    assert r.status_code == 200
-    assert r.json()["role"] == "seller"
-    r = await client.get("/api/v1/admin/users", params={"role": "seller"}, headers=ah)
-    assert r.json()["total"] == 1
-
-
-async def test_admin_cannot_demote_self(client, session):
-    admin = await make_admin(session)
+async def test_owner_edits_shop_directly(client, seller_world):
+    w = seller_world
     r = await client.patch(
-        f"/api/v1/admin/users/{admin.id}", json={"role": "user"}, headers=auth_headers(admin)
+        f"/api/v1/seller/shops/{w.shop.id}",
+        json={"description": "Новое описание", "phones": ["+99365111111"], "imo": "+99365111111"},
+        headers=w.sh,
     )
-    assert r.status_code == 409
-    assert r.json()["detail"] == "cannot_demote_self"
+    assert r.status_code == 200, r.text
+    public = (await client.get(f"/api/v1/shops/{w.shop.id}")).json()
+    assert public["description"] == "Новое описание"
+    assert public["phones"] == ["+99365111111"]
 
 
-async def test_application_approve_twice_one_shop(client, session):
-    h = auth_headers(await make_admin(session))
-    user = await make_user(session)
-    mall = await make_mall(session, await make_city(session))
-    r = await client.post(
-        "/api/v1/me/seller-applications",
-        json={
-            "shop_name": "S",
-            "mall_id": mall.id,
-            "floor": 1,
-            "number": "1",
-            "contact_phone": "865123456",
-        },
-        headers=auth_headers(user),
-    )
-    app_id = r.json()["id"]
-    body = {"shop": {"name": "S", "locations": [{"mall_id": mall.id, "floor": 1, "number": "1"}]}}
-    first = await client.post(
-        f"/api/v1/admin/seller-applications/{app_id}/approve", json=body, headers=h
-    )
-    second = await client.post(
-        f"/api/v1/admin/seller-applications/{app_id}/approve", json=body, headers=h
-    )
-    assert first.status_code == 200
-    assert second.status_code == 409
-    assert len(list(await session.scalars(select(Shop)))) == 1
+async def test_owner_cannot_touch_locations_or_visibility(client, seller_world):
+    w = seller_world
+    for body in ({"is_active": False}, {"locations": []}):
+        r = await client.patch(f"/api/v1/seller/shops/{w.shop.id}", json=body, headers=w.sh)
+        assert r.status_code == 422, body

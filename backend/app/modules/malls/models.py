@@ -1,73 +1,37 @@
-from datetime import time
+from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import (
-    BigInteger,
-    Boolean,
-    ForeignKey,
-    Integer,
-    String,
-    Text,
-    Time,
-    UniqueConstraint,
-)
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, Integer, Numeric, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, str_enum
 
 
-class MallLayout(StrEnum):
-    floors = "floors"
-    rows = "rows"
+class MallKind(StrEnum):
+    """A mall has floors and shop numbers; a bazaar has rows and places."""
+
+    mall = "mall"
+    bazaar = "bazaar"
 
 
 class Mall(TimestampMixin, Base):
+    """A place with many shops: a shopping mall or a bazaar."""
+
     __tablename__ = "malls"
 
-    city_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("cities.id", ondelete="RESTRICT"), index=True
-    )
+    kind: Mapped[MallKind] = mapped_column(str_enum(MallKind), default=MallKind.mall)
     name_ru: Mapped[str] = mapped_column(String(100))
     name_tk: Mapped[str] = mapped_column(String(100))
+    # Line under the name: "Рынок «Алтын Асыр»".
+    subtitle_ru: Mapped[str | None] = mapped_column(String(100))
+    subtitle_tk: Mapped[str | None] = mapped_column(String(100))
     address_ru: Mapped[str] = mapped_column(String(255))
     address_tk: Mapped[str] = mapped_column(String(255))
-    description_ru: Mapped[str | None] = mapped_column(Text)
-    description_tk: Mapped[str | None] = mapped_column(Text)
-    phone: Mapped[str | None] = mapped_column(String(32))
-    opens_at: Mapped[time | None] = mapped_column(Time)
-    closes_at: Mapped[time | None] = mapped_column(Time)
-    layout: Mapped[MallLayout] = mapped_column(str_enum(MallLayout), default=MallLayout.floors)
-    floors_count: Mapped[int | None] = mapped_column(Integer)
+    # Free text: "ежедневно 9:00–23:00", "вс, ср, чт".
+    hours_ru: Mapped[str | None] = mapped_column(String(100))
+    hours_tk: Mapped[str | None] = mapped_column(String(100))
+    photo: Mapped[str | None] = mapped_column(String(255))
+    lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
-
-    photos: Mapped[list["MallPhoto"]] = relationship(
-        order_by="MallPhoto.position", cascade="all, delete-orphan", lazy="raise"
-    )
-    floors: Mapped[list["MallFloor"]] = relationship(
-        order_by="MallFloor.number", cascade="all, delete-orphan", lazy="raise"
-    )
-
-
-class MallPhoto(TimestampMixin, Base):
-    __tablename__ = "mall_photos"
-
-    mall_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("malls.id", ondelete="CASCADE"), index=True
-    )
-    path: Mapped[str] = mapped_column(String(255))
-    position: Mapped[int] = mapped_column(Integer)
-
-
-class MallFloor(TimestampMixin, Base):
-    __tablename__ = "mall_floors"
-    __table_args__ = (UniqueConstraint("mall_id", "number"),)
-
-    mall_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("malls.id", ondelete="CASCADE"), index=True
-    )
-    number: Mapped[int] = mapped_column(Integer)
-    label_ru: Mapped[str | None] = mapped_column(String(100))
-    label_tk: Mapped[str | None] = mapped_column(String(100))
-    summary_ru: Mapped[str] = mapped_column(String(255))
-    summary_tk: Mapped[str] = mapped_column(String(255))

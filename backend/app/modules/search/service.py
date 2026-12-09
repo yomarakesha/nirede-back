@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.categories.models import Category
 from app.modules.categories.schemas import CategoryBrief
-from app.modules.cities.models import City
 from app.modules.malls.models import Mall
 from app.modules.malls.service import to_list_items
 from app.modules.search.schemas import (
@@ -30,8 +29,8 @@ from app.modules.shops.service import (
     only_mall,
     order_premium_first,
     public_shops,
+    visible_shop_clause,
 )
-from app.timeutil import is_open, utcnow
 
 SUGGEST_LIMIT = 5
 SIMILARITY_THRESHOLD = 0.3
@@ -89,10 +88,10 @@ async def _active_nodes(session: AsyncSession) -> dict[int, _Node]:
     return nodes
 
 
-def _shop_filter(stmt, city_id: int | None, mall_id: int | None):
-    if city_id is None and mall_id is None:
+def _shop_filter(stmt, mall_id: int | None):
+    if mall_id is None:
         return stmt
-    return stmt.where(located(city_id=city_id, mall_id=mall_id))
+    return stmt.where(located(mall_id=mall_id))
 
 
 def _in_categories(ids: list[int]):
@@ -101,14 +100,12 @@ def _in_categories(ids: list[int]):
     )
 
 
-async def _shop_counts(
-    session: AsyncSession, nodes: list[_Node], city_id: int | None
-) -> dict[int, int]:
+async def _shop_counts(session: AsyncSession, nodes: list[_Node]) -> dict[int, int]:
     """Distinct public shops per category subtree."""
     all_ids = {i for n in nodes for i in n.subtree_ids()}
     if not all_ids:
         return {}
-    shop_ids = _shop_filter(public_shops(), city_id, None).with_only_columns(Shop.id)
+    shop_ids = public_shops().with_only_columns(Shop.id)
     rows = await session.execute(
         select(shop_categories.c.category_id, shop_categories.c.shop_id).where(
             shop_categories.c.category_id.in_(all_ids), shop_categories.c.shop_id.in_(shop_ids)
@@ -151,42 +148,40 @@ def _suggestion(node: _Node, count: int) -> CategorySuggestion:
 
 
 async def _top_categories(
-    session: AsyncSession, nodes: dict[int, _Node], q: str, city_id: int | None
+    session: AsyncSession, nodes: dict[int, _Node], q: str
 ) -> tuple[list[_Node], dict[int, int]]:
     matches = _match_categories(nodes, q)
-    counts = await _shop_counts(session, matches, city_id)
+    counts = await _shop_counts(session, matches)
     return _rank(matches, q, counts)[:SUGGEST_LIMIT], counts
 
 
-async def _malls_for(session: AsyncSession, node: _Node, city_id: int | None) -> list[MallCount]:
+async def _malls_for(session: AsyncSession, node: _Node) -> list[MallCount]:
+    """ "женское пальто в Беркараре": the places that sell the top category."""
     count = func.count(distinct(Shop.id))
     stmt = (
-        select(Mall.id, Mall.name_ru, Mall.name_tk, Mall.layout, count)
+        select(Mall.id, Mall.name_ru, Mall.name_tk, Mall.kind, count)
         .select_from(ShopLocation)
         .join(Shop, Shop.id == ShopLocation.shop_id)
         .join(Mall, Mall.id == ShopLocation.mall_id)
-        .join(City, City.id == ShopLocation.city_id)
-        .where(Shop.is_active, Mall.is_active, City.is_active)
+        .where(visible_shop_clause(), Mall.is_active)
         .where(_in_categories(node.subtree_ids()))
         .group_by(Mall.id)
         .order_by(count.desc(), Mall.sort_order, Mall.id)
     )
-    if city_id is not None:
-        stmt = stmt.where(ShopLocation.city_id == city_id)
     return [
-        MallCount(mall_id=i, name_ru=ru, name_tk=tk, layout=layout, shop_count=count)
-        for i, ru, tk, layout, count in await session.execute(stmt)
+        MallCount(mall_id=i, name_ru=ru, name_tk=tk, kind=kind, shop_count=count)
+        for i, ru, tk, kind, count in await session.execute(stmt)
     ]
 
 
-async def suggest(session: AsyncSession, q: str, city_id: int | None) -> SuggestOut:
+async def suggest(session: AsyncSession, q: str) -> SuggestOut:
     q = normalize_query(q)
     nodes = await _active_nodes(session)
-    top, counts = await _top_categories(session, nodes, q, city_id)
-    malls = await _malls_for(session, top[0], city_id) if top else []
+    top, counts = await _top_categories(session, nodes, q)
+    malls = await _malls_for(session, top[0]) if top else []
 
     name = func.lower(Shop.name)
-    shops_stmt = _shop_filter(public_shops(), city_id, None).where(
+    shops_stmt = public_shops().where(
         or_(name.contains(q, autoescape=True), func.similarity(name, q) > SIMILARITY_THRESHOLD)
     )
     shops = list(await session.scalars(order_premium_first(shops_stmt).limit(SUGGEST_LIMIT)))
@@ -227,9 +222,7 @@ async def search(
     *,
     category_id: int | None,
     q: str | None,
-    city_id: int | None,
     mall_id: int | None,
-    open_now: bool = False,
 ) -> SearchOut:
     nodes = await _active_nodes(session)
     if category_id is not None:
@@ -239,18 +232,13 @@ async def search(
         query = normalize_query(node.cat.name_ru)
     else:
         query = normalize_query(q or "")
-        top, _ = await _top_categories(session, nodes, query, city_id)
+        top, _ = await _top_categories(session, nodes, query)
         node = top[0] if top else None
 
     shops: list[Shop] = []
     if node is not None:
-        stmt = _shop_filter(public_shops(), city_id, mall_id).where(
-            _in_categories(node.subtree_ids())
-        )
+        stmt = _shop_filter(public_shops(), mall_id).where(_in_categories(node.subtree_ids()))
         shops = list(await session.scalars(order_premium_first(stmt)))
-        if open_now:
-            now = utcnow()
-            shops = [s for s in shops if is_open(s.opens_at, s.closes_at, now)]
 
     briefs = await load_briefs(session, shops)
     # A shop is listed in every mall it has a matching location in, with those locations only.
@@ -259,8 +247,7 @@ async def search(
         places = [
             loc.mall.id if loc.mall else None
             for loc in brief.locations
-            if (city_id is None or loc.city_id == city_id)
-            and (mall_id is None or (loc.mall is not None and loc.mall.id == mall_id))
+            if (mall_id is None or (loc.mall is not None and loc.mall.id == mall_id))
         ]
         for m in dict.fromkeys(places):
             by_mall[m].append(only_mall(brief, m))

@@ -12,9 +12,6 @@ class CategoryBrief(BaseModel):
     name_tk: str
     slug: str
     icon: str | None = None
-    # Caption on the home tile: "Женская, мужская".
-    subtitle_ru: str | None = None
-    subtitle_tk: str | None = None
 
     @computed_field
     @property
@@ -40,8 +37,6 @@ class CategoryCreate(BaseModel):
     name_tk: str = Field(min_length=1, max_length=100)
     slug: str = Field(min_length=1, max_length=100, pattern=r"^[a-z0-9-]+$")
     icon: str | None = None
-    subtitle_ru: str | None = Field(default=None, max_length=100)
-    subtitle_tk: str | None = Field(default=None, max_length=100)
     search_aliases_ru: str | None = None
     search_aliases_tk: str | None = None
     sort_order: int = 0
@@ -56,8 +51,6 @@ class CategoryUpdate(PatchModel):
     name_tk: str | None = Field(default=None, min_length=1, max_length=100)
     slug: str | None = Field(default=None, min_length=1, max_length=100, pattern=r"^[a-z0-9-]+$")
     icon: str | None = None
-    subtitle_ru: str | None = Field(default=None, max_length=100)
-    subtitle_tk: str | None = Field(default=None, max_length=100)
     search_aliases_ru: str | None = None
     search_aliases_tk: str | None = None
     sort_order: int | None = None

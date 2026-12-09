@@ -1,8 +1,8 @@
-from tests.factories import make_category, make_city, make_mall, make_shop, make_women_tree
+from tests.factories import make_category, make_mall, make_shop, make_women_tree
 
 
 async def test_mall_shops_premium_first(client, session):
-    mall = await make_mall(session, await make_city(session))
+    mall = await make_mall(session)
     await make_shop(session, "Elegant", mall=mall, floor=2, number="216")
     await make_shop(session, "Moda Line", mall=mall, floor=2, number="214", premium=True)
     await make_shop(session, "Lady Style", mall=mall, floor=2, number="217", premium=True)
@@ -16,7 +16,7 @@ async def test_mall_shops_premium_first(client, session):
 
 
 async def test_mall_shops_by_row(client, session):
-    market = await make_mall(session, await make_city(session), "Толкучка", layout="rows")
+    market = await make_mall(session, "Толкучка", kind="bazaar")
     await make_shop(session, "Ýüpek", mall=market, row="14", number="32")
     await make_shop(session, "Gülälek", mall=market, row="15", number="3")
     r = await client.get(f"/api/v1/malls/{market.id}/shops", params={"row": "14"})
@@ -24,7 +24,7 @@ async def test_mall_shops_by_row(client, session):
 
 
 async def test_mall_shops_category_subtree(client, session):
-    mall = await make_mall(session, await make_city(session))
+    mall = await make_mall(session)
     root, _, coat = await make_women_tree(session)
     men = await make_category(session, "Мужчинам")
     await make_shop(session, "Moda Line", mall=mall, floor=2, categories=[coat])
@@ -35,7 +35,7 @@ async def test_mall_shops_category_subtree(client, session):
 
 
 async def test_mall_detail_counts(client, session):
-    mall = await make_mall(session, await make_city(session))
+    mall = await make_mall(session)
     root, _, coat = await make_women_tree(session)
     men = await make_category(session, "Мужчинам")
     await make_shop(session, "A", mall=mall, floor=1, categories=[coat])

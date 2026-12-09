@@ -1,119 +1,89 @@
-from datetime import time
+from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from app.common import PatchModel, PhotoOut
+from app.common import PatchModel
 from app.modules.categories.schemas import CategoryBrief
-from app.modules.malls.models import MallLayout
+from app.modules.malls.models import MallKind
 from app.storage import media_url
 
+Lat = Field(default=None, ge=-90, le=90, max_digits=9, decimal_places=6)
+Lng = Field(default=None, ge=-180, le=180, max_digits=9, decimal_places=6)
 
-class MallBase(BaseModel):
+
+class MallCreate(BaseModel):
+    kind: MallKind = MallKind.mall
     name_ru: str = Field(min_length=1, max_length=100)
     name_tk: str = Field(min_length=1, max_length=100)
+    subtitle_ru: str | None = Field(default=None, max_length=100)
+    subtitle_tk: str | None = Field(default=None, max_length=100)
     address_ru: str = Field(min_length=1, max_length=255)
     address_tk: str = Field(min_length=1, max_length=255)
-    description_ru: str | None = None
-    description_tk: str | None = None
-    phone: str | None = Field(default=None, max_length=32)
-    opens_at: time | None = None
-    closes_at: time | None = None
-    layout: MallLayout = MallLayout.floors
-    floors_count: int | None = Field(default=None, ge=1, le=50)
+    hours_ru: str | None = Field(default=None, max_length=100)
+    hours_tk: str | None = Field(default=None, max_length=100)
+    photo: str | None = None
+    lat: Decimal | None = Lat
+    lng: Decimal | None = Lng
     is_active: bool = True
     sort_order: int = 0
 
 
-class MallCreate(MallBase):
-    city_id: int
-
-    @model_validator(mode="after")
-    def _floors_need_count(self) -> "MallCreate":
-        if self.layout == MallLayout.floors and self.floors_count is None:
-            raise ValueError("floors_count is required for layout 'floors'")
-        return self
-
-
 class MallUpdate(PatchModel):
     non_nullable = frozenset(
-        {
-            "city_id",
-            "name_ru",
-            "name_tk",
-            "address_ru",
-            "address_tk",
-            "layout",
-            "is_active",
-            "sort_order",
-        }
+        {"kind", "name_ru", "name_tk", "address_ru", "address_tk", "is_active", "sort_order"}
     )
 
-    city_id: int | None = None
+    kind: MallKind | None = None
     name_ru: str | None = Field(default=None, min_length=1, max_length=100)
     name_tk: str | None = Field(default=None, min_length=1, max_length=100)
+    subtitle_ru: str | None = Field(default=None, max_length=100)
+    subtitle_tk: str | None = Field(default=None, max_length=100)
     address_ru: str | None = Field(default=None, min_length=1, max_length=255)
     address_tk: str | None = Field(default=None, min_length=1, max_length=255)
-    description_ru: str | None = None
-    description_tk: str | None = None
-    phone: str | None = Field(default=None, max_length=32)
-    opens_at: time | None = None
-    closes_at: time | None = None
-    layout: MallLayout | None = None
-    floors_count: int | None = Field(default=None, ge=1, le=50)
+    hours_ru: str | None = Field(default=None, max_length=100)
+    hours_tk: str | None = Field(default=None, max_length=100)
+    photo: str | None = None
+    lat: Decimal | None = Lat
+    lng: Decimal | None = Lng
     is_active: bool | None = None
     sort_order: int | None = None
 
 
-class MallFloorIn(BaseModel):
-    number: int = Field(ge=0, le=500)
-    label_ru: str | None = Field(default=None, max_length=100)
-    label_tk: str | None = Field(default=None, max_length=100)
-    summary_ru: str = Field(max_length=255)
-    summary_tk: str = Field(max_length=255)
-
-
-class MallFloorOut(MallFloorIn):
-    model_config = ConfigDict(from_attributes=True)
-
-
 class MallRef(BaseModel):
+    """Enough to label a shop's place: "Беркарар · 2 этаж" or "Толкучка · ряд 12"."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    kind: MallKind
     name_ru: str
     name_tk: str
-    layout: MallLayout
+    lat: float | None
+    lng: float | None
 
 
 class MallListItem(MallRef):
+    subtitle_ru: str | None
+    subtitle_tk: str | None
     address_ru: str
     address_tk: str
-    floors_count: int | None
-    opens_at: time | None
-    closes_at: time | None
-    description_ru: str | None
-    description_tk: str | None
-    cover: str | None = None
+    hours_ru: str | None
+    hours_tk: str | None
+    photo: str | None
+    shop_count: int = 0
 
     @computed_field
     @property
-    def cover_url(self) -> str | None:
-        return media_url(self.cover)
+    def photo_url(self) -> str | None:
+        return media_url(self.photo)
 
 
 class MallAdminOut(MallListItem):
-    city_id: int
-    phone: str | None
     is_active: bool
     sort_order: int
 
 
 class MallDetail(MallListItem):
-    city_id: int
-    phone: str | None
-    photos: list[PhotoOut]
-    floors: list[MallFloorOut]
-    is_open_now: bool
-    shop_count: int = 0
+    # Roots of the categories its shops sell: "Что есть".
     root_categories: list[CategoryBrief] = []
     is_saved: bool = False

@@ -3,10 +3,11 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, UploadFile, status
 from pydantic import BaseModel
 
-from app.deps import AdminUser, SellerUser
+from app.deps import AdminUser, CurrentUser
 from app.storage import Storage, get_storage, save_image, save_video
 
 admin_router = APIRouter(prefix="/admin/uploads", tags=["admin: uploads"])
+# Any signed-in user: the logo and photos of "Добавить магазин" are uploaded before approval.
 seller_router = APIRouter(prefix="/seller/uploads", tags=["seller"])
 
 StorageDep = Annotated[Storage, Depends(get_storage)]
@@ -33,7 +34,7 @@ async def admin_upload(file: UploadFile, _: AdminUser, storage: StorageDep) -> U
 
 
 @seller_router.post("", status_code=status.HTTP_201_CREATED)
-async def seller_upload(file: UploadFile, _: SellerUser, storage: StorageDep) -> UploadOut:
+async def seller_upload(file: UploadFile, _: CurrentUser, storage: StorageDep) -> UploadOut:
     return await _upload(file, storage)
 
 
@@ -44,6 +45,6 @@ async def admin_upload_video(file: UploadFile, _: AdminUser, storage: StorageDep
 
 
 @seller_router.post("/video", status_code=status.HTTP_201_CREATED)
-async def seller_upload_video(file: UploadFile, _: SellerUser, storage: StorageDep) -> UploadOut:
+async def seller_upload_video(file: UploadFile, _: CurrentUser, storage: StorageDep) -> UploadOut:
     """MP4, WebM or MOV up to 50 MB, for the shop gallery (`photos`)."""
     return await _upload_video(file, storage)

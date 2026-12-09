@@ -2,19 +2,26 @@ from fastapi import HTTPException, status
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import promo_text
 from app.crud import get_or_404
-from app.enums import ModerationStatus
-from app.modules.promotions.models import Promotion, active_clause
+from app.enums import Language, ModerationStatus
+from app.modules.categories.schemas import CategoryBrief
+from app.modules.categories.service import ancestors_map, subtree_ids
+from app.modules.promotions.models import Promotion, PromotionKind, active_clause
 from app.modules.promotions.schemas import (
     PromotionFields,
     PromotionOut,
     PromotionsFeed,
     PromotionUpdate,
 )
-from app.modules.shops.models import Shop, premium_clause
+from app.modules.shops.models import Shop, premium_clause, shop_categories
 from app.modules.shops.service import get_shop_or_404, load_briefs, located, public_shops
 from app.modules.users.models import User
 from app.timeutil import utcnow
+
+
+def not_found() -> HTTPException:
+    return HTTPException(status.HTTP_404_NOT_FOUND, "promotion_not_found")
 
 
 async def get_promotion_or_404(
@@ -28,6 +35,23 @@ def is_active(promo: Promotion) -> bool:
     return promo.status == ModerationStatus.approved and promo.starts_at <= now < promo.ends_at
 
 
+async def _check_category(session: AsyncSession, shop_id: int, category_id: int) -> None:
+    """The category must be on the shop's branch: one of its categories, above or below one."""
+    shop_cats = list(
+        await session.scalars(
+            select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop_id)
+        )
+    )
+    paths = await ancestors_map(session, [*shop_cats, category_id])
+    if category_id not in paths:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "category_not_found")
+    above = {c.id for c in paths[category_id]}
+    for cat_id in shop_cats:
+        if cat_id in above or category_id in {c.id for c in paths.get(cat_id, [])}:
+            return
+    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "category_not_sold_by_shop")
+
+
 async def create_promotion(
     session: AsyncSession,
     shop: Shop,
@@ -36,6 +60,7 @@ async def create_promotion(
     *,
     approved: bool,
 ) -> Promotion:
+    await _check_category(session, shop.id, data.category_id)
     promo = Promotion(
         **data.model_dump(exclude={"shop_id"}),
         shop_id=shop.id,
@@ -50,10 +75,22 @@ async def create_promotion(
 async def update_promotion(
     session: AsyncSession, promo: Promotion, data: PromotionUpdate, *, commit: bool = True
 ) -> Promotion:
-    for field, value in data.model_dump(exclude_unset=True).items():
-        setattr(promo, field, value)
-    if promo.ends_at <= promo.starts_at:
+    values = data.model_dump(exclude_unset=True)
+    if values.get("kind") == PromotionKind.promo:
+        values.setdefault("discount_percent", None)
+    # Check the merged result before touching the row.
+    merged = {
+        f: values.get(f, getattr(promo, f))
+        for f in ("kind", "discount_percent", "starts_at", "ends_at")
+    }
+    if merged["ends_at"] <= merged["starts_at"]:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "ends_before_starts")
+    if (merged["kind"] == PromotionKind.discount) != (merged["discount_percent"] is not None):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "discount_percent_mismatch")
+    if "category_id" in values:
+        await _check_category(session, promo.shop_id, values["category_id"])
+    for field, value in values.items():
+        setattr(promo, field, value)
     if commit:
         await session.commit()
     return promo
@@ -74,29 +111,65 @@ async def set_status(
     return is_active(promo)
 
 
+def texts(promo: Promotion, category_name: dict[Language, str]) -> dict[str, str]:
+    return {
+        f"{field}_{lang}": fn(lang)
+        for lang in Language
+        for field, fn in (
+            ("badge", lambda lg: promo_text.badge(promo.kind, promo.discount_percent, lg)),
+            (
+                "title",
+                lambda lg: promo_text.title(
+                    promo.kind, promo.discount_percent, category_name[lg], lg
+                ),
+            ),
+        )
+    }
+
+
 async def to_out(session: AsyncSession, promos: list[Promotion]) -> list[PromotionOut]:
     shops = list(
         await session.scalars(select(Shop).where(Shop.id.in_({p.shop_id for p in promos})))
     )
     briefs = {b.id: b for b in await load_briefs(session, shops)}
-    return [
-        PromotionOut(
-            **{c: getattr(p, c) for c in PromotionOut.model_fields if c != "shop"},
-            shop=briefs[p.shop_id],
+    paths = await ancestors_map(session, list({p.category_id for p in promos}))
+    out = []
+    for p in promos:
+        path = paths[p.category_id]
+        cat = path[-1]
+        out.append(
+            PromotionOut(
+                id=p.id,
+                kind=p.kind,
+                discount_percent=p.discount_percent,
+                category=CategoryBrief.model_validate(cat),
+                root_category=CategoryBrief.model_validate(path[0]),
+                description=p.description,
+                starts_at=p.starts_at,
+                ends_at=p.ends_at,
+                status=p.status,
+                admin_comment=p.admin_comment,
+                shop=briefs[p.shop_id],
+                **texts(p, {Language.ru: cat.name_ru, Language.tk: cat.name_tk}),
+            )
         )
-        for p in promos
-    ]
+    return out
 
 
-def _public(city_id: int | None, mall_id: int | None) -> Select:
+async def _public(session: AsyncSession, mall_id: int | None, category_id: int | None) -> Select:
     visible = public_shops().with_only_columns(Shop.id)
-    if city_id is not None or mall_id is not None:
-        visible = visible.where(located(city_id=city_id, mall_id=mall_id))
-    return select(Promotion).where(active_clause(utcnow()), Promotion.shop_id.in_(visible))
+    if mall_id is not None:
+        visible = visible.where(located(mall_id=mall_id))
+    stmt = select(Promotion).where(active_clause(utcnow()), Promotion.shop_id.in_(visible))
+    if category_id is not None:
+        stmt = stmt.where(Promotion.category_id.in_(await subtree_ids(session, category_id)))
+    return stmt
 
 
-async def feed(session: AsyncSession, city_id: int | None, mall_id: int | None) -> PromotionsFeed:
-    stmt = _public(city_id, mall_id)
+async def feed(
+    session: AsyncSession, mall_id: int | None, category_id: int | None
+) -> PromotionsFeed:
+    stmt = await _public(session, mall_id, category_id)
     featured = await session.scalar(
         stmt.join(Shop, Shop.id == Promotion.shop_id)
         .where(premium_clause(utcnow()))
@@ -108,6 +181,15 @@ async def feed(session: AsyncSession, city_id: int | None, mall_id: int | None) 
     items = list(await session.scalars(stmt.order_by(Promotion.ends_at, Promotion.id)))
     out = await to_out(session, ([featured] if featured else []) + items)
     return PromotionsFeed(featured=out[0] if featured else None, items=out[1:] if featured else out)
+
+
+async def get_public(session: AsyncSession, promo_id: int) -> PromotionOut:
+    """The promotion card ("Подробнее об акции")."""
+    stmt = await _public(session, None, None)
+    promo = await session.scalar(stmt.where(Promotion.id == promo_id))
+    if promo is None:
+        raise not_found()
+    return (await to_out(session, [promo]))[0]
 
 
 async def shop_for_promotion(session: AsyncSession, shop_id: int) -> Shop:

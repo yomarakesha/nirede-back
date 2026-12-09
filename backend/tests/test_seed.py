@@ -2,10 +2,10 @@ import pytest
 from sqlalchemy import func, select
 
 from app.modules.categories.models import Category
-from app.modules.malls.models import MallPhoto
+from app.modules.malls.models import Mall
 from app.modules.promotions.models import Promotion
 from app.modules.shops.models import Shop, ShopLocation, ShopPhoto
-from app.seed import MALL_GALLERY_SIZE, MALLS, PROMOTIONS, SHOP_GALLERY_SIZE, SHOPS, seed
+from app.seed import MALLS, PROMOTIONS, SHOP_GALLERY_SIZE, SHOPS, seed
 from app.storage import LocalStorage
 
 
@@ -22,39 +22,40 @@ async def test_seed_fills_data_and_is_idempotent(session, storage):
     await seed(session, storage)
     await seed(session, storage)
 
+    assert await count(session, Mall) == len(MALLS)
     assert await count(session, Shop) == len(SHOPS)
     assert await count(session, Promotion) == len(PROMOTIONS)
     locations = sum(len(s["locations"]) for s in SHOPS)
     assert await count(session, ShopLocation) == locations
     assert await count(session, ShopPhoto) == len(SHOPS) * SHOP_GALLERY_SIZE
-    assert await count(session, MallPhoto) == len(MALLS) * MALL_GALLERY_SIZE
 
 
 async def test_seed_adds_pictures_and_redesign_fields(session, storage, tmp_path):
     await seed(session, storage)
 
     shops = (await session.scalars(select(Shop))).all()
-    assert all(s.logo and s.tagline_ru and s.description_ru for s in shops)
+    assert all(s.logo and s.description and s.phones for s in shops)
     assert all((tmp_path / s.logo).is_file() for s in shops)
-    promotions = (await session.scalars(select(Promotion))).all()
-    assert all(p.image for p in promotions)
+    malls = (await session.scalars(select(Mall))).all()
+    assert all(m.photo and m.lat and m.hours_ru for m in malls)
+    assert {m.kind for m in malls} == {"mall", "bazaar"}
     roots = (await session.scalars(select(Category).where(Category.parent_id.is_(None)))).all()
-    assert all(c.icon and c.subtitle_ru for c in roots)
+    assert all(c.icon for c in roots)
 
 
 async def test_seed_fills_empty_fields_but_keeps_edits(session, storage):
     await seed(session, storage)
     shop = await session.scalar(select(Shop).where(Shop.name == "Gentleman"))
-    shop.tagline_ru = "Изменено админом"
-    shop.description_ru = None
+    shop.instagram = "edited.by.admin"
+    shop.description = None
     shop.logo = None
     await session.commit()
 
     await seed(session, storage)
 
     await session.refresh(shop)
-    assert shop.tagline_ru == "Изменено админом"
-    assert shop.description_ru and shop.logo
+    assert shop.instagram == "edited.by.admin"
+    assert shop.description and shop.logo
 
 
 async def test_seeded_shops_are_public(session, client, storage):
@@ -64,3 +65,5 @@ async def test_seeded_shops_are_public(session, client, storage):
     assert resp.status_code == 200, resp.text
     names = {s["name"] for g in resp.json()["groups"] for s in g["shops"]}
     assert "Mobile World" in names
+    feed = (await client.get("/api/v1/promotions")).json()
+    assert feed["items"] or feed["featured"]

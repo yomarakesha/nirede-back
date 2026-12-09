@@ -463,298 +463,29 @@
         }
       }
     },
-    "/api/v1/cities": {
-      "get": {
-        "tags": [
-          "cities"
-        ],
-        "summary": "List Cities",
-        "operationId": "list_cities_api_v1_cities_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CityOut"
-                  },
-                  "type": "array",
-                  "title": "Response List Cities Api V1 Cities Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/cities": {
-      "get": {
-        "tags": [
-          "admin: cities"
-        ],
-        "summary": "List Cities",
-        "operationId": "list_cities_api_v1_admin_cities_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 20,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Page_CityOut_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "admin: cities"
-        ],
-        "summary": "Create City",
-        "operationId": "create_city_api_v1_admin_cities_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CityCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CityOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/cities/{city_id}": {
-      "get": {
-        "tags": [
-          "admin: cities"
-        ],
-        "summary": "Get City",
-        "operationId": "get_city_api_v1_admin_cities__city_id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "city_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "City Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CityOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "admin: cities"
-        ],
-        "summary": "Update City",
-        "operationId": "update_city_api_v1_admin_cities__city_id__patch",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "city_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "City Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CityUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CityOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "admin: cities"
-        ],
-        "summary": "Delete City",
-        "operationId": "delete_city_api_v1_admin_cities__city_id__delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "city_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "City Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/malls": {
       "get": {
         "tags": [
           "malls"
         ],
         "summary": "List Malls",
+        "description": "Places: malls and bazaars (\"Места\"); `kind` filters the tiles \"ТЦ\" / \"Базары\".",
         "operationId": "list_malls_api_v1_malls_get",
         "parameters": [
           {
-            "name": "city_id",
+            "name": "kind",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "$ref": "#/components/schemas/MallKind"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "City Id"
+              "title": "Kind"
             }
           }
         ],
@@ -847,19 +578,19 @@
         ],
         "parameters": [
           {
-            "name": "city_id",
+            "name": "kind",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "$ref": "#/components/schemas/MallKind"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "City Id"
+              "title": "Kind"
             }
           },
           {
@@ -1080,124 +811,6 @@
         "responses": {
           "204": {
             "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/malls/{mall_id}/photos": {
-      "put": {
-        "tags": [
-          "admin: malls"
-        ],
-        "summary": "Replace Photos",
-        "operationId": "replace_photos_api_v1_admin_malls__mall_id__photos_put",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "mall_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Mall Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PhotosIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MallDetail"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/malls/{mall_id}/floors": {
-      "put": {
-        "tags": [
-          "admin: malls"
-        ],
-        "summary": "Replace Floors",
-        "operationId": "replace_floors_api_v1_admin_malls__mall_id__floors_put",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "mall_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Mall Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/MallFloorIn"
-                },
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MallDetail"
-                }
-              }
-            }
           },
           "422": {
             "description": "Validation Error",
@@ -1708,6 +1321,7 @@
           "admin: shops"
         ],
         "summary": "List Shops",
+        "description": "`status=pending`: applications sent from the app (\"Добавить магазин\").",
         "operationId": "list_shops_api_v1_admin_shops_get",
         "security": [
           {
@@ -1732,19 +1346,19 @@
             }
           },
           {
-            "name": "city_id",
+            "name": "status",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "$ref": "#/components/schemas/ModerationStatus"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "City Id"
+              "title": "Status"
             }
           },
           {
@@ -1995,6 +1609,111 @@
         }
       }
     },
+    "/api/v1/admin/shops/{shop_id}/approve": {
+      "post": {
+        "tags": [
+          "admin: shops"
+        ],
+        "summary": "Approve Shop",
+        "description": "Publish an application; its author becomes a seller.",
+        "operationId": "approve_shop_api_v1_admin_shops__shop_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopAdminOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shops/{shop_id}/reject": {
+      "post": {
+        "tags": [
+          "admin: shops"
+        ],
+        "summary": "Reject Shop",
+        "operationId": "reject_shop_api_v1_admin_shops__shop_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopAdminOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search/suggest": {
       "get": {
         "tags": [
@@ -2011,22 +1730,6 @@
               "type": "string",
               "maxLength": 100,
               "title": "Q"
-            }
-          },
-          {
-            "name": "city_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "City Id"
             }
           }
         ],
@@ -2096,22 +1799,6 @@
             }
           },
           {
-            "name": "city_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "City Id"
-            }
-          },
-          {
             "name": "mall_id",
             "in": "query",
             "required": false,
@@ -2125,16 +1812,6 @@
                 }
               ],
               "title": "Mall Id"
-            }
-          },
-          {
-            "name": "open_now",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "title": "Open Now"
             }
           }
         ],
@@ -2168,24 +1845,9 @@
           "promotions"
         ],
         "summary": "List Promotions",
+        "description": "\"Скидки и акции\"; `category_id` is a chip (\"Одежда\") and covers its subcategories.",
         "operationId": "list_promotions_api_v1_promotions_get",
         "parameters": [
-          {
-            "name": "city_id",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "City Id"
-            }
-          },
           {
             "name": "mall_id",
             "in": "query",
@@ -2201,6 +1863,22 @@
               ],
               "title": "Mall Id"
             }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
           }
         ],
         "responses": {
@@ -2210,6 +1888,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PromotionsFeed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/promotions/{promo_id}": {
+      "get": {
+        "tags": [
+          "promotions"
+        ],
+        "summary": "Get Promotion",
+        "operationId": "get_promotion_api_v1_promotions__promo_id__get",
+        "parameters": [
+          {
+            "name": "promo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Promo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PromotionOut"
                 }
               }
             }
@@ -2833,13 +2553,13 @@
         }
       }
     },
-    "/api/v1/me/seller-applications": {
+    "/api/v1/me/shops": {
       "get": {
         "tags": [
           "me"
         ],
-        "summary": "My Applications",
-        "operationId": "my_applications_api_v1_me_seller_applications_get",
+        "summary": "My Shops",
+        "operationId": "my_shops_api_v1_me_shops_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2847,10 +2567,10 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ApplicationOut"
+                    "$ref": "#/components/schemas/MyShopOut"
                   },
                   "type": "array",
-                  "title": "Response My Applications Api V1 Me Seller Applications Get"
+                  "title": "Response My Shops Api V1 Me Shops Get"
                 }
               }
             }
@@ -2866,13 +2586,14 @@
         "tags": [
           "me"
         ],
-        "summary": "Submit",
-        "operationId": "submit_api_v1_me_seller_applications_post",
+        "summary": "Add Shop",
+        "description": "\"Добавить магазин\": the shop is shown after an admin approves it.",
+        "operationId": "add_shop_api_v1_me_shops_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApplicationIn"
+                "$ref": "#/components/schemas/ShopApplication"
               }
             }
           },
@@ -2884,7 +2605,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApplicationOut"
+                  "$ref": "#/components/schemas/ShopAdminOut"
                 }
               }
             }
@@ -2905,227 +2626,6 @@
             "HTTPBearer": []
           }
         ]
-      }
-    },
-    "/api/v1/seller/shops": {
-      "get": {
-        "tags": [
-          "seller"
-        ],
-        "summary": "My Shops",
-        "operationId": "my_shops_api_v1_seller_shops_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SellerShopOut"
-                  },
-                  "type": "array",
-                  "title": "Response My Shops Api V1 Seller Shops Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/admin/seller-applications": {
-      "get": {
-        "tags": [
-          "admin: sellers"
-        ],
-        "summary": "List Applications",
-        "operationId": "list_applications_api_v1_admin_seller_applications_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/ModerationStatus"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 20,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Page_ApplicationOut_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/seller-applications/{app_id}/approve": {
-      "post": {
-        "tags": [
-          "admin: sellers"
-        ],
-        "summary": "Approve",
-        "operationId": "approve_api_v1_admin_seller_applications__app_id__approve_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "app_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "App Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApproveIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/seller-applications/{app_id}/reject": {
-      "post": {
-        "tags": [
-          "admin: sellers"
-        ],
-        "summary": "Reject",
-        "operationId": "reject_api_v1_admin_seller_applications__app_id__reject_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "app_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "App Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReviewIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/v1/admin/shops/{shop_id}/subscriptions": {
@@ -3384,13 +2884,14 @@
         }
       }
     },
-    "/api/v1/seller/shops/{shop_id}/change-requests": {
-      "post": {
+    "/api/v1/seller/shops/{shop_id}": {
+      "patch": {
         "tags": [
           "seller"
         ],
-        "summary": "Request Shop Change",
-        "operationId": "request_shop_change_api_v1_seller_shops__shop_id__change_requests_post",
+        "summary": "Edit Shop",
+        "description": "The owner edits the shop directly; the admin can hide it with `is_active`.",
+        "operationId": "edit_shop_api_v1_seller_shops__shop_id__patch",
         "security": [
           {
             "HTTPBearer": []
@@ -3418,12 +2919,12 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangeRequestOut"
+                  "$ref": "#/components/schemas/ShopAdminOut"
                 }
               }
             }
@@ -3439,36 +2940,6 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/seller/change-requests": {
-      "get": {
-        "tags": [
-          "seller"
-        ],
-        "summary": "My Change Requests",
-        "operationId": "my_change_requests_api_v1_seller_change_requests_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ChangeRequestOut"
-                  },
-                  "type": "array",
-                  "title": "Response My Change Requests Api V1 Seller Change Requests Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/api/v1/seller/shops/{shop_id}/promotions": {
@@ -3558,13 +3029,14 @@
         ]
       }
     },
-    "/api/v1/seller/promotions/{promo_id}/change-requests": {
-      "post": {
+    "/api/v1/seller/promotions/{promo_id}": {
+      "delete": {
         "tags": [
           "seller"
         ],
-        "summary": "Request Promotion Change",
-        "operationId": "request_promotion_change_api_v1_seller_promotions__promo_id__change_requests_post",
+        "summary": "Delete Promotion",
+        "description": "To change a promotion, delete it and add a new one.",
+        "operationId": "delete_promotion_api_v1_seller_promotions__promo_id__delete",
         "security": [
           {
             "HTTPBearer": []
@@ -3581,223 +3053,9 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PromotionUpdate"
-              }
-            }
-          }
-        },
         "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChangeRequestOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/change-requests": {
-      "get": {
-        "tags": [
-          "admin: moderation"
-        ],
-        "summary": "List Change Requests",
-        "operationId": "list_change_requests_api_v1_admin_change_requests_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/ModerationStatus"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "name": "entity_type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/EntityType"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Entity Type"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 100,
-              "minimum": 1,
-              "default": 20,
-              "title": "Limit"
-            }
-          },
-          {
-            "name": "offset",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "default": 0,
-              "title": "Offset"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Page_ChangeRequestAdminOut_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/change-requests/{cr_id}/approve": {
-      "post": {
-        "tags": [
-          "admin: moderation"
-        ],
-        "summary": "Approve",
-        "operationId": "approve_api_v1_admin_change_requests__cr_id__approve_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "cr_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Cr Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChangeRequestOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/change-requests/{cr_id}/reject": {
-      "post": {
-        "tags": [
-          "admin: moderation"
-        ],
-        "summary": "Reject",
-        "operationId": "reject_api_v1_admin_change_requests__cr_id__reject_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "cr_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Cr Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReviewIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChangeRequestOut"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -4001,281 +3259,6 @@
   },
   "components": {
     "schemas": {
-      "ApplicationIn": {
-        "properties": {
-          "shop_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Shop Id"
-          },
-          "shop_name": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Shop Name"
-          },
-          "mall_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mall Id"
-          },
-          "floor": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 500.0,
-                "minimum": 0.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floor"
-          },
-          "row": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 16
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Row"
-          },
-          "number": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 16
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Number"
-          },
-          "city_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City Id"
-          },
-          "address": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 255
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Address"
-          },
-          "contact_phone": {
-            "type": "string",
-            "title": "Contact Phone"
-          }
-        },
-        "type": "object",
-        "required": [
-          "shop_name",
-          "contact_phone"
-        ],
-        "title": "ApplicationIn"
-      },
-      "ApplicationOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "user_id": {
-            "type": "integer",
-            "title": "User Id"
-          },
-          "shop_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Shop Id"
-          },
-          "shop_name": {
-            "type": "string",
-            "title": "Shop Name"
-          },
-          "mall_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mall Id"
-          },
-          "floor": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floor"
-          },
-          "row": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Row"
-          },
-          "number": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Number"
-          },
-          "city_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City Id"
-          },
-          "address": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Address"
-          },
-          "contact_phone": {
-            "type": "string",
-            "title": "Contact Phone"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ModerationStatus"
-          },
-          "admin_comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Comment"
-          },
-          "reviewed_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewed At"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "user_id",
-          "shop_id",
-          "shop_name",
-          "mall_id",
-          "floor",
-          "row",
-          "number",
-          "city_id",
-          "address",
-          "contact_phone",
-          "status",
-          "admin_comment",
-          "reviewed_at",
-          "created_at"
-        ],
-        "title": "ApplicationOut"
-      },
-      "ApproveIn": {
-        "properties": {
-          "shop": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ShopCreate"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "subscription": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SubscriptionIn"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "title": "ApproveIn"
-      },
       "AuthOut": {
         "properties": {
           "access_token": {
@@ -4388,28 +3371,6 @@
             ],
             "title": "Icon"
           },
-          "subtitle_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Ru"
-          },
-          "subtitle_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Tk"
-          },
           "parent_id": {
             "anyOf": [
               {
@@ -4508,28 +3469,6 @@
             ],
             "title": "Icon"
           },
-          "subtitle_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Ru"
-          },
-          "subtitle_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Tk"
-          },
           "icon_url": {
             "anyOf": [
               {
@@ -4595,30 +3534,6 @@
               }
             ],
             "title": "Icon"
-          },
-          "subtitle_ru": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Ru"
-          },
-          "subtitle_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Tk"
           },
           "search_aliases_ru": {
             "anyOf": [
@@ -4690,28 +3605,6 @@
             ],
             "title": "Icon"
           },
-          "subtitle_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Ru"
-          },
-          "subtitle_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Tk"
-          },
           "children": {
             "items": {
               "$ref": "#/components/schemas/CategoryNode"
@@ -4771,28 +3664,6 @@
               }
             ],
             "title": "Icon"
-          },
-          "subtitle_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Ru"
-          },
-          "subtitle_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Tk"
           },
           "path_ru": {
             "items": {
@@ -4902,30 +3773,6 @@
             ],
             "title": "Icon"
           },
-          "subtitle_ru": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Ru"
-          },
-          "subtitle_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subtitle Tk"
-          },
           "search_aliases_ru": {
             "anyOf": [
               {
@@ -4974,253 +3821,6 @@
         "type": "object",
         "title": "CategoryUpdate"
       },
-      "ChangeRequestAdminOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "entity_type": {
-            "$ref": "#/components/schemas/EntityType"
-          },
-          "entity_id": {
-            "type": "integer",
-            "title": "Entity Id"
-          },
-          "author_id": {
-            "type": "integer",
-            "title": "Author Id"
-          },
-          "payload": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Payload"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ModerationStatus"
-          },
-          "admin_comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Comment"
-          },
-          "reviewed_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewed At"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "current": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Current"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "entity_type",
-          "entity_id",
-          "author_id",
-          "payload",
-          "status",
-          "admin_comment",
-          "reviewed_at",
-          "created_at",
-          "current"
-        ],
-        "title": "ChangeRequestAdminOut"
-      },
-      "ChangeRequestOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "entity_type": {
-            "$ref": "#/components/schemas/EntityType"
-          },
-          "entity_id": {
-            "type": "integer",
-            "title": "Entity Id"
-          },
-          "author_id": {
-            "type": "integer",
-            "title": "Author Id"
-          },
-          "payload": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Payload"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ModerationStatus"
-          },
-          "admin_comment": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Comment"
-          },
-          "reviewed_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewed At"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "entity_type",
-          "entity_id",
-          "author_id",
-          "payload",
-          "status",
-          "admin_comment",
-          "reviewed_at",
-          "created_at"
-        ],
-        "title": "ChangeRequestOut"
-      },
-      "CityCreate": {
-        "properties": {
-          "name_ru": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name Ru"
-          },
-          "name_tk": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name Tk"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active",
-            "default": true
-          }
-        },
-        "type": "object",
-        "required": [
-          "name_ru",
-          "name_tk"
-        ],
-        "title": "CityCreate"
-      },
-      "CityOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "name_ru": {
-            "type": "string",
-            "title": "Name Ru"
-          },
-          "name_tk": {
-            "type": "string",
-            "title": "Name Tk"
-          },
-          "is_active": {
-            "type": "boolean",
-            "title": "Is Active"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name_ru",
-          "name_tk",
-          "is_active"
-        ],
-        "title": "CityOut"
-      },
-      "CityUpdate": {
-        "properties": {
-          "name_ru": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Ru"
-          },
-          "name_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name Tk"
-          },
-          "is_active": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Active"
-          }
-        },
-        "type": "object",
-        "title": "CityUpdate"
-      },
       "DeviceIn": {
         "properties": {
           "token": {
@@ -5244,14 +3844,6 @@
           "platform"
         ],
         "title": "DeviceIn"
-      },
-      "EntityType": {
-        "type": "string",
-        "enum": [
-          "shop",
-          "promotion"
-        ],
-        "title": "EntityType"
       },
       "HTTPValidationError": {
         "properties": {
@@ -5286,17 +3878,6 @@
               }
             ],
             "title": "Mall Id"
-          },
-          "city_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "City Id"
           },
           "floor": {
             "anyOf": [
@@ -5335,7 +3916,7 @@
             ],
             "title": "Number"
           },
-          "address_ru": {
+          "address": {
             "anyOf": [
               {
                 "type": "string",
@@ -5345,35 +3926,51 @@
                 "type": "null"
               }
             ],
-            "title": "Address Ru"
+            "title": "Address"
           },
-          "address_tk": {
+          "lat": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 255
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Address Tk"
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "LocationIn",
-        "description": "A place in a mall (`mall_id` + floor or row + number) or a city address."
+        "description": "A place in a mall (floor + number), in a bazaar (row + number), or a standalone address."
       },
       "LocationOut": {
         "properties": {
           "id": {
             "type": "integer",
             "title": "Id"
-          },
-          "city_id": {
-            "type": "integer",
-            "title": "City Id"
           },
           "mall": {
             "anyOf": [
@@ -5418,7 +4015,7 @@
             ],
             "title": "Number"
           },
-          "address_ru": {
+          "address": {
             "anyOf": [
               {
                 "type": "string"
@@ -5427,30 +4024,41 @@
                 "type": "null"
               }
             ],
-            "title": "Address Ru"
+            "title": "Address"
           },
-          "address_tk": {
+          "lat": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "number"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Address Tk"
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "city_id",
           "mall",
           "floor",
           "row",
           "number",
-          "address_ru",
-          "address_tk"
+          "address",
+          "lat",
+          "lng"
         ],
         "title": "LocationOut"
       },
@@ -5460,6 +4068,9 @@
             "type": "integer",
             "title": "Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/MallKind"
+          },
           "name_ru": {
             "type": "string",
             "title": "Name Ru"
@@ -5468,8 +4079,49 @@
             "type": "string",
             "title": "Name Tk"
           },
-          "layout": {
-            "$ref": "#/components/schemas/MallLayout"
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
           },
           "address_ru": {
             "type": "string",
@@ -5479,42 +4131,7 @@
             "type": "string",
             "title": "Address Tk"
           },
-          "floors_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floors Count"
-          },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "description_ru": {
+          "hours_ru": {
             "anyOf": [
               {
                 "type": "string"
@@ -5523,9 +4140,9 @@
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Hours Ru"
           },
-          "description_tk": {
+          "hours_tk": {
             "anyOf": [
               {
                 "type": "string"
@@ -5534,9 +4151,9 @@
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
+            "title": "Hours Tk"
           },
-          "cover": {
+          "photo": {
             "anyOf": [
               {
                 "type": "string"
@@ -5545,22 +4162,12 @@
                 "type": "null"
               }
             ],
-            "title": "Cover"
+            "title": "Photo"
           },
-          "city_id": {
+          "shop_count": {
             "type": "integer",
-            "title": "City Id"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
+            "title": "Shop Count",
+            "default": 0
           },
           "is_active": {
             "type": "boolean",
@@ -5570,7 +4177,7 @@
             "type": "integer",
             "title": "Sort Order"
           },
-          "cover_url": {
+          "photo_url": {
             "anyOf": [
               {
                 "type": "string"
@@ -5579,28 +4186,28 @@
                 "type": "null"
               }
             ],
-            "title": "Cover Url",
+            "title": "Photo Url",
             "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "id",
+          "kind",
           "name_ru",
           "name_tk",
-          "layout",
+          "lat",
+          "lng",
+          "subtitle_ru",
+          "subtitle_tk",
           "address_ru",
           "address_tk",
-          "floors_count",
-          "opens_at",
-          "closes_at",
-          "description_ru",
-          "description_tk",
-          "city_id",
-          "phone",
+          "hours_ru",
+          "hours_tk",
+          "photo",
           "is_active",
           "sort_order",
-          "cover_url"
+          "photo_url"
         ],
         "title": "MallAdminOut"
       },
@@ -5618,8 +4225,8 @@
             "type": "string",
             "title": "Name Tk"
           },
-          "layout": {
-            "$ref": "#/components/schemas/MallLayout"
+          "kind": {
+            "$ref": "#/components/schemas/MallKind"
           },
           "shop_count": {
             "type": "integer",
@@ -5631,13 +4238,17 @@
           "mall_id",
           "name_ru",
           "name_tk",
-          "layout",
+          "kind",
           "shop_count"
         ],
         "title": "MallCount"
       },
       "MallCreate": {
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/MallKind",
+            "default": "mall"
+          },
           "name_ru": {
             "type": "string",
             "maxLength": 100,
@@ -5649,6 +4260,30 @@
             "maxLength": 100,
             "minLength": 1,
             "title": "Name Tk"
+          },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
           },
           "address_ru": {
             "type": "string",
@@ -5662,7 +4297,31 @@
             "minLength": 1,
             "title": "Address Tk"
           },
-          "description_ru": {
+          "hours_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Ru"
+          },
+          "hours_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Tk"
+          },
+          "photo": {
             "anyOf": [
               {
                 "type": "string"
@@ -5671,10 +4330,15 @@
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Photo"
           },
-          "description_tk": {
+          "lat": {
             "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
               {
                 "type": "string"
               },
@@ -5682,60 +4346,23 @@
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
+            "title": "Lat"
           },
-          "phone": {
+          "lng": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 32
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Phone"
-          },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "layout": {
-            "$ref": "#/components/schemas/MallLayout",
-            "default": "floors"
-          },
-          "floors_count": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 50.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floors Count"
+            "title": "Lng"
           },
           "is_active": {
             "type": "boolean",
@@ -5746,10 +4373,6 @@
             "type": "integer",
             "title": "Sort Order",
             "default": 0
-          },
-          "city_id": {
-            "type": "integer",
-            "title": "City Id"
           }
         },
         "type": "object",
@@ -5757,8 +4380,7 @@
           "name_ru",
           "name_tk",
           "address_ru",
-          "address_tk",
-          "city_id"
+          "address_tk"
         ],
         "title": "MallCreate"
       },
@@ -5768,6 +4390,9 @@
             "type": "integer",
             "title": "Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/MallKind"
+          },
           "name_ru": {
             "type": "string",
             "title": "Name Ru"
@@ -5776,8 +4401,49 @@
             "type": "string",
             "title": "Name Tk"
           },
-          "layout": {
-            "$ref": "#/components/schemas/MallLayout"
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
           },
           "address_ru": {
             "type": "string",
@@ -5787,42 +4453,7 @@
             "type": "string",
             "title": "Address Tk"
           },
-          "floors_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floors Count"
-          },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "description_ru": {
+          "hours_ru": {
             "anyOf": [
               {
                 "type": "string"
@@ -5831,9 +4462,9 @@
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Hours Ru"
           },
-          "description_tk": {
+          "hours_tk": {
             "anyOf": [
               {
                 "type": "string"
@@ -5842,9 +4473,9 @@
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
+            "title": "Hours Tk"
           },
-          "cover": {
+          "photo": {
             "anyOf": [
               {
                 "type": "string"
@@ -5853,40 +4484,7 @@
                 "type": "null"
               }
             ],
-            "title": "Cover"
-          },
-          "city_id": {
-            "type": "integer",
-            "title": "City Id"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
-          },
-          "photos": {
-            "items": {
-              "$ref": "#/components/schemas/PhotoOut"
-            },
-            "type": "array",
-            "title": "Photos"
-          },
-          "floors": {
-            "items": {
-              "$ref": "#/components/schemas/MallFloorOut"
-            },
-            "type": "array",
-            "title": "Floors"
-          },
-          "is_open_now": {
-            "type": "boolean",
-            "title": "Is Open Now"
+            "title": "Photo"
           },
           "shop_count": {
             "type": "integer",
@@ -5906,7 +4504,7 @@
             "title": "Is Saved",
             "default": false
           },
-          "cover_url": {
+          "photo_url": {
             "anyOf": [
               {
                 "type": "string"
@@ -5915,147 +4513,46 @@
                 "type": "null"
               }
             ],
-            "title": "Cover Url",
+            "title": "Photo Url",
             "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "id",
+          "kind",
           "name_ru",
           "name_tk",
-          "layout",
+          "lat",
+          "lng",
+          "subtitle_ru",
+          "subtitle_tk",
           "address_ru",
           "address_tk",
-          "floors_count",
-          "opens_at",
-          "closes_at",
-          "description_ru",
-          "description_tk",
-          "city_id",
-          "phone",
-          "photos",
-          "floors",
-          "is_open_now",
-          "cover_url"
+          "hours_ru",
+          "hours_tk",
+          "photo",
+          "photo_url"
         ],
         "title": "MallDetail"
       },
-      "MallFloorIn": {
-        "properties": {
-          "number": {
-            "type": "integer",
-            "maximum": 500.0,
-            "minimum": 0.0,
-            "title": "Number"
-          },
-          "label_ru": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label Ru"
-          },
-          "label_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label Tk"
-          },
-          "summary_ru": {
-            "type": "string",
-            "maxLength": 255,
-            "title": "Summary Ru"
-          },
-          "summary_tk": {
-            "type": "string",
-            "maxLength": 255,
-            "title": "Summary Tk"
-          }
-        },
-        "type": "object",
-        "required": [
-          "number",
-          "summary_ru",
-          "summary_tk"
-        ],
-        "title": "MallFloorIn"
-      },
-      "MallFloorOut": {
-        "properties": {
-          "number": {
-            "type": "integer",
-            "maximum": 500.0,
-            "minimum": 0.0,
-            "title": "Number"
-          },
-          "label_ru": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label Ru"
-          },
-          "label_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label Tk"
-          },
-          "summary_ru": {
-            "type": "string",
-            "maxLength": 255,
-            "title": "Summary Ru"
-          },
-          "summary_tk": {
-            "type": "string",
-            "maxLength": 255,
-            "title": "Summary Tk"
-          }
-        },
-        "type": "object",
-        "required": [
-          "number",
-          "summary_ru",
-          "summary_tk"
-        ],
-        "title": "MallFloorOut"
-      },
-      "MallLayout": {
+      "MallKind": {
         "type": "string",
         "enum": [
-          "floors",
-          "rows"
+          "mall",
+          "bazaar"
         ],
-        "title": "MallLayout"
+        "title": "MallKind",
+        "description": "A mall has floors and shop numbers; a bazaar has rows and places."
       },
       "MallListItem": {
         "properties": {
           "id": {
             "type": "integer",
             "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MallKind"
           },
           "name_ru": {
             "type": "string",
@@ -6065,8 +4562,49 @@
             "type": "string",
             "title": "Name Tk"
           },
-          "layout": {
-            "$ref": "#/components/schemas/MallLayout"
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
           },
           "address_ru": {
             "type": "string",
@@ -6076,42 +4614,7 @@
             "type": "string",
             "title": "Address Tk"
           },
-          "floors_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floors Count"
-          },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "description_ru": {
+          "hours_ru": {
             "anyOf": [
               {
                 "type": "string"
@@ -6120,9 +4623,9 @@
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Hours Ru"
           },
-          "description_tk": {
+          "hours_tk": {
             "anyOf": [
               {
                 "type": "string"
@@ -6131,9 +4634,9 @@
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
+            "title": "Hours Tk"
           },
-          "cover": {
+          "photo": {
             "anyOf": [
               {
                 "type": "string"
@@ -6142,9 +4645,14 @@
                 "type": "null"
               }
             ],
-            "title": "Cover"
+            "title": "Photo"
           },
-          "cover_url": {
+          "shop_count": {
+            "type": "integer",
+            "title": "Shop Count",
+            "default": 0
+          },
+          "photo_url": {
             "anyOf": [
               {
                 "type": "string"
@@ -6153,24 +4661,26 @@
                 "type": "null"
               }
             ],
-            "title": "Cover Url",
+            "title": "Photo Url",
             "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "id",
+          "kind",
           "name_ru",
           "name_tk",
-          "layout",
+          "lat",
+          "lng",
+          "subtitle_ru",
+          "subtitle_tk",
           "address_ru",
           "address_tk",
-          "floors_count",
-          "opens_at",
-          "closes_at",
-          "description_ru",
-          "description_tk",
-          "cover_url"
+          "hours_ru",
+          "hours_tk",
+          "photo",
+          "photo_url"
         ],
         "title": "MallListItem"
       },
@@ -6180,6 +4690,9 @@
             "type": "integer",
             "title": "Id"
           },
+          "kind": {
+            "$ref": "#/components/schemas/MallKind"
+          },
           "name_ru": {
             "type": "string",
             "title": "Name Ru"
@@ -6188,18 +4701,40 @@
             "type": "string",
             "title": "Name Tk"
           },
-          "layout": {
-            "$ref": "#/components/schemas/MallLayout"
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
           }
         },
         "type": "object",
         "required": [
           "id",
+          "kind",
           "name_ru",
           "name_tk",
-          "layout"
+          "lat",
+          "lng"
         ],
-        "title": "MallRef"
+        "title": "MallRef",
+        "description": "Enough to label a shop's place: \"Беркарар · 2 этаж\" or \"Толкучка · ряд 12\"."
       },
       "MallShopsOut": {
         "properties": {
@@ -6224,16 +4759,15 @@
       },
       "MallUpdate": {
         "properties": {
-          "city_id": {
+          "kind": {
             "anyOf": [
               {
-                "type": "integer"
+                "$ref": "#/components/schemas/MallKind"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "City Id"
+            ]
           },
           "name_ru": {
             "anyOf": [
@@ -6261,6 +4795,30 @@
             ],
             "title": "Name Tk"
           },
+          "subtitle_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Ru"
+          },
+          "subtitle_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle Tk"
+          },
           "address_ru": {
             "anyOf": [
               {
@@ -6287,7 +4845,31 @@
             ],
             "title": "Address Tk"
           },
-          "description_ru": {
+          "hours_ru": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Ru"
+          },
+          "hours_tk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Tk"
+          },
+          "photo": {
             "anyOf": [
               {
                 "type": "string"
@@ -6296,10 +4878,15 @@
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Photo"
           },
-          "description_tk": {
+          "lat": {
             "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
               {
                 "type": "string"
               },
@@ -6307,66 +4894,23 @@
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
+            "title": "Lat"
           },
-          "phone": {
+          "lng": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 32
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Phone"
-          },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "layout": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MallLayout"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "floors_count": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 50.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Floors Count"
+            "title": "Lng"
           },
           "is_active": {
             "anyOf": [
@@ -6403,6 +4947,121 @@
         ],
         "title": "ModerationStatus"
       },
+      "MyShopOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/LocationOut"
+            },
+            "type": "array",
+            "title": "Locations"
+          },
+          "is_premium": {
+            "type": "boolean",
+            "title": "Is Premium"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryBrief"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "main_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "promotion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromotionBadge"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/ModerationStatus"
+          },
+          "admin_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Comment"
+          },
+          "subscription_ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Ends At"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "logo",
+          "locations",
+          "is_premium",
+          "categories",
+          "main_category",
+          "status",
+          "admin_comment",
+          "subscription_ends_at",
+          "logo_url"
+        ],
+        "title": "MyShopOut",
+        "description": "A shop of the current user: an application under review or a live shop."
+      },
       "NotificationOut": {
         "properties": {
           "id": {
@@ -6410,31 +5069,42 @@
             "title": "Id"
           },
           "promotion_id": {
+            "type": "integer",
+            "title": "Promotion Id"
+          },
+          "shop_id": {
+            "type": "integer",
+            "title": "Shop Id"
+          },
+          "text_ru": {
+            "type": "string",
+            "title": "Text Ru"
+          },
+          "text_tk": {
+            "type": "string",
+            "title": "Text Tk"
+          },
+          "place_ru": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Promotion Id"
+            "title": "Place Ru"
           },
-          "title_ru": {
-            "type": "string",
-            "title": "Title Ru"
-          },
-          "title_tk": {
-            "type": "string",
-            "title": "Title Tk"
-          },
-          "body_ru": {
-            "type": "string",
-            "title": "Body Ru"
-          },
-          "body_tk": {
-            "type": "string",
-            "title": "Body Tk"
+          "place_tk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Tk"
           },
           "image": {
             "anyOf": [
@@ -6481,16 +5151,18 @@
         "required": [
           "id",
           "promotion_id",
-          "title_ru",
-          "title_tk",
-          "body_ru",
-          "body_tk",
+          "shop_id",
+          "text_ru",
+          "text_tk",
+          "place_ru",
+          "place_tk",
           "image",
           "read_at",
           "created_at",
           "image_url"
         ],
-        "title": "NotificationOut"
+        "title": "NotificationOut",
+        "description": "\"Elegance: Скидка −30% · Пальто, до 31 декабря\" / \"Беркарар · 10 мин назад\"."
       },
       "OtpRequest": {
         "properties": {
@@ -6524,27 +5196,6 @@
         ],
         "title": "OtpVerify"
       },
-      "Page_ApplicationOut_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ApplicationOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "Page[ApplicationOut]"
-      },
       "Page_CategoryAdminOut_": {
         "properties": {
           "items": {
@@ -6565,48 +5216,6 @@
           "total"
         ],
         "title": "Page[CategoryAdminOut]"
-      },
-      "Page_ChangeRequestAdminOut_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ChangeRequestAdminOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "Page[ChangeRequestAdminOut]"
-      },
-      "Page_CityOut_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/CityOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "Page[CityOut]"
       },
       "Page_MallAdminOut_": {
         "properties": {
@@ -6743,74 +5352,64 @@
         "title": "PhotoOut",
         "description": "A gallery item: a photo or a video, told apart by the file extension."
       },
-      "PhotosIn": {
+      "PromotionBadge": {
         "properties": {
-          "paths": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Paths"
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "discount_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Percent"
           }
         },
         "type": "object",
         "required": [
-          "paths"
+          "id",
+          "kind",
+          "discount_percent"
         ],
-        "title": "PhotosIn"
+        "title": "PromotionBadge",
+        "description": "\"−30%\" or \"Акция\" next to the shop name."
       },
       "PromotionCreate": {
         "properties": {
-          "title_ru": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title Ru"
+          "kind": {
+            "$ref": "#/components/schemas/PromotionKind"
           },
-          "title_tk": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title Tk"
-          },
-          "badge": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 1,
-            "title": "Badge"
-          },
-          "description_ru": {
+          "discount_percent": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer",
+                "maximum": 99.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Discount Percent"
           },
-          "description_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description Tk"
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id"
           },
-          "image": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Image"
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description"
           },
           "starts_at": {
             "type": "string",
@@ -6830,9 +5429,9 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "title_ru",
-          "title_tk",
-          "badge",
+          "kind",
+          "category_id",
+          "description",
           "starts_at",
           "ends_at",
           "shop_id"
@@ -6841,56 +5440,31 @@
       },
       "PromotionFields": {
         "properties": {
-          "title_ru": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title Ru"
+          "kind": {
+            "$ref": "#/components/schemas/PromotionKind"
           },
-          "title_tk": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title Tk"
-          },
-          "badge": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 1,
-            "title": "Badge"
-          },
-          "description_ru": {
+          "discount_percent": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer",
+                "maximum": 99.0,
+                "minimum": 1.0
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Discount Percent"
           },
-          "description_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description Tk"
+          "category_id": {
+            "type": "integer",
+            "title": "Category Id"
           },
-          "image": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Image"
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description"
           },
           "starts_at": {
             "type": "string",
@@ -6906,20 +5480,60 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "title_ru",
-          "title_tk",
-          "badge",
+          "kind",
+          "category_id",
+          "description",
           "starts_at",
           "ends_at"
         ],
         "title": "PromotionFields",
-        "description": "Body of a new promotion without the shop (seller passes the shop in the URL)."
+        "description": "The four things the owner fills in, plus the period."
+      },
+      "PromotionKind": {
+        "type": "string",
+        "enum": [
+          "discount",
+          "promo"
+        ],
+        "title": "PromotionKind"
       },
       "PromotionOut": {
         "properties": {
           "id": {
             "type": "integer",
             "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PromotionKind"
+          },
+          "discount_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Percent"
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryBrief"
+          },
+          "root_category": {
+            "$ref": "#/components/schemas/CategoryBrief"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "badge_ru": {
+            "type": "string",
+            "title": "Badge Ru"
+          },
+          "badge_tk": {
+            "type": "string",
+            "title": "Badge Tk"
           },
           "title_ru": {
             "type": "string",
@@ -6928,43 +5542,6 @@
           "title_tk": {
             "type": "string",
             "title": "Title Tk"
-          },
-          "badge": {
-            "type": "string",
-            "title": "Badge"
-          },
-          "description_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description Ru"
-          },
-          "description_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description Tk"
-          },
-          "image": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Image"
           },
           "starts_at": {
             "type": "string",
@@ -6992,111 +5569,76 @@
           },
           "shop": {
             "$ref": "#/components/schemas/ShopBrief"
-          },
-          "image_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Image Url",
-            "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "id",
+          "kind",
+          "discount_percent",
+          "category",
+          "root_category",
+          "description",
+          "badge_ru",
+          "badge_tk",
           "title_ru",
           "title_tk",
-          "badge",
-          "description_ru",
-          "description_tk",
-          "image",
           "starts_at",
           "ends_at",
           "status",
           "admin_comment",
-          "shop",
-          "image_url"
+          "shop"
         ],
         "title": "PromotionOut"
       },
       "PromotionUpdate": {
         "properties": {
-          "title_ru": {
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromotionKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discount_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Percent"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "description": {
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 200,
+                "maxLength": 2000,
                 "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Title Ru"
-          },
-          "title_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title Tk"
-          },
-          "badge": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 16,
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Badge"
-          },
-          "description_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description Ru"
-          },
-          "description_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description Tk"
-          },
-          "image": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Image"
+            "title": "Description"
           },
           "starts_at": {
             "anyOf": [
@@ -7276,123 +5818,6 @@
         ],
         "title": "SearchOut"
       },
-      "SellerShopOut": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "logo": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Logo"
-          },
-          "tagline_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Ru"
-          },
-          "tagline_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Tk"
-          },
-          "locations": {
-            "items": {
-              "$ref": "#/components/schemas/LocationOut"
-            },
-            "type": "array",
-            "title": "Locations"
-          },
-          "is_premium": {
-            "type": "boolean",
-            "title": "Is Premium"
-          },
-          "categories": {
-            "items": {
-              "$ref": "#/components/schemas/CategoryBrief"
-            },
-            "type": "array",
-            "title": "Categories"
-          },
-          "main_category": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CategoryBrief"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "subscription_ends_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subscription Ends At"
-          },
-          "pending_change_requests": {
-            "type": "integer",
-            "title": "Pending Change Requests"
-          },
-          "logo_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Logo Url",
-            "readOnly": true
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "logo",
-          "tagline_ru",
-          "tagline_tk",
-          "locations",
-          "is_premium",
-          "categories",
-          "main_category",
-          "subscription_ends_at",
-          "pending_change_requests",
-          "logo_url"
-        ],
-        "title": "SellerShopOut"
-      },
       "ShopAdminOut": {
         "properties": {
           "id": {
@@ -7414,28 +5839,6 @@
             ],
             "title": "Logo"
           },
-          "tagline_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Ru"
-          },
-          "tagline_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Tk"
-          },
           "locations": {
             "items": {
               "$ref": "#/components/schemas/LocationOut"
@@ -7464,18 +5867,17 @@
               }
             ]
           },
-          "description_ru": {
+          "promotion": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/PromotionBadge"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Description Ru"
+            ]
           },
-          "description_tk": {
+          "description": {
             "anyOf": [
               {
                 "type": "string"
@@ -7484,18 +5886,14 @@
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
+            "title": "Description"
           },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Phones"
           },
           "instagram": {
             "anyOf": [
@@ -7519,31 +5917,7 @@
             ],
             "title": "Tiktok"
           },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "how_to_find_ru": {
+          "telegram": {
             "anyOf": [
               {
                 "type": "string"
@@ -7552,9 +5926,9 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Ru"
+            "title": "Telegram"
           },
-          "how_to_find_tk": {
+          "imo": {
             "anyOf": [
               {
                 "type": "string"
@@ -7563,7 +5937,7 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Tk"
+            "title": "Imo"
           },
           "photos": {
             "items": {
@@ -7571,10 +5945,6 @@
             },
             "type": "array",
             "title": "Photos"
-          },
-          "is_open_now": {
-            "type": "boolean",
-            "title": "Is Open Now"
           },
           "is_saved": {
             "type": "boolean",
@@ -7596,6 +5966,32 @@
             ],
             "title": "Owner Id"
           },
+          "status": {
+            "$ref": "#/components/schemas/ModerationStatus"
+          },
+          "admin_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Comment"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
           "logo_url": {
             "anyOf": [
               {
@@ -7614,28 +6010,140 @@
           "id",
           "name",
           "logo",
-          "tagline_ru",
-          "tagline_tk",
           "locations",
           "is_premium",
           "categories",
           "main_category",
-          "description_ru",
-          "description_tk",
-          "phone",
+          "description",
+          "phones",
           "instagram",
           "tiktok",
-          "opens_at",
-          "closes_at",
-          "how_to_find_ru",
-          "how_to_find_tk",
+          "telegram",
+          "imo",
           "photos",
-          "is_open_now",
           "is_active",
           "owner_id",
+          "status",
+          "admin_comment",
+          "reviewed_at",
           "logo_url"
         ],
         "title": "ShopAdminOut"
+      },
+      "ShopApplication": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Phones"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
+          },
+          "telegram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram"
+          },
+          "imo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imo"
+          },
+          "category_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Category Ids"
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photos",
+            "default": []
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationIn"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "phones",
+          "category_ids",
+          "location"
+        ],
+        "title": "ShopApplication",
+        "description": "\"Добавить магазин\" from the app: one place; the admin approves it."
       },
       "ShopBrief": {
         "properties": {
@@ -7657,28 +6165,6 @@
               }
             ],
             "title": "Logo"
-          },
-          "tagline_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Ru"
-          },
-          "tagline_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Tk"
           },
           "locations": {
             "items": {
@@ -7708,6 +6194,16 @@
               }
             ]
           },
+          "promotion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromotionBadge"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "logo_url": {
             "anyOf": [
               {
@@ -7726,8 +6222,6 @@
           "id",
           "name",
           "logo",
-          "tagline_ru",
-          "tagline_tk",
           "locations",
           "is_premium",
           "categories",
@@ -7755,31 +6249,7 @@
             ],
             "title": "Logo"
           },
-          "tagline_ru": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Ru"
-          },
-          "tagline_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Tk"
-          },
-          "description_ru": {
+          "description": {
             "anyOf": [
               {
                 "type": "string",
@@ -7789,31 +6259,16 @@
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Description"
           },
-          "description_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 5000
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description Tk"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 32
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Phones",
+            "default": []
           },
           "instagram": {
             "anyOf": [
@@ -7837,31 +6292,7 @@
             ],
             "title": "Tiktok"
           },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "how_to_find_ru": {
+          "telegram": {
             "anyOf": [
               {
                 "type": "string"
@@ -7870,9 +6301,9 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Ru"
+            "title": "Telegram"
           },
-          "how_to_find_tk": {
+          "imo": {
             "anyOf": [
               {
                 "type": "string"
@@ -7881,7 +6312,7 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Tk"
+            "title": "Imo"
           },
           "category_ids": {
             "items": {
@@ -7942,28 +6373,6 @@
             ],
             "title": "Logo"
           },
-          "tagline_ru": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Ru"
-          },
-          "tagline_tk": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Tk"
-          },
           "locations": {
             "items": {
               "$ref": "#/components/schemas/LocationOut"
@@ -7992,18 +6401,17 @@
               }
             ]
           },
-          "description_ru": {
+          "promotion": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/PromotionBadge"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Description Ru"
+            ]
           },
-          "description_tk": {
+          "description": {
             "anyOf": [
               {
                 "type": "string"
@@ -8012,18 +6420,14 @@
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
+            "title": "Description"
           },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Phones"
           },
           "instagram": {
             "anyOf": [
@@ -8047,31 +6451,7 @@
             ],
             "title": "Tiktok"
           },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "how_to_find_ru": {
+          "telegram": {
             "anyOf": [
               {
                 "type": "string"
@@ -8080,9 +6460,9 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Ru"
+            "title": "Telegram"
           },
-          "how_to_find_tk": {
+          "imo": {
             "anyOf": [
               {
                 "type": "string"
@@ -8091,7 +6471,7 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Tk"
+            "title": "Imo"
           },
           "photos": {
             "items": {
@@ -8099,10 +6479,6 @@
             },
             "type": "array",
             "title": "Photos"
-          },
-          "is_open_now": {
-            "type": "boolean",
-            "title": "Is Open Now"
           },
           "is_saved": {
             "type": "boolean",
@@ -8127,23 +6503,17 @@
           "id",
           "name",
           "logo",
-          "tagline_ru",
-          "tagline_tk",
           "locations",
           "is_premium",
           "categories",
           "main_category",
-          "description_ru",
-          "description_tk",
-          "phone",
+          "description",
+          "phones",
           "instagram",
           "tiktok",
-          "opens_at",
-          "closes_at",
-          "how_to_find_ru",
-          "how_to_find_tk",
+          "telegram",
+          "imo",
           "photos",
-          "is_open_now",
           "logo_url"
         ],
         "title": "ShopDetail"
@@ -8174,31 +6544,7 @@
             ],
             "title": "Logo"
           },
-          "tagline_ru": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Ru"
-          },
-          "tagline_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Tk"
-          },
-          "description_ru": {
+          "description": {
             "anyOf": [
               {
                 "type": "string",
@@ -8208,31 +6554,22 @@
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Description"
           },
-          "description_tk": {
+          "phones": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 5000
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 5
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 32
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
+            "title": "Phones"
           },
           "instagram": {
             "anyOf": [
@@ -8256,31 +6593,7 @@
             ],
             "title": "Tiktok"
           },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "how_to_find_ru": {
+          "telegram": {
             "anyOf": [
               {
                 "type": "string"
@@ -8289,9 +6602,9 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Ru"
+            "title": "Telegram"
           },
-          "how_to_find_tk": {
+          "imo": {
             "anyOf": [
               {
                 "type": "string"
@@ -8300,7 +6613,7 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Tk"
+            "title": "Imo"
           },
           "category_ids": {
             "anyOf": [
@@ -8334,7 +6647,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ShopFields",
-        "description": "Editable shop fields, all optional; shared by admin update and seller change requests."
+        "description": "What the owner edits from the app (and the admin too); all optional."
       },
       "ShopUpdate": {
         "properties": {
@@ -8362,31 +6675,7 @@
             ],
             "title": "Logo"
           },
-          "tagline_ru": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Ru"
-          },
-          "tagline_tk": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tagline Tk"
-          },
-          "description_ru": {
+          "description": {
             "anyOf": [
               {
                 "type": "string",
@@ -8396,31 +6685,22 @@
                 "type": "null"
               }
             ],
-            "title": "Description Ru"
+            "title": "Description"
           },
-          "description_tk": {
+          "phones": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 5000
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 5
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Description Tk"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 32
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
+            "title": "Phones"
           },
           "instagram": {
             "anyOf": [
@@ -8444,31 +6724,7 @@
             ],
             "title": "Tiktok"
           },
-          "opens_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Opens At"
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "how_to_find_ru": {
+          "telegram": {
             "anyOf": [
               {
                 "type": "string"
@@ -8477,9 +6733,9 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Ru"
+            "title": "Telegram"
           },
-          "how_to_find_tk": {
+          "imo": {
             "anyOf": [
               {
                 "type": "string"
@@ -8488,7 +6744,7 @@
                 "type": "null"
               }
             ],
-            "title": "How To Find Tk"
+            "title": "Imo"
           },
           "category_ids": {
             "anyOf": [

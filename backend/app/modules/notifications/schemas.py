@@ -1,20 +1,22 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, Field, computed_field
 
 from app.storage import media_url
 
 
 class NotificationOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+    """ "Elegance: Скидка −30% · Пальто, до 31 декабря" / "Беркарар · 10 мин назад"."""
 
     id: int
-    promotion_id: int | None
-    title_ru: str
-    title_tk: str
-    body_ru: str
-    body_tk: str
+    promotion_id: int
+    shop_id: int
+    text_ru: str
+    text_tk: str
+    # Where the shop is: its mall, or none when it is in several places or standalone.
+    place_ru: str | None
+    place_tk: str | None
     image: str | None
     read_at: datetime | None
     created_at: datetime

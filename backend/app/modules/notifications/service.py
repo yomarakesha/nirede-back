@@ -6,10 +6,13 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.modules.cities.models import City
+from app import promo_text
+from app.enums import Language
+from app.modules.categories.models import Category
 from app.modules.malls.models import Mall
 from app.modules.notifications.models import DeviceToken, Notification
 from app.modules.notifications.push import PushMessage, PushSender, send_all
+from app.modules.notifications.schemas import NotificationOut
 from app.modules.promotions.models import Promotion, active_clause
 from app.modules.promotions.service import is_active
 from app.modules.shops.models import Shop, ShopLocation
@@ -18,18 +21,76 @@ from app.modules.users.models import User, favorite_shops, user_malls
 from app.timeutil import utcnow
 
 
-async def _shop_malls(session: AsyncSession, shop: Shop) -> list[Mall]:
-    """Active malls the shop has a visible location in."""
-    return list(
-        await session.scalars(
-            select(Mall)
-            .join(ShopLocation, ShopLocation.mall_id == Mall.id)
-            .join(City, City.id == ShopLocation.city_id)
-            .where(ShopLocation.shop_id == shop.id, Mall.is_active, City.is_active)
-            .distinct()
-            .order_by(Mall.id)
-        )
+async def _shop_malls(session: AsyncSession, shop_ids: list[int]) -> dict[int, list[Mall]]:
+    """Active malls each shop has a location in."""
+    rows = await session.execute(
+        select(ShopLocation.shop_id, Mall)
+        .join(Mall, Mall.id == ShopLocation.mall_id)
+        .where(ShopLocation.shop_id.in_(shop_ids), Mall.is_active)
+        .distinct()
+        .order_by(ShopLocation.shop_id, Mall.id)
     )
+    result: dict[int, list[Mall]] = defaultdict(list)
+    for shop_id, mall in rows:
+        result[shop_id].append(mall)
+    return result
+
+
+def _place(malls: list[Mall], lang: Language) -> str | None:
+    """The mall name tells where the shop is; a shop in several places gets none."""
+    return getattr(malls[0], f"name_{lang}") if len(malls) == 1 else None
+
+
+def _text(promo: Promotion, shop: Shop, category: Category, lang: Language) -> str:
+    return promo_text.push_body(
+        shop.name,
+        promo.kind,
+        promo.discount_percent,
+        getattr(category, f"name_{lang}"),
+        promo.ends_at,
+        lang,
+    )
+
+
+async def to_out(session: AsyncSession, notifications: list[Notification]) -> list[NotificationOut]:
+    promos = {
+        p.id: p
+        for p in await session.scalars(
+            select(Promotion).where(Promotion.id.in_({n.promotion_id for n in notifications}))
+        )
+    }
+    shops = {
+        s.id: s
+        for s in await session.scalars(
+            select(Shop).where(Shop.id.in_({p.shop_id for p in promos.values()}))
+        )
+    }
+    cats = {
+        c.id: c
+        for c in await session.scalars(
+            select(Category).where(Category.id.in_({p.category_id for p in promos.values()}))
+        )
+    }
+    malls = await _shop_malls(session, list(shops))
+    out = []
+    for n in notifications:
+        promo = promos[n.promotion_id]
+        shop, cat = shops[promo.shop_id], cats[promo.category_id]
+        out.append(
+            NotificationOut(
+                id=n.id,
+                promotion_id=promo.id,
+                shop_id=shop.id,
+                text_ru=_text(promo, shop, cat, Language.ru),
+                text_tk=_text(promo, shop, cat, Language.tk),
+                place_ru=_place(malls[shop.id], Language.ru),
+                place_tk=_place(malls[shop.id], Language.tk),
+                image=shop.logo,
+                read_at=n.read_at,
+                created_at=n.created_at,
+            )
+        )
+    return out
 
 
 async def _recipient_ids(session: AsyncSession, shop: Shop, malls: list[Mall]) -> list[int]:
@@ -83,21 +144,9 @@ async def notify_promotion_published(
         return None
     if not await _claim_announcement(session, promotion):
         return None
-    malls = await _shop_malls(session, shop)
-    # The mall name tells where the shop is; a shop in several malls is titled by itself.
-    mall = malls[0] if len(malls) == 1 else None
-    title_ru = mall.name_ru if mall else shop.name
-    title_tk = mall.name_tk if mall else shop.name
+    malls = (await _shop_malls(session, [shop.id]))[shop.id]
     notifications = [
-        Notification(
-            user_id=user_id,
-            promotion_id=promotion.id,
-            title_ru=title_ru,
-            title_tk=title_tk,
-            body_ru=f"{shop.name}: {promotion.title_ru}",
-            body_tk=f"{shop.name}: {promotion.title_tk}",
-            image=promotion.image or shop.logo,
-        )
+        Notification(user_id=user_id, promotion_id=promotion.id)
         for user_id in await _recipient_ids(session, shop, malls)
     ]
     session.add_all(notifications)
@@ -108,7 +157,10 @@ async def notify_promotion_published(
 async def push_messages(
     session: AsyncSession, notifications: list[Notification]
 ) -> list[PushMessage]:
-    """One message per (notification text, language) with all recipients' device tokens."""
+    """One message per language with all recipients' device tokens.
+
+    All notifications passed in are about the same promotion.
+    """
     if not notifications:
         return []
     by_user = {n.user_id: n for n in notifications}
@@ -120,12 +172,21 @@ async def push_messages(
     grouped: dict[tuple[int, str], list[str]] = defaultdict(list)
     for token, user_id, language in rows:
         grouped[(user_id, language)].append(token)
-    messages: dict[tuple[str, str], PushMessage] = {}
-    for (user_id, language), tokens in grouped.items():
-        n = by_user[user_id]
-        title, body = getattr(n, f"title_{language}"), getattr(n, f"body_{language}")
+    promo = await session.get(Promotion, notifications[0].promotion_id)
+    shop = await session.get(Shop, promo.shop_id)
+    category = await session.get(Category, promo.category_id)
+    malls = (await _shop_malls(session, [shop.id]))[shop.id]
+    messages: dict[str, PushMessage] = {}
+    for (_, language), tokens in grouped.items():
+        lang = Language(language)
         msg = messages.setdefault(
-            (title, body), PushMessage([], title, body, {"promotion_id": n.promotion_id})
+            lang,
+            PushMessage(
+                [],
+                _place(malls, lang) or shop.name,
+                _text(promo, shop, category, lang),
+                {"promotion_id": promo.id},
+            ),
         )
         msg.tokens.extend(tokens)
     return list(messages.values())

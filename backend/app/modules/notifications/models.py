@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin
@@ -11,14 +11,10 @@ class Notification(TimestampMixin, Base):
     __table_args__ = (Index("ix_notifications_user_created", "user_id", "created_at"),)
 
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
-    promotion_id: Mapped[int | None] = mapped_column(
-        BigInteger, ForeignKey("promotions.id", ondelete="SET NULL")
+    # The text is built from the promotion when the feed is read, in the reader's language.
+    promotion_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("promotions.id", ondelete="CASCADE"), index=True
     )
-    title_ru: Mapped[str] = mapped_column(String(200))
-    title_tk: Mapped[str] = mapped_column(String(200))
-    body_ru: Mapped[str] = mapped_column(Text)
-    body_tk: Mapped[str] = mapped_column(Text)
-    image: Mapped[str | None] = mapped_column(String(255))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

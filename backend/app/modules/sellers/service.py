@@ -4,45 +4,11 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.crud import get_or_404
-from app.enums import ModerationStatus, UserRole
-from app.modules.sellers.models import SellerApplication
-from app.modules.sellers.schemas import ApplicationIn, SellerShopOut, SubscriptionIn
+from app.modules.sellers.schemas import MyShopOut, SubscriptionIn
 from app.modules.shops.models import Shop, Subscription
-from app.modules.shops.schemas import ShopCreate
-from app.modules.shops.service import create_shop, get_shop_or_404, load_briefs
+from app.modules.shops.service import load_briefs
 from app.modules.users.models import User
 from app.timeutil import utcnow
-
-
-async def submit_application(
-    session: AsyncSession, user: User, data: ApplicationIn
-) -> SellerApplication:
-    pending = await session.scalar(
-        select(SellerApplication.id).where(
-            SellerApplication.user_id == user.id,
-            SellerApplication.status == ModerationStatus.pending,
-        )
-    )
-    if pending is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "application_pending")
-    if data.shop_id is not None:
-        await get_shop_or_404(session, data.shop_id, public=False)
-    application = SellerApplication(user_id=user.id, **data.model_dump())
-    session.add(application)
-    await session.commit()
-    return application
-
-
-async def get_application_or_404(
-    session: AsyncSession, app_id: int, *, lock: bool = False
-) -> SellerApplication:
-    return await get_or_404(session, SellerApplication, app_id, "application_not_found", lock=lock)
-
-
-def _ensure_pending(application: SellerApplication) -> None:
-    if application.status != ModerationStatus.pending:
-        raise HTTPException(status.HTTP_409_CONFLICT, "already_reviewed")
 
 
 async def create_subscription(
@@ -79,85 +45,40 @@ async def has_active_subscription(session: AsyncSession, shop_id: int) -> bool:
     return found is not None
 
 
-async def approve_application(
-    session: AsyncSession,
-    application: SellerApplication,
-    admin: User,
-    *,
-    shop_data: ShopCreate | None,
-    subscription: SubscriptionIn | None,
-) -> Shop:
-    _ensure_pending(application)
-    if application.shop_id is not None:
-        shop = await get_shop_or_404(session, application.shop_id, public=False)
-        if shop.owner_id is not None and shop.owner_id != application.user_id:
-            raise HTTPException(status.HTTP_409_CONFLICT, "shop_already_owned")
-    elif shop_data is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "shop_data_required")
-    else:
-        shop = await create_shop(session, shop_data, commit=False)
-        application.shop_id = shop.id
-
-    shop.owner_id = application.user_id
-    user = await session.get(User, application.user_id)
-    if user is not None and user.role == UserRole.user:
-        user.role = UserRole.seller
-    if subscription is not None:
-        await create_subscription(session, shop, subscription, admin, commit=False)
-    application.status = ModerationStatus.approved
-    application.reviewed_by = admin.id
-    application.reviewed_at = utcnow()
-    await session.commit()
+async def check_seller_can_edit(session: AsyncSession, user: User, shop_id: int) -> Shop:
+    """The owner of an approved shop with a running subscription edits it from the app."""
+    shop = await session.get(Shop, shop_id)
+    if shop is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "shop_not_found")
+    if shop.owner_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "not_owner")
+    if shop.status != "approved":
+        raise HTTPException(status.HTTP_409_CONFLICT, "shop_not_approved")
+    if not await has_active_subscription(session, shop_id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "subscription_required")
     return shop
 
 
-async def reject_application(
-    session: AsyncSession, application: SellerApplication, admin: User, comment: str
-) -> None:
-    _ensure_pending(application)
-    application.status = ModerationStatus.rejected
-    application.admin_comment = comment
-    application.reviewed_by = admin.id
-    application.reviewed_at = utcnow()
-    await session.commit()
-
-
-async def pending_change_counts(session: AsyncSession, shop_ids: list[int]) -> dict[int, int]:
-    # Imported here: moderation depends on this module.
-    from app.modules.moderation.models import ChangeRequest, EntityType
-
-    rows = await session.execute(
-        select(ChangeRequest.entity_id, func.count())
-        .where(
-            ChangeRequest.entity_type == EntityType.shop,
-            ChangeRequest.entity_id.in_(shop_ids),
-            ChangeRequest.status == ModerationStatus.pending,
-        )
-        .group_by(ChangeRequest.entity_id)
-    )
-    return dict(rows.all())
-
-
-async def seller_shops(session: AsyncSession, user: User) -> list[SellerShopOut]:
+async def my_shops(session: AsyncSession, user: User) -> list[MyShopOut]:
     shops = list(
-        await session.scalars(select(Shop).where(Shop.owner_id == user.id).order_by(Shop.name))
+        await session.scalars(select(Shop).where(Shop.owner_id == user.id).order_by(Shop.id.desc()))
     )
-    ids = [s.id for s in shops]
+    by_id = {s.id: s for s in shops}
     ends = dict(
         (
             await session.execute(
                 select(Subscription.shop_id, func.max(Subscription.ends_at))
-                .where(Subscription.shop_id.in_(ids))
+                .where(Subscription.shop_id.in_(by_id))
                 .group_by(Subscription.shop_id)
             )
         ).all()
     )
-    pending = await pending_change_counts(session, ids)
     return [
-        SellerShopOut(
+        MyShopOut(
             **brief.model_dump(exclude={"logo_url"}),
+            status=by_id[brief.id].status,
+            admin_comment=by_id[brief.id].admin_comment,
             subscription_ends_at=ends.get(brief.id),
-            pending_change_requests=pending.get(brief.id, 0),
         )
         for brief in await load_briefs(session, shops, public=False)
     ]
