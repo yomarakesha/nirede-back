@@ -23,6 +23,14 @@ async def test_mall_shops_by_row(client, session):
     assert [s["name"] for s in r.json()["items"]] == ["Ýüpek"]
 
 
+async def test_mall_shops_by_sector(client, session):
+    market = await make_mall(session, "Jygyldyk", kind="jygyldyk")
+    await make_shop(session, "Ýüpek", mall=market, sector="A", number="5")
+    await make_shop(session, "Gülälek", mall=market, sector="B", number="5")
+    r = await client.get(f"/api/v1/malls/{market.id}/shops", params={"sector": "B"})
+    assert [s["name"] for s in r.json()["items"]] == ["Gülälek"]
+
+
 async def test_mall_shops_category_subtree(client, session):
     mall = await make_mall(session)
     root, _, coat = await make_women_tree(session)

@@ -50,10 +50,13 @@ async def mall_shops(
     session: SessionDep,
     floor: int | None = None,
     row: str | None = None,
+    sector: str | None = None,
     category_id: int | None = None,
 ) -> MallShopsOut:
     await get_mall_or_404(session, mall_id, public=True)
-    stmt = service.public_shops().where(service.located(mall_id=mall_id, floor=floor, row=row))
+    stmt = service.public_shops().where(
+        service.located(mall_id=mall_id, floor=floor, row=row, sector=sector)
+    )
     if category_id is not None:
         stmt = stmt.where(_in_category_subtree(await subtree_ids(session, category_id)))
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0

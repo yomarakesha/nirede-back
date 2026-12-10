@@ -85,3 +85,19 @@ async def test_kind_check_matches_shop_validation(client, session):
     await make_shop(session, "Y", mall=bazaar, row="")
     r = await client.patch(f"/api/v1/admin/malls/{bazaar.id}", json={"sort_order": 1}, headers=h)
     assert r.status_code == 409
+
+
+async def test_jygyldyk_kind_filter(client, session):
+    await make_mall(session)
+    await make_mall(session, "Jygyldyk", kind="jygyldyk")
+    r = await client.get("/api/v1/malls", params={"kind": "jygyldyk"})
+    assert [(m["name_ru"], m["kind"]) for m in r.json()] == [("Jygyldyk", "jygyldyk")]
+
+
+async def test_kind_change_to_jygyldyk_blocked_by_bazaar_shops(client, session):
+    h = auth_headers(await make_admin(session))
+    bazaar = await make_mall(session, "Rows", kind="bazaar")
+    await make_shop(session, "Y", mall=bazaar, row="3")
+    r = await client.patch(f"/api/v1/admin/malls/{bazaar.id}", json={"kind": "jygyldyk"}, headers=h)
+    assert r.status_code == 409
+    assert r.json()["detail"] == "mall_has_shops_of_other_kind"

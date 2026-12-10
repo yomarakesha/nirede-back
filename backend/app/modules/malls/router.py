@@ -10,7 +10,7 @@ router = APIRouter(prefix="/malls", tags=["malls"])
 
 @router.get("")
 async def list_malls(session: SessionDep, kind: MallKind | None = None) -> list[MallListItem]:
-    """Places: malls and bazaars ("Места"); `kind` filters the tiles "ТЦ" / "Базары"."""
+    """Places ("Места"); `kind` filters the tiles "ТЦ" / "Базары" / "Толкучки"."""
     stmt = service.public_malls().order_by(Mall.sort_order, Mall.id)
     if kind is not None:
         stmt = stmt.where(Mall.kind == kind)

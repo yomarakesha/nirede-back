@@ -1382,6 +1382,12 @@
                   "description": ""
                 },
                 {
+                  "key": "sector",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
                   "key": "category_id",
                   "value": "{{category_id}}",
                   "disabled": true,

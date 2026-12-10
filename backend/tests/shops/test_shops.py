@@ -92,11 +92,20 @@ async def test_create_requires_location(client, session, locations):
         ("mall", {"floor": 1}, "number_required"),
         ("rows", {"number": "32"}, "row_required"),
         ("rows", {"row": "14", "floor": 1, "number": "32"}, "floor_not_allowed"),
+        ("rows", {"row": "14", "sector": "B", "number": "32"}, "sector_not_allowed"),
+        ("mall", {"floor": 1, "sector": "B", "number": "1"}, "sector_not_allowed"),
+        ("jygyldyk", {"number": "12"}, "sector_required"),
+        ("jygyldyk", {"sector": "B"}, "number_required"),
+        ("jygyldyk", {"sector": "B", "floor": 1, "number": "12"}, "floor_not_allowed"),
+        ("jygyldyk", {"sector": "B", "row": "3", "number": "12"}, "row_not_allowed"),
     ],
 )
 async def test_location_rules(client, session, which, extra, detail):
     h, mall, rows, _ = await _setup(session)
-    target = mall if which == "mall" else rows
+    if which == "jygyldyk":
+        target = await make_mall(session, "Jygyldyk", kind="jygyldyk")
+    else:
+        target = mall if which == "mall" else rows
     r = await client.post(
         "/api/v1/admin/shops",
         json={"name": "X", "locations": [{"mall_id": target.id, **extra}]},
@@ -104,6 +113,17 @@ async def test_location_rules(client, session, which, extra, detail):
     )
     assert r.status_code == 422
     assert r.json()["detail"] == detail
+
+
+async def test_jygyldyk_location(client, session):
+    h, *_ = await _setup(session)
+    market = await make_mall(session, "Jygyldyk", kind="jygyldyk")
+    body = {"name": "X", "locations": [{"mall_id": market.id, "sector": "B", "number": "12"}]}
+    r = await client.post("/api/v1/admin/shops", json=body, headers=h)
+    assert r.status_code == 201, r.text
+    [loc] = r.json()["locations"]
+    assert loc["mall"]["kind"] == "jygyldyk"
+    assert (loc["sector"], loc["number"], loc["floor"], loc["row"]) == ("B", "12", None, None)
 
 
 async def test_any_bad_location_rejects_shop(client, session):

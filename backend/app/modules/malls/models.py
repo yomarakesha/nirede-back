@@ -8,14 +8,24 @@ from app.db import Base, TimestampMixin, str_enum
 
 
 class MallKind(StrEnum):
-    """A mall has floors and shop numbers; a bazaar has rows and places."""
+    """How shops inside are addressed: see PLACE_FIELD."""
 
     mall = "mall"
     bazaar = "bazaar"
+    jygyldyk = "jygyldyk"  # Толкучка: a flea market split into sectors
+
+
+# ShopLocation field that, together with `number`, addresses a shop in each kind of place:
+# mall: floor 2, shop 214; bazaar: row 14, place 32; jygyldyk: sector B, place 12.
+PLACE_FIELD: dict[MallKind, str] = {
+    MallKind.mall: "floor",
+    MallKind.bazaar: "row",
+    MallKind.jygyldyk: "sector",
+}
 
 
 class Mall(TimestampMixin, Base):
-    """A place with many shops: a shopping mall or a bazaar."""
+    """A place with many shops: a shopping mall, a bazaar or a jygyldyk (толкучка)."""
 
     __tablename__ = "malls"
 

@@ -469,7 +469,7 @@
           "malls"
         ],
         "summary": "List Malls",
-        "description": "Places: malls and bazaars (\"Места\"); `kind` filters the tiles \"ТЦ\" / \"Базары\".",
+        "description": "Places (\"Места\"); `kind` filters the tiles \"ТЦ\" / \"Базары\" / \"Толкучки\".",
         "operationId": "list_malls_api_v1_malls_get",
         "parameters": [
           {
@@ -1178,6 +1178,79 @@
         }
       }
     },
+    "/api/v1/shops/standalone": {
+      "get": {
+        "tags": [
+          "shops"
+        ],
+        "summary": "Standalone Shops",
+        "description": "Shops outside malls and bazaars: in a house or their own building.\n\nEach shop is listed with its standalone addresses only; premium shops come first.",
+        "operationId": "standalone_shops_api_v1_shops_standalone_get",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ShopBrief_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shops/{shop_id}": {
       "get": {
         "tags": [
@@ -1272,6 +1345,22 @@
                 }
               ],
               "title": "Row"
+            }
+          },
+          {
+            "name": "sector",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sector"
             }
           },
           {
@@ -3939,6 +4028,18 @@
             ],
             "title": "Row"
           },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 16
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
+          },
           "number": {
             "anyOf": [
               {
@@ -3999,7 +4100,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "LocationIn",
-        "description": "A place in a mall (floor + number), in a bazaar (row + number), or a standalone address.\n\nA standalone shop needs its pin (lat and lng)."
+        "description": "A place in a mall (floor + number), in a bazaar (row + number), in a jygyldyk\n(sector + number), or a standalone address.\n\nA standalone shop needs its pin (lat and lng)."
       },
       "LocationOut": {
         "properties": {
@@ -4038,6 +4139,17 @@
               }
             ],
             "title": "Row"
+          },
+          "sector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sector"
           },
           "number": {
             "anyOf": [
@@ -4090,6 +4202,7 @@
           "mall",
           "floor",
           "row",
+          "sector",
           "number",
           "address",
           "lat",
@@ -4575,10 +4688,11 @@
         "type": "string",
         "enum": [
           "mall",
-          "bazaar"
+          "bazaar",
+          "jygyldyk"
         ],
         "title": "MallKind",
-        "description": "A mall has floors and shop numbers; a bazaar has rows and places."
+        "description": "How shops inside are addressed: see PLACE_FIELD."
       },
       "MallListItem": {
         "properties": {

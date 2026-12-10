@@ -78,7 +78,8 @@ class ShopFields(PatchModel):
 
 
 class LocationIn(BaseModel):
-    """A place in a mall (floor + number), in a bazaar (row + number), or a standalone address.
+    """A place in a mall (floor + number), in a bazaar (row + number), in a jygyldyk
+    (sector + number), or a standalone address.
 
     A standalone shop needs its pin (lat and lng).
     """
@@ -88,6 +89,7 @@ class LocationIn(BaseModel):
     mall_id: int | None = None
     floor: int | None = Field(default=None, ge=0, le=500)
     row: str | None = Field(default=None, max_length=16)
+    sector: str | None = Field(default=None, max_length=16)
     number: str | None = Field(default=None, max_length=16)
     address: str | None = Field(default=None, max_length=255)
     lat: Decimal | None = Lat
@@ -163,6 +165,7 @@ class LocationOut(BaseModel):
     mall: MallRef | None
     floor: int | None
     row: str | None
+    sector: str | None
     number: str | None
     address: str | None
     # The pin: the shop's own for a standalone shop, the mall's for a place in a mall.

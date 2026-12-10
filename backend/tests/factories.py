@@ -71,6 +71,7 @@ async def make_shop(
     mall=None,
     floor=None,
     row=None,
+    sector=None,
     number=None,
     categories=(),
     premium: bool = False,
@@ -85,7 +86,7 @@ async def make_shop(
     shop = Shop(name=name, **kw)
     session.add(shop)
     await session.flush()
-    await add_location(session, shop, mall=mall, floor=floor, row=row, number=number)
+    await add_location(session, shop, mall=mall, floor=floor, row=row, sector=sector, number=number)
     for cat in categories:
         await session.execute(shop_categories.insert().values(shop_id=shop.id, category_id=cat.id))
     if premium:
@@ -103,9 +104,17 @@ async def make_shop(
 
 
 async def add_location(
-    session, shop, *, mall=None, floor=None, row=None, number=None, address="ул. Гёроглы, 1"
+    session,
+    shop,
+    *,
+    mall=None,
+    floor=None,
+    row=None,
+    sector=None,
+    number=None,
+    address="ул. Гёроглы, 1",
 ):
-    """A place in `mall` (floor for a mall, row for a bazaar) or a standalone address."""
+    """A place in `mall` (floor / row / sector by its kind) or a standalone address."""
     from decimal import Decimal
 
     from sqlalchemy import func, select
@@ -114,9 +123,16 @@ async def add_location(
 
     position = await session.scalar(select(func.count()).where(ShopLocation.shop_id == shop.id))
     if mall is not None:
-        if floor is None and row is None:
-            floor, row = (1, None) if mall.kind == "mall" else (None, "1")
-        loc = ShopLocation(mall_id=mall.id, floor=floor, row=row, number=number or "1")
+        if floor is None and row is None and sector is None:
+            if mall.kind == "mall":
+                floor = 1
+            elif mall.kind == "bazaar":
+                row = "1"
+            else:
+                sector = "A"
+        loc = ShopLocation(
+            mall_id=mall.id, floor=floor, row=row, sector=sector, number=number or "1"
+        )
     else:
         loc = ShopLocation(address=address, lat=Decimal("37.9"), lng=Decimal("58.4"))
     loc.shop_id = shop.id

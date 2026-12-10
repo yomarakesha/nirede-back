@@ -10,7 +10,7 @@ from app.enums import ModerationStatus, UserRole
 from app.modules.categories.models import Category
 from app.modules.categories.schemas import CategoryBrief
 from app.modules.categories.service import ancestors_map
-from app.modules.malls.models import Mall, MallKind
+from app.modules.malls.models import PLACE_FIELD, Mall
 from app.modules.malls.schemas import MallRef
 from app.modules.shops.models import (
     Shop,
@@ -51,6 +51,7 @@ def located(
     mall_id: int | None = None,
     floor: int | None = None,
     row: str | None = None,
+    sector: str | None = None,
     standalone: bool = False,
     public: bool = True,
 ):
@@ -67,6 +68,7 @@ def located(
         (ShopLocation.mall_id, mall_id),
         (ShopLocation.floor, floor),
         (ShopLocation.row, row),
+        (ShopLocation.sector, sector),
     ):
         if value is not None:
             stmt = stmt.where(column == value)
@@ -99,20 +101,16 @@ async def _to_location(session: AsyncSession, data: LocationIn, position: int) -
         if mall is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "mall_not_found")
         loc.address = loc.lat = loc.lng = None
-        if mall.kind == MallKind.mall:
-            if loc.floor is None:
-                raise _invalid("floor_required")
-            if loc.row is not None:
-                raise _invalid("row_not_allowed")
-        else:
-            if not loc.row:
-                raise _invalid("row_required")
-            if loc.floor is not None:
-                raise _invalid("floor_not_allowed")
+        needed = PLACE_FIELD[mall.kind]
+        if getattr(loc, needed) in (None, ""):
+            raise _invalid(f"{needed}_required")
+        for other in PLACE_FIELD.values():
+            if other != needed and getattr(loc, other) is not None:
+                raise _invalid(f"{other}_not_allowed")
         if not loc.number:
             raise _invalid("number_required")
     else:
-        loc.floor = loc.row = loc.number = None
+        loc.floor = loc.row = loc.sector = loc.number = None
         if not loc.address:
             raise _invalid("address_required")
         if loc.lat is None or loc.lng is None:
@@ -317,6 +315,7 @@ async def _locations_by_shop(
                 mall=mall,
                 floor=loc.floor,
                 row=loc.row,
+                sector=loc.sector,
                 number=loc.number,
                 address=loc.address,
                 lat=mall.lat if mall else loc.lat,
