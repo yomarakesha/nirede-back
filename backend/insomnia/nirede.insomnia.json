@@ -744,6 +744,45 @@
       "metaSortKey": 600
     },
     {
+      "_id": "req_5d51c631e5c0ad39",
+      "_type": "request",
+      "parentId": "fld_33d7db68450245dc",
+      "name": "GET /shops/standalone",
+      "description": "Standalone Shops",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/shops/standalone",
+      "parameters": [
+        {
+          "name": "category_id",
+          "value": "{{ _.category_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
       "_id": "req_757dd408b52bb89b",
       "_type": "request",
       "parentId": "fld_33d7db68450245dc",
@@ -761,7 +800,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 0
+      "metaSortKey": 1
     },
     {
       "_id": "req_4cdbf364fa1b4340",
@@ -800,7 +839,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 1
+      "metaSortKey": 2
     },
     {
       "_id": "fld_cdea8c02ddc99a2e",

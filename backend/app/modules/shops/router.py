@@ -1,15 +1,40 @@
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
+from app.crud import paginate
 from app.deps import OptionalUser, SessionDep
 from app.modules.categories.service import subtree_ids
 from app.modules.malls.service import get_mall_or_404
 from app.modules.shops import service
 from app.modules.shops.models import Shop, shop_categories
-from app.modules.shops.schemas import MallShopsOut, ShopDetail
+from app.modules.shops.schemas import MallShopsOut, ShopBrief, ShopDetail
 from app.modules.users.favorites import is_favorite
+from app.pagination import Page, PageDep
 
 router = APIRouter(tags=["shops"])
+
+
+def _in_category_subtree(ids: list[int]):
+    return Shop.id.in_(
+        select(shop_categories.c.shop_id).where(shop_categories.c.category_id.in_(ids))
+    )
+
+
+# Declared before /shops/{shop_id}, which would otherwise catch "standalone" and answer 422.
+@router.get("/shops/standalone")
+async def standalone_shops(
+    session: SessionDep, page: PageDep, category_id: int | None = None
+) -> Page[ShopBrief]:
+    """Shops outside malls and bazaars: in a house or their own building.
+
+    Each shop is listed with its standalone addresses only; premium shops come first.
+    """
+    stmt = service.public_shops().where(service.located(standalone=True))
+    if category_id is not None:
+        stmt = stmt.where(_in_category_subtree(await subtree_ids(session, category_id)))
+    shops, total = await paginate(session, service.order_premium_first(stmt), page)
+    briefs = await service.load_briefs(session, shops)
+    return Page(items=[service.only_mall(b, None) for b in briefs], total=total)
 
 
 @router.get("/shops/{shop_id}")
@@ -30,12 +55,7 @@ async def mall_shops(
     await get_mall_or_404(session, mall_id, public=True)
     stmt = service.public_shops().where(service.located(mall_id=mall_id, floor=floor, row=row))
     if category_id is not None:
-        ids = await subtree_ids(session, category_id)
-        stmt = stmt.where(
-            Shop.id.in_(
-                select(shop_categories.c.shop_id).where(shop_categories.c.category_id.in_(ids))
-            )
-        )
+        stmt = stmt.where(_in_category_subtree(await subtree_ids(session, category_id)))
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     shops = list(await session.scalars(service.order_premium_first(stmt)))
     briefs = await service.load_briefs(session, shops)

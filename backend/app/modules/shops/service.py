@@ -51,10 +51,16 @@ def located(
     mall_id: int | None = None,
     floor: int | None = None,
     row: str | None = None,
+    standalone: bool = False,
     public: bool = True,
 ):
-    """SQL boolean: the shop has a location matching the filters (a visible one if `public`)."""
+    """SQL boolean: the shop has a location matching the filters (a visible one if `public`).
+
+    With `standalone`, only locations outside any mall or bazaar count.
+    """
     stmt = select(ShopLocation.id).where(ShopLocation.shop_id == Shop.id)
+    if standalone:
+        stmt = stmt.where(ShopLocation.mall_id.is_(None))
     if public:
         stmt = _visible(stmt)
     for column, value in (
