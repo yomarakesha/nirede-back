@@ -28,7 +28,43 @@ uv run uvicorn app.main:app --reload
 - Тестовый вход на время разработки: `TEST_LOGIN_PHONE` + `TEST_LOGIN_CODE` в `.env` — этот номер входит
   с фиксированным кодом, без SMS и лимитов. На проде с реальными пользователями уберите.
 
-Всё в Docker: `docker compose up --build` (API на :8000, миграции применяются при старте).
+## Запуск в Docker
+
+Нужны Docker и Docker Compose v2. Команды запускайте из папки `backend/`.
+
+```bash
+cp .env.example .env                  # поменяйте JWT_SECRET; DATABASE_URL для контейнера задаёт compose
+docker compose up -d --build          # Postgres + API; миграции применяются при старте API
+docker compose exec api python -m app.cli create-admin +99365123456
+docker compose exec api python -m app.cli seed      # демо-данные (по желанию)
+```
+
+- API: http://localhost:8000, Swagger: http://localhost:8000/docs.
+- Postgres снаружи доступен на `localhost:5433` (пользователь/пароль/база `nirede`).
+- Фото хранятся в volume `media`, база — в volume `pgdata`.
+- За reverse proxy (nginx и т.п.) задайте в `.env` `FORWARDED_ALLOW_IPS=<IP прокси>`, чтобы uvicorn
+  доверял его `X-Forwarded-*`. Значение `*` не ставьте, пока порт 8000 открыт наружу: клиент подделает IP.
+
+Полезные команды:
+
+```bash
+docker compose logs -f api                                # логи API (там же SMS-коды при SMS_DEBUG_LOG=true)
+docker compose ps                                         # статус контейнеров
+docker compose up -d --build api                          # пересобрать и перезапустить API после изменений кода
+docker compose exec api python -m app.cli announce-due    # разослать отложенные акции
+docker compose exec db psql -U nirede nirede              # консоль Postgres
+docker compose down                                       # остановить
+docker compose down -v                                    # остановить и удалить данные (база и фото)
+```
+
+Только образ API, без compose (база уже где-то есть):
+
+```bash
+docker build -t nirede-api .
+docker run -d --name nirede-api -p 8000:8000 --env-file .env \
+  -e DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@HOST:5432/nirede \
+  -v nirede-media:/app/media nirede-api
+```
 
 ## Postman
 

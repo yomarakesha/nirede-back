@@ -17,3 +17,13 @@ docker compose up -d db
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
 ```
+
+Или целиком в Docker (API на http://localhost:8000):
+
+```bash
+cd backend
+cp .env.example .env
+docker compose up -d --build
+```
+
+Подробнее — раздел «Запуск в Docker» в `backend/README.md`.

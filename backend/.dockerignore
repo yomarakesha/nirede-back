@@ -1,5 +1,11 @@
 .venv
 .git
 .superpowers
+.pytest_cache
+.ruff_cache
+**/__pycache__
 media
 .env
+docs
+insomnia
+postman
