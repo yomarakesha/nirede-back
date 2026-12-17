@@ -685,6 +685,20 @@
                 "v1",
                 "me",
                 "reviews"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                }
               ]
             },
             "description": "My Reviews"
@@ -908,6 +922,56 @@
               ]
             },
             "description": "Clear History"
+          }
+        },
+        {
+          "name": "POST /me/search-history/import",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/me/search-history/import",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "me",
+                "search-history",
+                "import"
+              ]
+            },
+            "description": "Import History",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"queries\": [\n    \"пальто\",\n    \"сумка\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
@@ -3304,6 +3368,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -3326,7 +3394,16 @@
                 }
               ]
             },
-            "description": "Approve"
+            "description": "Approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"written_at\": \"2026-11-23T10:00:00+05:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

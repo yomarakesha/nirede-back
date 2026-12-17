@@ -7,7 +7,7 @@ from app.deps import AdminUser, SessionDep
 from app.enums import ModerationStatus
 from app.modules.reviews import service
 from app.modules.reviews.models import ShopReview
-from app.modules.reviews.schemas import MyReviewOut
+from app.modules.reviews.schemas import MyReviewOut, ReviewApproveIn
 from app.modules.shops.schemas import ReviewIn
 from app.pagination import Page, PageDep
 
@@ -32,8 +32,12 @@ async def list_reviews(
 
 
 @router.post("/{review_id}/approve")
-async def approve(review_id: int, _: AdminUser, session: SessionDep) -> MyReviewOut:
+async def approve(
+    review_id: int, body: ReviewApproveIn, _: AdminUser, session: SessionDep
+) -> MyReviewOut:
+    """Publish the review the admin read; `409 review_changed` if it was rewritten since."""
     review = await service.get_review_or_404(session, review_id, lock=True)
+    service.check_unchanged(review, body.written_at)
     await service.set_status(session, review, ModerationStatus.approved)
     return (await service.to_full(session, [review]))[0]
 

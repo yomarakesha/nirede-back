@@ -1,5 +1,7 @@
+from datetime import datetime
+
 from fastapi import HTTPException, status
-from sqlalchemy import delete
+from sqlalchemy import delete, func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,7 +38,11 @@ async def save_review(
     review = await session.scalar(
         insert(ShopReview)
         .values(shop_id=shop_id, user_id=user.id, **values)
-        .on_conflict_do_update(index_elements=["shop_id", "user_id"], set_=values)
+        .on_conflict_do_update(
+            index_elements=["shop_id", "user_id"],
+            # An upsert bypasses the ORM's onupdate.
+            set_={**values, "updated_at": func.now()},
+        )
         .returning(ShopReview)
         .execution_options(populate_existing=True)
     )
@@ -49,6 +55,12 @@ async def delete_own_review(session: AsyncSession, user: User, shop_id: int) -> 
         delete(ShopReview).where(ShopReview.shop_id == shop_id, ShopReview.user_id == user.id)
     )
     await session.commit()
+
+
+def check_unchanged(review: ShopReview, written_at: datetime) -> None:
+    """The author may rewrite a pending review while the admin is reading it."""
+    if review.written_at != written_at:
+        raise HTTPException(status.HTTP_409_CONFLICT, "review_changed")
 
 
 async def set_status(

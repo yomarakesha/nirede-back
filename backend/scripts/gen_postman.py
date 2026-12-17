@@ -108,6 +108,7 @@ EXAMPLES: dict[tuple[str, str], Any] = {
     },
     ("PATCH", "/api/v1/admin/shops/{shop_id}"): {"phones": ["+99365000000"]},
     ("POST", "/api/v1/me/search-history"): {"queries": ["женское пальто", "обувь"]},
+    ("POST", "/api/v1/me/search-history/import"): {"queries": ["пальто", "сумка"]},
     ("PUT", "/api/v1/me/reviews/{shop_id}"): {"rating": 5, "text": "Хороший выбор пальто"},
     ("POST", "/api/v1/admin/reviews/{review_id}/reject"): {"comment": "Реклама"},
     ("POST", "/api/v1/admin/shops/{shop_id}/reject"): {"comment": "Не дозвонились"},

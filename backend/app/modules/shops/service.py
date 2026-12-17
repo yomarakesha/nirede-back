@@ -132,15 +132,25 @@ async def _set_categories(session: AsyncSession, shop: Shop, ids: list[int]) -> 
 
 
 async def _set_main_category(session: AsyncSession, shop: Shop, main_id: int | None) -> None:
-    """Call after the categories are set: the main one must be a root above one of them."""
-    if main_id is not None:
-        ids = await session.scalars(
-            select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop.id)
-        )
-        paths = await ancestors_map(session, list(ids))
-        if main_id not in {path[0].id for path in paths.values()}:
-            raise _invalid("main_category_not_sold_by_shop")
+    """Call after the categories are set. `None` picks the root of the first category.
+
+    The result is stored, so reordering the catalog does not move shops between groups.
+    """
+    cats = await _categories_by_shop(session, [shop.id])
+    roots = [r.id for r in (await _active_roots(session, cats)).get(shop.id, [])]
+    if main_id is None:
+        main_id = roots[0] if roots else None
+    elif main_id not in roots:
+        raise _invalid("main_category_not_sold_by_shop")
     shop.main_category_id = main_id
+
+
+async def _refresh_main_category(session: AsyncSession, shop: Shop) -> None:
+    """After a change of categories: keep the main one while the shop still sells under it."""
+    cats = await _categories_by_shop(session, [shop.id])
+    roots = {r.id for r in (await _active_roots(session, cats)).get(shop.id, [])}
+    if shop.main_category_id not in roots:
+        await _set_main_category(session, shop, None)
 
 
 async def _set_photos(session: AsyncSession, shop: Shop, paths: list[str]) -> None:
@@ -165,6 +175,8 @@ async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> N
         await _set_categories(session, shop, category_ids)
     if set_main:
         await _set_main_category(session, shop, main_category_id)
+    elif category_ids is not None:
+        await _refresh_main_category(session, shop)
     if photos is not None:
         await _set_photos(session, shop, photos)
     if locations is not None:
@@ -264,24 +276,33 @@ async def _categories_by_shop(
     return result
 
 
-async def _main_categories(
-    session: AsyncSession, shops: list[Shop], cats: dict[int, list[CategoryBrief]]
-) -> dict[int, CategoryBrief]:
-    """Per shop: the root its owner chose, else the root above its first category.
-
-    A chosen root the shop no longer sells under is ignored; an inactive root is hidden.
-    """
+async def _active_roots(
+    session: AsyncSession, cats: dict[int, list[CategoryBrief]]
+) -> dict[int, list[Category]]:
+    """Per shop: the active roots above its categories, in the order of the categories."""
     ids = {c.id for items in cats.values() for c in items}
     if not ids:
         return {}
     paths = await ancestors_map(session, list(ids))
+    return {
+        shop_id: [paths[c.id][0] for c in items if paths[c.id][0].is_active]
+        for shop_id, items in cats.items()
+    }
+
+
+async def _main_categories(
+    session: AsyncSession, shops: list[Shop], cats: dict[int, list[CategoryBrief]]
+) -> dict[int, CategoryBrief]:
+    """Per shop: its stored main category.
+
+    When that one was hidden or moved in the catalog since, the first active root is shown.
+    """
+    all_roots = await _active_roots(session, cats)
     result = {}
     for shop in shops:
-        roots = [paths[c.id][0] for c in cats.get(shop.id, [])]
-        if not roots:
-            continue
-        main = next((r for r in roots if r.id == shop.main_category_id), roots[0])
-        if main.is_active:
+        roots = all_roots.get(shop.id)
+        if roots:
+            main = next((r for r in roots if r.id == shop.main_category_id), roots[0])
             result[shop.id] = CategoryBrief.model_validate(main)
     return result
 

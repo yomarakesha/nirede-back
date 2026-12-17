@@ -17,8 +17,8 @@ def _alembic(url: str, *args: str) -> subprocess.CompletedProcess:
     )
 
 
-async def test_bazaar_shops_move_to_a_mall_address():
-    """c9e2f4a7b315: row/sector + place becomes floor 1 + "B-8"."""
+async def test_data_migrations():
+    """c9e2f4a7b315: row/sector + place becomes floor 1 + "B-8". a7d2e9c4b186: main category."""
     base = get_settings().test_database_url
     admin = create_async_engine(base, isolation_level="AUTOCOMMIT")
     name = f"{DB}_malls"
@@ -44,6 +44,29 @@ async def test_bazaar_shops_move_to_a_mall_address():
                     " VALUES ('X', '{}', true, 'approved')"
                 )
             )
+            # Roots: hidden (first in order), b, a. The shop sells under all three.
+            await conn.execute(
+                text(
+                    "INSERT INTO categories (name_ru, name_tk, slug, sort_order, is_active)"
+                    " VALUES ('a', 'a', 'a', 0, true), ('b', 'b', 'b', 0, true),"
+                    " ('hidden', 'h', 'hidden', 0, false)"
+                )
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO categories"
+                    " (name_ru, name_tk, slug, sort_order, is_active, parent_id)"
+                    " SELECT 'kid', 'kid', slug || '-kid',"
+                    " CASE slug WHEN 'hidden' THEN 0 WHEN 'b' THEN 1 ELSE 2 END, true, id"
+                    " FROM categories"
+                )
+            )
+            await conn.execute(
+                text(
+                    "INSERT INTO shop_categories (shop_id, category_id)"
+                    " SELECT s.id, c.id FROM shops s, categories c WHERE c.parent_id IS NOT NULL"
+                )
+            )
             await conn.execute(
                 text(
                     "INSERT INTO shop_locations (shop_id, position, mall_id, floor, row, sector,"
@@ -67,6 +90,13 @@ async def test_bazaar_shops_move_to_a_mall_address():
                 ("jygyldyk", 1, "C-8"),
                 ("mall", 3, "8"),
             ]
+        up = _alembic(url, "upgrade", "a7d2e9c4b186")
+        assert up.returncode == 0, up.stderr
+        async with db.connect() as conn:
+            main = await conn.scalar(
+                text("SELECT c.slug FROM shops s JOIN categories c ON c.id = s.main_category_id")
+            )
+            assert main == "b"
     finally:
         await db.dispose()
         async with admin.connect() as conn:

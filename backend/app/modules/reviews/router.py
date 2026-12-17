@@ -28,13 +28,14 @@ async def shop_reviews(shop_id: int, session: SessionDep, page: PageDep) -> Page
 
 
 @me_router.get("")
-async def my_reviews(user: CurrentUser, session: SessionDep) -> list[MyReviewOut]:
+async def my_reviews(user: CurrentUser, session: SessionDep, page: PageDep) -> Page[MyReviewOut]:
     stmt = (
         select(ShopReview)
         .where(ShopReview.user_id == user.id)
         .order_by(ShopReview.written_at.desc(), ShopReview.id.desc())
     )
-    return await service.to_full(session, list(await session.scalars(stmt)))
+    reviews, total = await paginate(session, stmt, page)
+    return Page(items=await service.to_full(session, reviews), total=total)
 
 
 @me_router.put("/{shop_id}")

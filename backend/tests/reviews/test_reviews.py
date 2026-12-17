@@ -15,8 +15,16 @@ async def _write(client, shop, user, rating=5, text=None):
     return r.json()
 
 
+async def _send_approve(client, w, review):
+    return await client.post(
+        f"/api/v1/admin/reviews/{review['id']}/approve",
+        json={"written_at": review["written_at"]},
+        headers=w.ah,
+    )
+
+
 async def _approve(client, w, review):
-    r = await client.post(f"/api/v1/admin/reviews/{review['id']}/approve", headers=w.ah)
+    r = await _send_approve(client, w, review)
     assert r.status_code == 200, r.text
 
 
@@ -43,7 +51,7 @@ async def test_review_is_public_after_approval(client, session, seller_world):
         ("Мерген", 4, "Хорошие пальто")
     ]
     assert rating == (4.0, 1)
-    r = await client.post(f"/api/v1/admin/reviews/{review['id']}/approve", headers=w.ah)
+    r = await _send_approve(client, w, review)
     assert (r.status_code, r.json()["detail"]) == (409, "already_reviewed")
 
 
@@ -69,6 +77,17 @@ async def test_change_replaces_and_returns_to_moderation(client, session, seller
     assert (await _public(client, w.shop))[1] == (None, 0)
 
 
+async def test_text_changed_while_admin_reads_is_not_published(client, session, seller_world):
+    w = seller_world
+    user = await make_user(session)
+    seen = await _write(client, w.shop, user, 5, "Хороший магазин")
+    changed = await _write(client, w.shop, user, 1, "Брань")
+    r = await _send_approve(client, w, seen)
+    assert (r.status_code, r.json()["detail"]) == (409, "review_changed")
+    assert (await _public(client, w.shop))[0]["total"] == 0
+    await _approve(client, w, changed)
+
+
 async def test_phone_is_never_shown(client, session, seller_world):
     w = seller_world
     user = await make_user(session)
@@ -86,7 +105,9 @@ async def test_rejected_review_keeps_comment_for_author(client, session, seller_
         f"/api/v1/admin/reviews/{review['id']}/reject", json={"comment": "реклама"}, headers=w.ah
     )
     assert r.status_code == 200
-    [mine] = (await client.get("/api/v1/me/reviews", headers=auth_headers(user))).json()
+    body = (await client.get("/api/v1/me/reviews", headers=auth_headers(user))).json()
+    assert body["total"] == 1
+    [mine] = body["items"]
     assert (mine["status"], mine["admin_comment"]) == ("rejected", "реклама")
     assert (await _public(client, w.shop))[0]["total"] == 0
 
@@ -96,7 +117,7 @@ async def test_delete_by_author_and_admin(client, session, seller_world):
     user = await make_user(session)
     await _write(client, w.shop, user)
     assert (await client.delete(_mine(w.shop), headers=auth_headers(user))).status_code == 204
-    assert (await client.get("/api/v1/me/reviews", headers=auth_headers(user))).json() == []
+    assert (await client.get("/api/v1/me/reviews", headers=auth_headers(user))).json()["total"] == 0
     review = await _write(client, w.shop, user)
     await _approve(client, w, review)
     url = f"/api/v1/admin/reviews/{review['id']}"

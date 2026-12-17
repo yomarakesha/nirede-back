@@ -5,12 +5,10 @@ from fastapi import APIRouter, HTTPException, Query, status
 from app.deps import CurrentUser, SessionDep
 from app.modules.search import history, service
 from app.modules.search.schemas import (
-    MIN_QUERY,
     SearchHistoryIn,
     SearchHistoryOut,
     SearchOut,
     SuggestOut,
-    normalize_query,
 )
 
 router = APIRouter(prefix="/search", tags=["search"])
@@ -18,8 +16,8 @@ me_router = APIRouter(prefix="/me/search-history", tags=["me"])
 
 
 def _query(q: str) -> str:
-    q = normalize_query(q)
-    if len(q) < MIN_QUERY:
+    q = service.normalize_query(q)
+    if len(q) < 2:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "query_too_short")
     return q
 
@@ -61,8 +59,17 @@ async def get_history(user: CurrentUser, session: SessionDep) -> list[SearchHist
 async def add_to_history(
     body: SearchHistoryIn, user: CurrentUser, session: SessionDep
 ) -> list[SearchHistoryOut]:
-    """Add a query after a search; after sign-in, send the list kept on the phone."""
-    await history.add_queries(session, user, body.queries)
+    """Add a query after a search; a repeated one moves to the top."""
+    await history.add_queries(session, user, [_query(q) for q in body.queries])
+    return await _history(session, user)
+
+
+@me_router.post("/import")
+async def import_history(
+    body: SearchHistoryIn, user: CurrentUser, session: SessionDep
+) -> list[SearchHistoryOut]:
+    """Once after sign-in: the guest's list from the phone goes below the saved queries."""
+    await history.import_queries(session, user, [_query(q) for q in body.queries])
     return await _history(session, user)
 
 

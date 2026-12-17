@@ -66,8 +66,7 @@ class Shop(TimestampMixin, Base):
         BigInteger, ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
 
-    # Root category the owner chose ("Одежда"). None, or a root the shop no longer sells under:
-    # the root of its first category is shown instead.
+    # Root category ("Одежда"): the owner's choice, else the root of the first category.
     main_category_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("categories.id", ondelete="SET NULL"), index=True
     )

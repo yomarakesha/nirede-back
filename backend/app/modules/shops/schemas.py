@@ -185,8 +185,7 @@ class ShopBrief(BaseModel):
     locations: list[LocationOut]
     is_premium: bool
     categories: list[CategoryBrief]
-    # The root category the owner chose, else the root of the shop's first category
-    # ("Одежда"): the group in favorites, the map marker.
+    # A root category ("Одежда"): the group in favorites, the map marker.
     main_category: CategoryBrief | None
     promotion: PromotionBadge | None = None
     # Average of the approved reviews (1.0–5.0), null without reviews.

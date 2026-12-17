@@ -1,25 +1,13 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.modules.categories.schemas import CategoryBrief
 from app.modules.malls.schemas import MallListItem
 from app.modules.shops.schemas import ShopBrief
 
 HISTORY_LIMIT = 20
-MIN_QUERY = 2
-
-
-def normalize_query(q: str) -> str:
-    return " ".join(q.lower().split())
-
-
-def _history_query(q: str) -> str:
-    q = normalize_query(q)
-    if len(q) < MIN_QUERY:
-        raise ValueError("query_too_short")
-    return q
 
 
 class CategorySuggestion(CategoryBrief):
@@ -58,12 +46,12 @@ class SearchOut(BaseModel):
 
 
 class SearchHistoryIn(BaseModel):
-    """One query after a search, or the whole list kept on the phone right after sign-in."""
+    """One query after a search, or the list kept on the phone for the import."""
 
     model_config = ConfigDict(extra="forbid")
 
     # Newest first.
-    queries: list[Annotated[str, Field(max_length=100), AfterValidator(_history_query)]] = Field(
+    queries: list[Annotated[str, Field(max_length=100)]] = Field(
         min_length=1, max_length=HISTORY_LIMIT
     )
 

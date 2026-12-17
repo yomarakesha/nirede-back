@@ -5,6 +5,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin
 
+QUERY_MAX = 100
+
 
 class SearchHistory(TimestampMixin, Base):
     """What a signed-in user searched for. A guest's history stays on the phone."""
@@ -14,5 +16,5 @@ class SearchHistory(TimestampMixin, Base):
 
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
     # Normalised like the search itself: lower case, single spaces.
-    query: Mapped[str] = mapped_column(String(100))
+    query: Mapped[str] = mapped_column(String(QUERY_MAX))
     searched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

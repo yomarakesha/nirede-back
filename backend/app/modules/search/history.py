@@ -1,12 +1,12 @@
 """Search history of a signed-in user: the last HISTORY_LIMIT different queries."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.search.models import SearchHistory
+from app.modules.search.models import QUERY_MAX, SearchHistory
 from app.modules.search.schemas import HISTORY_LIMIT
 from app.modules.users.models import User
 from app.timeutil import utcnow
@@ -24,21 +24,18 @@ async def list_history(session: AsyncSession, user: User) -> list[SearchHistory]
     return list(await session.scalars(stmt, execution_options={"populate_existing": True}))
 
 
-async def add_queries(session: AsyncSession, user: User, queries: list[str]) -> None:
-    """`queries` are newest first; a repeated query moves to the top. Older ones are dropped."""
-    now = utcnow()
-    # ON CONFLICT cannot touch one row twice, so repeats are removed first.
-    rows = [
-        # A microsecond apart keeps the order of an imported list.
-        {"user_id": user.id, "query": q, "searched_at": now - timedelta(microseconds=i)}
-        for i, q in enumerate(dict.fromkeys(queries))
+def _rows(user: User, queries: list[str], newest: datetime) -> list[dict]:
+    """Rows for `queries` (newest first), a microsecond apart to keep their order."""
+    # Lower-casing can lengthen a string ("İ"), so cut to the column size, then drop repeats:
+    # ON CONFLICT cannot touch one row twice.
+    unique = dict.fromkeys(q[:QUERY_MAX] for q in queries)
+    return [
+        {"user_id": user.id, "query": q, "searched_at": newest - timedelta(microseconds=i)}
+        for i, q in enumerate(unique)
     ]
-    stmt = insert(SearchHistory).values(rows)
-    await session.execute(
-        stmt.on_conflict_do_update(
-            index_elements=["user_id", "query"], set_={"searched_at": stmt.excluded.searched_at}
-        )
-    )
+
+
+async def _trim(session: AsyncSession, user: User) -> None:
     keep = (
         select(SearchHistory.id)
         .where(SearchHistory.user_id == user.id)
@@ -50,6 +47,32 @@ async def add_queries(session: AsyncSession, user: User, queries: list[str]) -> 
         .where(SearchHistory.user_id == user.id, SearchHistory.id.not_in(keep))
         .execution_options(synchronize_session=False)
     )
+
+
+async def add_queries(session: AsyncSession, user: User, queries: list[str]) -> None:
+    """Put `queries` (newest first) on top; the oldest entries over the limit are dropped."""
+    stmt = insert(SearchHistory).values(_rows(user, queries, utcnow()))
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["user_id", "query"],
+            # An upsert bypasses the ORM's onupdate.
+            set_={"searched_at": stmt.excluded.searched_at, "updated_at": func.now()},
+        )
+    )
+    await _trim(session, user)
+    await session.commit()
+
+
+async def import_queries(session: AsyncSession, user: User, queries: list[str]) -> None:
+    """Add a guest's queries below the saved ones, so they never push those out."""
+    oldest = await session.scalar(
+        select(func.min(SearchHistory.searched_at)).where(SearchHistory.user_id == user.id)
+    )
+    newest = oldest - timedelta(microseconds=1) if oldest else utcnow()
+    await session.execute(
+        insert(SearchHistory).values(_rows(user, queries, newest)).on_conflict_do_nothing()
+    )
+    await _trim(session, user)
     await session.commit()
 
 

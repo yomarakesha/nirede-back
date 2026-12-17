@@ -101,8 +101,8 @@ uv run ruff check . && uv run ruff format --check .
   (булавка обязательна везде: в админке, в «Добавить магазин» и в правке владельцем).
   Категории, фото/видео, телефоны, соцсети, подписка и акции общие для всех точек.
 - Главная категория магазина: `main_category_id` (корневая категория над одной из `category_ids`)
-  в `POST/PATCH /admin/shops`, `POST /me/shops`, `PATCH /seller/shops/{id}`. Не задана — корень
-  первой категории. В ответах — объект `main_category`.
+  в `POST/PATCH /admin/shops`, `POST /me/shops`, `PATCH /seller/shops/{id}`. Не задана — сервер
+  сохраняет корень первой категории. В ответах — объект `main_category`.
 - Все магазины: `GET /shops?category_id=&mall_id=&q=&limit=&offset=`. Все места: `GET /malls`.
 - Списки магазинов по месту: в ТЦ — `GET /malls/{id}/shops?floor=&category_id=`;
   отдельные магазины (в доме или своём здании) — `GET /shops/standalone?category_id=&limit=&offset=`.
@@ -112,7 +112,8 @@ uv run ruff check . && uv run ruff format --check .
   («Скидка −30% · Пальто») и текст пуша строятся в `app/promo_text.py`.
 - Отзывы: оценка 1–5 и текст по желанию, один отзыв на магазин от вошедшего пользователя:
   `PUT/DELETE /me/reviews/{shop_id}`, свои — `GET /me/reviews`. Новый и изменённый отзыв ждёт
-  одобрения админа (`/admin/reviews?status=pending`). Публичные — `GET /shops/{id}/reviews`;
+  одобрения админа (`/admin/reviews?status=pending`). `approve` принимает `written_at` прочитанного отзыва;
+  если автор успел его изменить — `409 review_changed`. Публичные — `GET /shops/{id}/reviews`;
   средняя оценка и число — `rating`, `reviews_count` в каждом магазине. Телефон автора не отдаётся.
 - Префикс API: `/api/v1`. Зоны: публичная, `/me` (пользователь), `/seller`, `/admin`.
 
@@ -144,7 +145,8 @@ uv run ruff check . && uv run ruff format --check .
   при пустом результате `similar_categories`.
 - История поиска: у гостя хранится на телефоне, сервер не участвует. У вошедшего — последние 20
   запросов в `/me/search-history` (`GET`, `POST {"queries": [...]}` новые первыми, `DELETE`,
-  `DELETE /{id}`). После входа приложение отправляет туда свой локальный список тем же `POST`.
+  `DELETE /{id}`). После входа приложение отправляет свой локальный список в
+  `POST /me/search-history/import`: он встаёт ниже сохранённых запросов.
 - Категория находит магазины всего своего поддерева. Чтобы фраза вроде «женское пальто» находила
   «Женщинам › Верхняя одежда › Пальто», заполните у категории `search_aliases_ru` / `search_aliases_tk`.
 - Магазин с точками в нескольких ТЦ попадает в группу каждого ТЦ; в группе в `locations`

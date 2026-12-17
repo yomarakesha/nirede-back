@@ -19,12 +19,35 @@ async def test_repeated_query_moves_to_top(client, session):
     assert [i["query"] for i in (await client.get(URL, headers=h)).json()] == ["пальто", "обувь"]
 
 
-async def test_import_after_sign_in_keeps_order_and_merges(client, session):
+async def _import(client, h, *queries):
+    r = await client.post(f"{URL}/import", json={"queries": list(queries)}, headers=h)
+    assert r.status_code == 200, r.text
+    return [i["query"] for i in r.json()]
+
+
+async def test_import_goes_below_saved_queries(client, session):
     h = auth_headers(await make_user(session))
     await _add(client, h, "сумка")
     await _add(client, h, "обувь")
-    merged = await _add(client, h, "пальто", "сумка", "платье", "Пальто")
-    assert merged == ["пальто", "сумка", "платье", "обувь"]
+    merged = await _import(client, h, "пальто", "сумка", "платье", "Пальто")
+    assert merged == ["обувь", "сумка", "пальто", "платье"]
+
+
+async def test_import_into_empty_history_keeps_order(client, session):
+    h = auth_headers(await make_user(session))
+    assert await _import(client, h, "пальто", "обувь") == ["пальто", "обувь"]
+    assert await _add(client, h, "сумка") == ["сумка", "пальто", "обувь"]
+
+
+async def test_import_does_not_push_out_saved_queries(client, session):
+    h = auth_headers(await make_user(session))
+    saved = await _add(client, h, *(f"saved {i}" for i in range(20)))
+    assert await _import(client, h, *(f"guest {i}" for i in range(20))) == saved
+
+
+async def test_query_that_grows_in_lower_case(client, session):
+    h = auth_headers(await make_user(session))
+    assert len((await _add(client, h, "İ" * 100))[0]) == 100
 
 
 async def test_keeps_last_20(client, session):
@@ -66,3 +89,10 @@ async def test_guest_401(client):
 async def test_bad_queries_422(client, session, queries):
     h = auth_headers(await make_user(session))
     assert (await client.post(URL, json={"queries": queries}, headers=h)).status_code == 422
+
+
+async def test_short_query_has_the_same_error_as_search(client, session):
+    h = auth_headers(await make_user(session))
+    for url in (URL, f"{URL}/import"):
+        r = await client.post(url, json={"queries": [" a "]}, headers=h)
+        assert (r.status_code, r.json()["detail"]) == (422, "query_too_short")

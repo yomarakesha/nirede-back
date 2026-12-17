@@ -1923,27 +1923,58 @@
         ],
         "summary": "My Reviews",
         "operationId": "my_reviews_api_v1_me_reviews_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MyReviewOut"
-                  },
-                  "type": "array",
-                  "title": "Response My Reviews Api V1 Me Reviews Get"
+                  "$ref": "#/components/schemas/Page_MyReviewOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/me/reviews/{shop_id}": {
@@ -2141,6 +2172,7 @@
           "admin: reviews"
         ],
         "summary": "Approve",
+        "description": "Publish the review the admin read; `409 review_changed` if it was rewritten since.",
         "operationId": "approve_api_v1_admin_reviews__review_id__approve_post",
         "security": [
           {
@@ -2158,6 +2190,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewApproveIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2440,7 +2482,7 @@
           "me"
         ],
         "summary": "Add To History",
-        "description": "Add a query after a search; after sign-in, send the list kept on the phone.",
+        "description": "Add a query after a search; a repeated one moves to the top.",
         "operationId": "add_to_history_api_v1_me_search_history_post",
         "requestBody": {
           "content": {
@@ -2493,6 +2535,57 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/search-history/import": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Import History",
+        "description": "Once after sign-in: the guest's list from the phone goes below the saved queries.",
+        "operationId": "import_history_api_v1_me_search_history_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchHistoryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SearchHistoryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Import History Api V1 Me Search History Import Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6495,6 +6588,22 @@
         ],
         "title": "RefreshIn"
       },
+      "ReviewApproveIn": {
+        "properties": {
+          "written_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Written At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "written_at"
+        ],
+        "title": "ReviewApproveIn",
+        "description": "`written_at` of the review the admin read, sent back exactly as received."
+      },
       "ReviewIn": {
         "properties": {
           "comment": {
@@ -6573,7 +6682,7 @@
           "queries"
         ],
         "title": "SearchHistoryIn",
-        "description": "One query after a search, or the whole list kept on the phone right after sign-in."
+        "description": "One query after a search, or the list kept on the phone for the import."
       },
       "SearchHistoryOut": {
         "properties": {

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field
 
 from app.enums import ModerationStatus
 
@@ -17,6 +17,14 @@ class ShopReviewIn(BaseModel):
     text: Annotated[str | None, BeforeValidator(_blank_to_none)] = Field(
         default=None, max_length=2000
     )
+
+
+class ReviewApproveIn(BaseModel):
+    """`written_at` of the review the admin read, sent back exactly as received."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    written_at: AwareDatetime
 
 
 class ShopReviewOut(BaseModel):

@@ -119,6 +119,33 @@ async def test_main_category_must_be_a_root_the_shop_sells(client, session, sell
         assert r.json()["detail"] == "main_category_not_sold_by_shop"
 
 
+async def test_automatic_main_category_survives_catalog_reorder(client, session, seller_world):
+    w = seller_world
+    shoes = await make_category(session, "Обувь", sort_order=5)
+    url = f"/api/v1/seller/shops/{w.shop.id}"
+    r = await client.patch(url, json={"category_ids": [w.coat.id, shoes.id]}, headers=w.sh)
+    assert r.json()["main_category"]["name_ru"] == "Женщинам"
+    shoes.sort_order = -1
+    await session.flush()
+    body = (await client.get(f"/api/v1/shops/{w.shop.id}")).json()
+    assert body["main_category"]["name_ru"] == "Женщинам"
+
+
+async def test_inactive_main_category(client, session, seller_world):
+    w = seller_world
+    shoes = await make_category(session, "Обувь")
+    url = f"/api/v1/seller/shops/{w.shop.id}"
+    body = {"category_ids": [w.coat.id, shoes.id], "main_category_id": shoes.id}
+    assert (await client.patch(url, json=body, headers=w.sh)).status_code == 200
+    shoes.is_active = False
+    await session.flush()
+    # Hidden later: another active root is shown. Chosen while hidden: refused.
+    public = (await client.get(f"/api/v1/shops/{w.shop.id}")).json()
+    assert public["main_category"]["name_ru"] == "Женщинам"
+    r = await client.patch(url, json={"main_category_id": shoes.id}, headers=w.sh)
+    assert (r.status_code, r.json()["detail"]) == (422, "main_category_not_sold_by_shop")
+
+
 async def test_telegram_handle_or_phone(client, session):
     r = await _create(client, session, telegram="@moda_line")
     assert r.json()["telegram"] == "moda_line"

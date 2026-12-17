@@ -419,7 +419,20 @@
       "description": "My Reviews",
       "method": "GET",
       "url": "{{ _.baseUrl }}/api/v1/me/reviews",
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
       "headers": [
         {
           "name": "Accept",
@@ -546,6 +559,33 @@
       "metaSortKey": 13
     },
     {
+      "_id": "req_310501cc4b4f84b2",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "POST /me/search-history/import",
+      "description": "Import History",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/me/search-history/import",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"queries\": [\n    \"пальто\",\n    \"сумка\"\n  ]\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 14
+    },
+    {
       "_id": "req_4c67cf19d301bf34",
       "_type": "request",
       "parentId": "fld_461c34fac11b0a56",
@@ -563,7 +603,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 14
+      "metaSortKey": 15
     },
     {
       "_id": "req_fa2cdaf0f6d99e51",
@@ -596,7 +636,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 15
+      "metaSortKey": 16
     },
     {
       "_id": "req_65ffcf28a0d276b0",
@@ -616,7 +656,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 16
+      "metaSortKey": 17
     },
     {
       "_id": "req_9739db1dced4fa68",
@@ -636,7 +676,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 17
+      "metaSortKey": 18
     },
     {
       "_id": "req_53df89b9bfd97312",
@@ -656,7 +696,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 18
+      "metaSortKey": 19
     },
     {
       "_id": "req_ede80270bd9ee6b8",
@@ -683,7 +723,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 19
+      "metaSortKey": 20
     },
     {
       "_id": "req_d112a07ff8c0b633",
@@ -703,7 +743,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 20
+      "metaSortKey": 21
     },
     {
       "_id": "req_ff3393f7c347df49",
@@ -723,7 +763,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 21
+      "metaSortKey": 22
     },
     {
       "_id": "req_e6e76078e607024d",
@@ -750,7 +790,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"shop_id\", insomnia.response.json().id);\n}",
-      "metaSortKey": 22
+      "metaSortKey": 23
     },
     {
       "_id": "fld_1aa524c7f14f1699",
@@ -1914,9 +1954,16 @@
         {
           "name": "Accept",
           "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
         }
       ],
-      "body": {},
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"written_at\": \"2026-11-23T10:00:00+05:00\"\n}"
+      },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
       "metaSortKey": 18
