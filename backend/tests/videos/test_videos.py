@@ -1,0 +1,199 @@
+import io
+
+import av
+import pytest
+from PIL import Image
+
+from app.modules.videos import service
+from app.modules.videos.models import ShopVideo
+from app.storage import LocalStorage, get_storage
+from tests.factories import auth_headers, make_promotion, make_shop, make_user
+
+
+@pytest.fixture
+def storage(app, tmp_path):
+    st = LocalStorage(tmp_path, "/media")
+    app.dependency_overrides[get_storage] = lambda: st
+    return st
+
+
+def clip(width: int = 72, height: int = 128, seconds: int = 3, fmt: str = "mp4") -> bytes:
+    """A real video, one frame per second: the left half is red, the right half is blue."""
+    out = io.BytesIO()
+    image = Image.new("RGB", (width, height), "blue")
+    image.paste("red", (0, 0, width // 2, height))
+    with av.open(out, "w", format=fmt) as container:
+        stream = container.add_stream("libvpx" if fmt == "webm" else "mpeg4", rate=1)
+        stream.width, stream.height, stream.pix_fmt = width, height, "yuv420p"
+        for _ in range(seconds):
+            container.mux(stream.encode(av.VideoFrame.from_image(image)))
+        container.mux(stream.encode())
+    return out.getvalue()
+
+
+def rotated(data: bytes) -> bytes:
+    """The same MP4 with a 90° display matrix in the track header, as phones write it."""
+    one, w = 0x00010000, 0x40000000
+    plain = b"".join(v.to_bytes(4, "big") for v in (one, 0, 0, 0, one, 0, 0, 0, w))
+    turned = b"".join((v & 0xFFFFFFFF).to_bytes(4, "big") for v in (0, one, 0, -one, 0, 0, 0, 0, w))
+    at = data.index(plain, data.index(b"tkhd"))
+    return data[:at] + turned + data[at + len(plain) :]
+
+
+async def publish(client, world, data: bytes, content_type: str = "video/mp4", shop=None):
+    return await client.post(
+        f"/api/v1/seller/shops/{(shop or world.shop).id}/videos",
+        files={"file": ("clip", data, content_type)},
+        headers=world.sh,
+    )
+
+
+async def add(session, shop, name: str = "a") -> ShopVideo:
+    video = ShopVideo(shop_id=shop.id, path=f"{name}.mp4", cover=f"{name}.webp", duration_seconds=9)
+    session.add(video)
+    await session.flush()
+    return video
+
+
+async def test_publish_list_delete(client, seller_world, storage, tmp_path):
+    w = seller_world
+    data = clip()
+    r = await publish(client, w, data)
+    assert r.status_code == 201, r.text
+    video = r.json()
+    assert video["shop_id"] == w.shop.id
+    assert video["duration_seconds"] == 3
+    assert video["url"] == f"/media/{video['path']}"
+    assert video["cover_url"] == f"/media/{video['cover']}"
+    assert (tmp_path / video["path"]).read_bytes() == data
+    with Image.open(tmp_path / video["cover"]) as cover:
+        assert cover.size == (72, 128)
+
+    # In the feed at once, without moderation.
+    feed = (await client.get("/api/v1/videos")).json()
+    assert feed["total"] == 1
+    assert feed["items"][0]["shop"]["name"] == "Moda Line"
+    assert feed["items"][0]["videos"] == [video]
+
+    url = f"/api/v1/seller/shops/{w.shop.id}/videos"
+    assert (await client.get(url, headers=w.sh)).json() == {"items": [video], "total": 1}
+
+    r = await client.delete(f"/api/v1/seller/videos/{video['id']}", headers=w.sh)
+    assert r.status_code == 204
+    assert (await client.get("/api/v1/videos")).json() == {"items": [], "total": 0}
+    assert not (tmp_path / video["path"]).exists()
+    assert not (tmp_path / video["cover"]).exists()
+
+
+async def test_webm(client, seller_world, storage):
+    r = await publish(client, seller_world, clip(fmt="webm"), "video/webm")
+    assert r.status_code == 201, r.text
+    assert r.json()["path"].endswith(".webm")
+
+
+async def test_phone_rotation_is_applied(client, seller_world, storage, tmp_path):
+    """Stored as 128x72 with a rotation, shown as 72x128."""
+    r = await publish(client, seller_world, rotated(clip(128, 72)))
+    assert r.status_code == 201, r.text
+    with Image.open(tmp_path / r.json()["cover"]) as cover:
+        assert cover.size == (72, 128)
+        # Turned 90° clockwise, the red left half is on top.
+        red, _, blue = cover.convert("RGB").getpixel((36, 16))
+        assert red > 150 > blue
+
+
+@pytest.mark.parametrize(
+    ("data", "detail"),
+    [
+        (clip(128, 72), "video_not_vertical"),
+        (clip(72, 72), "video_not_vertical"),
+        (rotated(clip(72, 128)), "video_not_vertical"),
+        (clip(seconds=62), "video_too_long"),
+        (b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64, "invalid_video"),
+        (b"not a video", "invalid_video"),
+    ],
+)
+async def test_reject_file(client, seller_world, storage, tmp_path, data, detail):
+    r = await publish(client, seller_world, data)
+    assert (r.status_code, r.json()["detail"]) == (422, detail)
+    assert not any(tmp_path.iterdir())
+
+
+async def test_exactly_a_minute_is_fine(client, seller_world, storage):
+    r = await publish(client, seller_world, clip(seconds=60))
+    assert r.status_code == 201, r.text
+    assert r.json()["duration_seconds"] == 60
+
+
+async def test_limit_per_shop(client, session, seller_world, storage, monkeypatch):
+    monkeypatch.setattr(service, "MAX_PER_SHOP", 1)
+    await add(session, seller_world.shop)
+    r = await publish(client, seller_world, clip())
+    assert (r.status_code, r.json()["detail"]) == (409, "too_many_videos")
+
+
+async def test_who_can_publish(client, session, seller_world, storage):
+    w = seller_world
+    # No subscription needed.
+    free = await make_shop(session, "Free", owner_id=w.seller.id)
+    assert (await publish(client, w, clip(), shop=free)).status_code == 201
+    pending = await make_shop(session, "Pending", owner_id=w.seller.id, status="pending")
+    r = await publish(client, w, clip(), shop=pending)
+    assert (r.status_code, r.json()["detail"]) == (409, "shop_not_approved")
+    other = await make_shop(session, "Other")
+    r = await publish(client, w, clip(), shop=other)
+    assert (r.status_code, r.json()["detail"]) == (403, "not_owner")
+    url = f"/api/v1/seller/shops/{free.id}/videos"
+    files = {"file": ("clip.mp4", b"x", "video/mp4")}
+    assert (await client.post(url, files=files)).status_code == 401
+    buyer = auth_headers(await make_user(session))
+    assert (await client.post(url, files=files, headers=buyer)).status_code == 403
+
+
+async def test_feed_order_and_contents(client, session, seller_world):
+    w = seller_world  # premium shop
+    older = await make_shop(session, "Older")
+    newer = await make_shop(session, "Newer", mall=w.mall)
+    hidden = await make_shop(session, "Hidden", is_active=False)
+    await make_shop(session, "No videos")
+    first = await add(session, w.shop, "first")
+    await add(session, older)
+    await add(session, newer)
+    await add(session, hidden)
+    second = await add(session, older, "second")
+    await add(session, w.shop, "last")
+    await make_promotion(session, w.shop, w.coat, percent=30)
+
+    body = (await client.get("/api/v1/videos")).json()
+    assert body["total"] == 3
+    assert [i["shop"]["name"] for i in body["items"]] == ["Moda Line", "Older", "Newer"]
+    premium, with_two, _ = body["items"]
+    assert premium["shop"]["promotion"]["discount_percent"] == 30
+    assert [v["path"] for v in premium["videos"]] == ["last.mp4", "first.mp4"]
+    assert premium["videos"][-1]["id"] == first.id
+    assert with_two["videos"][0]["id"] == second.id
+    assert with_two["shop"]["promotion"] is None
+
+    page = (await client.get("/api/v1/videos?limit=1&offset=1")).json()
+    assert [i["shop"]["name"] for i in page["items"]] == ["Older"]
+    assert page["total"] == 3
+
+
+async def test_only_owner_deletes(client, session, seller_world, storage):
+    video = await add(session, await make_shop(session, "Other"))
+    r = await client.delete(f"/api/v1/seller/videos/{video.id}", headers=seller_world.sh)
+    assert (r.status_code, r.json()["detail"]) == (404, "video_not_found")
+
+
+async def test_admin_lists_and_deletes(client, session, seller_world, storage):
+    w = seller_world
+    mine = await add(session, w.shop)
+    other = await add(session, await make_shop(session, "Other"))
+    assert (await client.get("/api/v1/admin/videos", headers=w.sh)).status_code == 403
+    body = (await client.get("/api/v1/admin/videos", headers=w.ah)).json()
+    assert [v["id"] for v in body["items"]] == [other.id, mine.id]
+    body = (await client.get(f"/api/v1/admin/videos?shop_id={w.shop.id}", headers=w.ah)).json()
+    assert [v["id"] for v in body["items"]] == [mine.id]
+    url = f"/api/v1/admin/videos/{mine.id}"
+    assert (await client.delete(url, headers=w.ah)).status_code == 204
+    assert (await client.delete(url, headers=w.ah)).status_code == 404

@@ -31,6 +31,7 @@
         "user_id": "",
         "review_id": "",
         "history_item_id": "",
+        "video_id": "",
         "notification_id": "",
         "device_token": ""
       },
@@ -50,6 +51,7 @@
           "user_id",
           "review_id",
           "history_item_id",
+          "video_id",
           "notification_id",
           "device_token"
         ]
@@ -1258,6 +1260,53 @@
       "metaSortKey": 1
     },
     {
+      "_id": "fld_f2944cf701359e2f",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "3. Public: видео",
+      "description": "",
+      "authentication": {
+        "type": "bearer",
+        "token": "{{ _.access_token }}",
+        "prefix": ""
+      },
+      "environment": {},
+      "metaSortKey": 900
+    },
+    {
+      "_id": "req_80ef37e4f13c73ea",
+      "_type": "request",
+      "parentId": "fld_f2944cf701359e2f",
+      "name": "GET /videos",
+      "description": "Video Feed",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/videos",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
       "_id": "fld_f38146f7fd77ff70",
       "_type": "request_group",
       "parentId": "wrk_nirede",
@@ -1269,7 +1318,7 @@
         "prefix": ""
       },
       "environment": {},
-      "metaSortKey": 900
+      "metaSortKey": 1000
     },
     {
       "_id": "req_478c7a5e088bbc18",
@@ -1424,6 +1473,88 @@
       "metaSortKey": 5
     },
     {
+      "_id": "req_1500e58916b3e5e0",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "GET /seller/shops/{shop_id}/videos",
+      "description": "My Videos",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/seller/shops/{{ _.shop_id }}/videos",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 6
+    },
+    {
+      "_id": "req_eaaafcc5f3f8ce25",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "POST /seller/shops/{shop_id}/videos",
+      "description": "Publish Video",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/seller/shops/{{ _.shop_id }}/videos",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "multipart/form-data",
+        "params": [
+          {
+            "name": "file",
+            "type": "file",
+            "fileName": ""
+          }
+        ]
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"video_id\", insomnia.response.json().id);\n}",
+      "metaSortKey": 7
+    },
+    {
+      "_id": "req_815e093a2f358cdb",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "DELETE /seller/videos/{video_id}",
+      "description": "Delete My Video",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/seller/videos/{{ _.video_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 8
+    },
+    {
       "_id": "fld_ca415833ef230803",
       "_type": "request_group",
       "parentId": "wrk_nirede",
@@ -1435,7 +1566,7 @@
         "prefix": ""
       },
       "environment": {},
-      "metaSortKey": 1000
+      "metaSortKey": 1100
     },
     {
       "_id": "req_0755c9cc958e510e",
@@ -2377,6 +2508,65 @@
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
       "metaSortKey": 33
+    },
+    {
+      "_id": "req_a3b2bff4410e796c",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/videos",
+      "description": "List Videos",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/videos",
+      "parameters": [
+        {
+          "name": "shop_id",
+          "value": "{{ _.shop_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 34
+    },
+    {
+      "_id": "req_633b8d1991695b1f",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "DELETE /admin/videos/{video_id}",
+      "description": "Delete Video",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/admin/videos/{{ _.video_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 35
     }
   ]
 }

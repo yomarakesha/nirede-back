@@ -8,3 +8,4 @@ from app.modules.reviews import models as reviews  # noqa: F401
 from app.modules.search import models as search  # noqa: F401
 from app.modules.shops import models as shops  # noqa: F401
 from app.modules.users import models as users  # noqa: F401
+from app.modules.videos import models as videos  # noqa: F401

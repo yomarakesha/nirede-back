@@ -31,6 +31,7 @@ FOLDERS = [
     ("shops", "3. Public: магазины", "user"),
     ("search", "3. Public: поиск", "user"),
     ("promotions", "3. Public: акции", "user"),
+    ("videos", "3. Public: видео", "user"),
     ("seller", "4. Seller (кабинет продавца)", "user"),
     ("admin", "5. Admin", "admin"),
 ]
@@ -43,6 +44,7 @@ PATH_VARS = {
     "user_id": "user_id",
     "review_id": "review_id",
     "item_id": "history_item_id",
+    "video_id": "video_id",
     "notification_id": "notification_id",
     "token": "device_token",
 }
@@ -252,7 +254,7 @@ def _events(method: str, path: str) -> list[dict]:
     if path in ("/api/v1/auth/otp/verify", "/api/v1/auth/refresh"):
         lines = [SAVE_TOKENS]
     elif method == "POST" and re.fullmatch(
-        r"/api/v1/(admin|seller)/[\w-]+(/\{\w+\}/promotions)?", path
+        r"/api/v1/(admin|seller)/[\w-]+(/\{\w+\}/(promotions|videos))?", path
     ):
         resource = path.rstrip("/").split("/")[-1]
         var = {
@@ -260,6 +262,7 @@ def _events(method: str, path: str) -> list[dict]:
             "categories": "category_id",
             "shops": "shop_id",
             "promotions": "promotion_id",
+            "videos": "video_id",
         }.get(resource)
         if var:
             lines.append(SAVE_ID.format(var=var))

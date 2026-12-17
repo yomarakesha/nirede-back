@@ -3,9 +3,9 @@ import io
 import uuid
 import warnings
 from pathlib import Path
-from typing import Protocol
+from typing import Annotated, Protocol
 
-from fastapi import HTTPException, UploadFile, status
+from fastapi import Depends, HTTPException, UploadFile, status
 from PIL import Image, UnidentifiedImageError
 
 from app.config import get_settings
@@ -19,6 +19,8 @@ MAX_PIXELS = 40_000_000  # checked from the header, before decoding
 
 class Storage(Protocol):
     async def save(self, data: bytes, ext: str) -> str: ...
+
+    async def delete(self, path: str) -> None: ...
 
     def url(self, path: str) -> str: ...
 
@@ -35,6 +37,10 @@ class LocalStorage:
         await asyncio.to_thread(_write, target, data)
         return rel
 
+    async def delete(self, path: str) -> None:
+        """A file that is already gone is fine."""
+        await asyncio.to_thread((self.root / path).unlink, missing_ok=True)
+
     def url(self, path: str) -> str:
         return f"{self.base_url}/{path}"
 
@@ -49,12 +55,15 @@ def get_storage() -> Storage:
     return LocalStorage(settings.media_dir, settings.media_url)
 
 
+StorageDep = Annotated[Storage, Depends(get_storage)]
+
+
 def media_url(path: str | None) -> str | None:
     """URL for a stored path; used by Out schemas."""
     return get_storage().url(path) if path else None
 
 
-def _to_webp(data: bytes) -> bytes:
+def to_webp(data: bytes) -> bytes:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
@@ -85,11 +94,11 @@ async def save_image(file: UploadFile, storage: Storage) -> str:
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "image_too_large")
-    webp = await asyncio.to_thread(_to_webp, data)
+    webp = await asyncio.to_thread(to_webp, data)
     return await storage.save(webp, "webp")
 
 
-# Shop gallery videos are stored as uploaded: no transcoding, only a type and size check.
+# Videos are stored as uploaded: no transcoding, only a type and size check.
 VIDEO_TYPES = {"video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov"}
 VIDEO_MAX_BYTES = 50 * 1024 * 1024
 _CHUNK = 1024 * 1024
@@ -101,7 +110,8 @@ def _looks_like_video(data: bytes, ext: str) -> bool:
     return data[4:8] == b"ftyp"  # ISO base media (mp4, mov)
 
 
-async def save_video(file: UploadFile, storage: Storage) -> str:
+async def read_video(file: UploadFile) -> tuple[bytes, str]:
+    """The bytes and the extension, after the type and size checks."""
     ext = VIDEO_TYPES.get(file.content_type or "")
     if ext is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_video")
@@ -114,4 +124,8 @@ async def save_video(file: UploadFile, storage: Storage) -> str:
     data = b"".join(chunks)
     if not _looks_like_video(data, ext):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "invalid_video")
-    return await storage.save(data, ext)
+    return data, ext
+
+
+async def save_video(file: UploadFile, storage: Storage) -> str:
+    return await storage.save(*await read_video(file))

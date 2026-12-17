@@ -1,17 +1,13 @@
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, UploadFile, status
+from fastapi import APIRouter, UploadFile, status
 from pydantic import BaseModel
 
 from app.deps import AdminUser, CurrentUser, SellerUser
-from app.storage import Storage, get_storage, save_image, save_video
+from app.storage import Storage, StorageDep, save_image, save_video
 
 admin_router = APIRouter(prefix="/admin/uploads", tags=["admin: uploads"])
 # Uploads from the app. Images: any signed-in user (the logo and photos of "Добавить магазин"
 # go up before approval). Video: sellers only. The path keeps its old /seller prefix.
 app_router = APIRouter(prefix="/seller/uploads", tags=["seller"])
-
-StorageDep = Annotated[Storage, Depends(get_storage)]
 
 
 class UploadOut(BaseModel):
