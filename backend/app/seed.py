@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import seed_images
 from app.enums import ModerationStatus, PromotionKind, UserRole
 from app.modules.categories.models import Category
-from app.modules.malls.models import Mall, MallKind
+from app.modules.malls.models import Mall
 from app.modules.promotions.models import Promotion
 from app.modules.shops.models import Shop, ShopLocation, ShopPhoto, Subscription, shop_categories
 from app.modules.users.models import User, favorite_shops, user_malls
@@ -28,7 +28,6 @@ from app.timeutil import utcnow
 
 MALLS = [
     {
-        "kind": MallKind.mall,
         "name_ru": "Беркарар",
         "name_tk": "Berkarar",
         "address_ru": "ул. Ататюрка, 80",
@@ -39,7 +38,6 @@ MALLS = [
         "lng": Decimal("58.379700"),
     },
     {
-        "kind": MallKind.mall,
         "name_ru": "Аркач",
         "name_tk": "Arkaç",
         "address_ru": "пр. Махтумкули, 35",
@@ -50,7 +48,6 @@ MALLS = [
         "lng": Decimal("58.361800"),
     },
     {
-        "kind": MallKind.mall,
         "name_ru": "Ашхабад Молл",
         "name_tk": "Aşgabat Mall",
         "address_ru": "ул. Тегеранская",
@@ -61,7 +58,6 @@ MALLS = [
         "lng": Decimal("58.385000"),
     },
     {
-        "kind": MallKind.bazaar,
         "name_ru": "Толкучка",
         "name_tk": "Tolkuçka",
         "subtitle_ru": "Рынок «Алтын Асыр»",
@@ -74,7 +70,6 @@ MALLS = [
         "lng": Decimal("58.476600"),
     },
     {
-        "kind": MallKind.bazaar,
         "name_ru": "Чандыбиль",
         "name_tk": "Çandybil",
         "address_ru": "пр. Чандыбиль",
@@ -269,7 +264,7 @@ CATEGORIES = [
 ]
 
 
-# Location: ("mall", mall name_ru, floor, row, number) in a mall or a bazaar
+# Location: ("mall", mall name_ru, floor, number) in a mall
 #        or ("address", address, lat, lng) for a standalone shop
 SHOPS = [
     {
@@ -282,7 +277,7 @@ SHOPS = [
         "instagram": "ladystyle.ashgabat",
         "tiktok": "ladystyle.tm",
         "categories": ["women-coats", "women-dresses"],
-        "locations": [("mall", "Беркарар", 1, None, "12"), ("mall", "Ашхабад Молл", 2, None, "5")],
+        "locations": [("mall", "Беркарар", 1, "12"), ("mall", "Ашхабад Молл", 2, "5")],
         "premium": True,
     },
     {
@@ -294,7 +289,7 @@ SHOPS = [
         ),
         "instagram": "shoepoint.tm",
         "categories": ["shoes-women-heels", "shoes-women-boots", "shoes-men"],
-        "locations": [("mall", "Беркарар", 1, None, "18")],
+        "locations": [("mall", "Беркарар", 1, "18")],
     },
     {
         "name": "Gentleman",
@@ -305,7 +300,7 @@ SHOPS = [
         ),
         "instagram": "gentleman.ashgabat",
         "categories": ["men-suits", "men-shirts"],
-        "locations": [("mall", "Ашхабад Молл", 2, None, "14")],
+        "locations": [("mall", "Ашхабад Молл", 2, "14")],
     },
     {
         "name": "Bäbek",
@@ -316,7 +311,7 @@ SHOPS = [
         "instagram": "babek.kids",
         "tiktok": "babek.kids",
         "categories": ["clothes-kids", "shoes-kids"],
-        "locations": [("mall", "Беркарар", 3, None, "3")],
+        "locations": [("mall", "Беркарар", 3, "3")],
         "premium": True,
     },
     {
@@ -330,9 +325,9 @@ SHOPS = [
         "tiktok": "mobileworld.tm",
         "categories": ["smartphones", "headphones", "gadget-accessories"],
         "locations": [
-            ("mall", "Беркарар", 2, None, "7"),
+            ("mall", "Беркарар", 2, "7"),
             ("address", "ул. Битарап Туркменистан, 54", 37.9361, 58.3872),
-            ("mall", "Аркач", 2, None, "2"),
+            ("mall", "Аркач", 2, "2"),
         ],
         "premium": True,
     },
@@ -345,7 +340,7 @@ SHOPS = [
         ),
         "instagram": "technoland.tm",
         "categories": ["laptops", "peripherals", "smartphones"],
-        "locations": [("mall", "Беркарар", 2, None, "21")],
+        "locations": [("mall", "Беркарар", 2, "21")],
     },
     {
         "name": "Gözel",
@@ -356,7 +351,7 @@ SHOPS = [
         "instagram": "gozel.beauty",
         "tiktok": "gozel.beauty",
         "categories": ["makeup", "skincare", "perfume"],
-        "locations": [("mall", "Ашхабад Молл", 1, None, "9")],
+        "locations": [("mall", "Ашхабад Молл", 1, "9")],
     },
     {
         "name": "Atyr House",
@@ -373,7 +368,7 @@ SHOPS = [
         "phones": ["+99365100009"],
         "description": "Шёлковые платки, шарфы и национальные ткани ручной работы.",
         "categories": ["women-scarves"],
-        "locations": [("mall", "Толкучка", None, "A", "15")],
+        "locations": [("mall", "Толкучка", 1, "A-15")],
     },
     {
         "name": "Öý Goşlary",
@@ -383,7 +378,7 @@ SHOPS = [
         ),
         "instagram": "oygoslary.tm",
         "categories": ["cookware", "tableware", "storage"],
-        "locations": [("mall", "Толкучка", None, "C", "4"), ("mall", "Ашхабад Молл", 3, None, "1")],
+        "locations": [("mall", "Толкучка", 1, "C-4"), ("mall", "Ашхабад Молл", 3, "1")],
     },
     {
         "name": "Moda Mary",
@@ -392,7 +387,7 @@ SHOPS = [
         "instagram": "modamary",
         "tiktok": "modamary",
         "categories": ["women-dresses", "men-suits", "clothes-kids"],
-        "locations": [("mall", "Аркач", 1, None, "6")],
+        "locations": [("mall", "Аркач", 1, "6")],
     },
     {
         "name": "Sport Life",
@@ -403,7 +398,7 @@ SHOPS = [
         "categories": ["clothes-sport", "shoes-women-sneakers", "shoes-men"],
         "locations": [
             ("address", "ул. Шабендэ, 12", 37.9213, 58.3651),
-            ("mall", "Толкучка", None, "B", "8"),
+            ("mall", "Толкучка", 1, "B-8"),
         ],
     },
 ]
@@ -548,10 +543,8 @@ async def seed(session: AsyncSession, storage: Storage | None = None) -> None:
             await session.flush()
             for position, loc in enumerate(data["locations"]):
                 if loc[0] == "mall":
-                    _, mall_name, floor, row, number = loc
-                    location = ShopLocation(
-                        mall_id=malls[mall_name].id, floor=floor, row=row, number=number
-                    )
+                    _, mall_name, floor, number = loc
+                    location = ShopLocation(mall_id=malls[mall_name].id, floor=floor, number=number)
                 else:
                     _, address, lat, lng = loc
                     location = ShopLocation(

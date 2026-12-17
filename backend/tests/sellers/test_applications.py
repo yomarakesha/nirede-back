@@ -6,9 +6,9 @@ from tests.factories import auth_headers, make_mall, make_shop, make_user, make_
 async def _setup(session):
     user = await make_user(session, phone="+99365000077")
     mall = await make_mall(session)
-    bazaar = await make_mall(session, "Толкучка", kind="bazaar")
+    market = await make_mall(session, "Толкучка")
     _, _, coat = await make_women_tree(session)
-    return user, auth_headers(user), mall, bazaar, coat
+    return user, auth_headers(user), mall, market, coat
 
 
 def _body(location, category_id, **kw):
@@ -58,10 +58,10 @@ async def test_application_flow(client, session, seller_world):
 
 async def test_reject_with_comment(client, session, seller_world):
     w = seller_world
-    _, h, _, bazaar, coat = await _setup(session)
+    _, h, _, market, coat = await _setup(session)
     r = await client.post(
         "/api/v1/me/shops",
-        json=_body({"mall_id": bazaar.id, "row": "12", "number": "48"}, coat.id),
+        json=_body({"mall_id": market.id, "floor": 1, "number": "12-48"}, coat.id),
         headers=h,
     )
     shop_id = r.json()["id"]

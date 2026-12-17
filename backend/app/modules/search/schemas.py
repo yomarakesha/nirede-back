@@ -1,7 +1,6 @@
 from pydantic import BaseModel
 
 from app.modules.categories.schemas import CategoryBrief
-from app.modules.malls.models import MallKind
 from app.modules.malls.schemas import MallListItem
 from app.modules.shops.schemas import ShopBrief
 
@@ -16,7 +15,6 @@ class MallCount(BaseModel):
     mall_id: int
     name_ru: str
     name_tk: str
-    kind: MallKind
     shop_count: int
 
 

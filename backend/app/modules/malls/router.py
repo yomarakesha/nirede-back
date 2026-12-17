@@ -2,18 +2,16 @@ from fastapi import APIRouter
 
 from app.deps import OptionalUser, SessionDep
 from app.modules.malls import service
-from app.modules.malls.models import Mall, MallKind
+from app.modules.malls.models import Mall
 from app.modules.malls.schemas import MallDetail, MallListItem
 
 router = APIRouter(prefix="/malls", tags=["malls"])
 
 
 @router.get("")
-async def list_malls(session: SessionDep, kind: MallKind | None = None) -> list[MallListItem]:
-    """Places ("Места"); `kind` filters the tiles "ТЦ" / "Базары" / "Толкучки"."""
+async def list_malls(session: SessionDep) -> list[MallListItem]:
+    """All places ("Места")."""
     stmt = service.public_malls().order_by(Mall.sort_order, Mall.id)
-    if kind is not None:
-        stmt = stmt.where(Mall.kind == kind)
     return await service.to_list_items(session, list(await session.scalars(stmt)))
 
 

@@ -26,7 +26,7 @@ ENVIRONMENT_ID = "48461070-3a11-4519-8ed2-0242522d74fd"
 FOLDERS = [
     ("auth", "1. Auth (вход по SMS-коду)", "noauth"),
     ("me", "2. Me (профиль, избранное, уведомления)", "user"),
-    ("malls", "3. Public: места (ТЦ и базары)", "user"),
+    ("malls", "3. Public: места (ТЦ)", "user"),
     ("categories", "3. Public: категории", "user"),
     ("shops", "3. Public: магазины", "user"),
     ("search", "3. Public: поиск", "user"),
@@ -70,7 +70,6 @@ EXAMPLES: dict[tuple[str, str], Any] = {
         "imo": None,
     },
     ("POST", "/api/v1/admin/malls"): {
-        "kind": "mall",
         "name_ru": "Беркарар",
         "name_tk": "Berkarar",
         "address_ru": "ул. Ататюрка, 80",

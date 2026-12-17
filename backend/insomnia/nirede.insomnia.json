@@ -595,10 +595,10 @@
       "metaSortKey": 15
     },
     {
-      "_id": "fld_e4ab554524a75158",
+      "_id": "fld_1aa524c7f14f1699",
       "_type": "request_group",
       "parentId": "wrk_nirede",
-      "name": "3. Public: места (ТЦ и базары)",
+      "name": "3. Public: места (ТЦ)",
       "description": "",
       "authentication": {
         "type": "bearer",
@@ -611,19 +611,12 @@
     {
       "_id": "req_c41aa19efd66c83a",
       "_type": "request",
-      "parentId": "fld_e4ab554524a75158",
+      "parentId": "fld_1aa524c7f14f1699",
       "name": "GET /malls",
       "description": "List Malls",
       "method": "GET",
       "url": "{{ _.baseUrl }}/api/v1/malls",
-      "parameters": [
-        {
-          "name": "kind",
-          "value": "",
-          "disabled": true,
-          "description": ""
-        }
-      ],
+      "parameters": [],
       "headers": [
         {
           "name": "Accept",
@@ -638,7 +631,7 @@
     {
       "_id": "req_e7459c3e26a180da",
       "_type": "request",
-      "parentId": "fld_e4ab554524a75158",
+      "parentId": "fld_1aa524c7f14f1699",
       "name": "GET /malls/{mall_id}",
       "description": "Get Mall",
       "method": "GET",
@@ -813,18 +806,6 @@
       "parameters": [
         {
           "name": "floor",
-          "value": "",
-          "disabled": true,
-          "description": ""
-        },
-        {
-          "name": "row",
-          "value": "",
-          "disabled": true,
-          "description": ""
-        },
-        {
-          "name": "sector",
           "value": "",
           "disabled": true,
           "description": ""
@@ -1184,12 +1165,6 @@
       "url": "{{ _.baseUrl }}/api/v1/admin/malls",
       "parameters": [
         {
-          "name": "kind",
-          "value": "",
-          "disabled": true,
-          "description": ""
-        },
-        {
           "name": "limit",
           "value": "",
           "disabled": true,
@@ -1234,7 +1209,7 @@
       ],
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"kind\": \"mall\",\n  \"name_ru\": \"Беркарар\",\n  \"name_tk\": \"Berkarar\",\n  \"address_ru\": \"ул. Ататюрка, 80\",\n  \"address_tk\": \"Atatürk köçesi, 80\",\n  \"hours_ru\": \"ежедневно 9:00–23:00\",\n  \"hours_tk\": \"her gün 9:00–23:00\",\n  \"photo\": null,\n  \"lat\": 37.9137,\n  \"lng\": 58.3797\n}"
+        "text": "{\n  \"name_ru\": \"Беркарар\",\n  \"name_tk\": \"Berkarar\",\n  \"address_ru\": \"ул. Ататюрка, 80\",\n  \"address_tk\": \"Atatürk köçesi, 80\",\n  \"hours_ru\": \"ежедневно 9:00–23:00\",\n  \"hours_tk\": \"her gün 9:00–23:00\",\n  \"photo\": null,\n  \"lat\": 37.9137,\n  \"lng\": 58.3797\n}"
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"mall_id\", insomnia.response.json().id);\n}",

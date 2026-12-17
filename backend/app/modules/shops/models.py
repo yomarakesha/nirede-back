@@ -76,15 +76,15 @@ class Shop(TimestampMixin, Base):
 
 
 class ShopLocation(TimestampMixin, Base):
-    """One point of sale: a place in a mall, bazaar or jygyldyk, or a standalone shop."""
+    """One point of sale: a place in a mall or a standalone shop."""
 
     __tablename__ = "shop_locations"
     __table_args__ = (
         CheckConstraint(
-            "(mall_id IS NOT NULL AND number IS NOT NULL"
+            "(mall_id IS NOT NULL AND floor IS NOT NULL AND number IS NOT NULL"
             " AND address IS NULL AND lat IS NULL AND lng IS NULL)"
             " OR (mall_id IS NULL AND address IS NOT NULL"
-            " AND floor IS NULL AND row IS NULL AND sector IS NULL AND number IS NULL)",
+            " AND floor IS NULL AND number IS NULL)",
             name="ck_shop_location",
         ),
     )
@@ -96,11 +96,8 @@ class ShopLocation(TimestampMixin, Base):
     mall_id: Mapped[int | None] = mapped_column(
         BigInteger, ForeignKey("malls.id", ondelete="RESTRICT"), index=True
     )
-    # In a mall: floor + number. In a bazaar: row + number (the place).
-    # In a jygyldyk: sector + number (the place).
+    # In a mall: floor + number.
     floor: Mapped[int | None] = mapped_column(Integer)
-    row: Mapped[str | None] = mapped_column(String(16))
-    sector: Mapped[str | None] = mapped_column(String(16))
     number: Mapped[str | None] = mapped_column(String(16))
     # Standalone shop: address and the pin on the map. A place in a mall uses the mall's pin.
     address: Mapped[str | None] = mapped_column(String(255))

@@ -21,7 +21,7 @@ async def make_admin(session, phone: str = "+99361000000") -> User:
     return await make_user(session, phone=phone, role="admin")
 
 
-async def make_mall(session, name: str = "Беркарар", kind: str = "mall", **kw):
+async def make_mall(session, name: str = "Беркарар", **kw):
     from decimal import Decimal
 
     from app.modules.malls.models import Mall
@@ -34,7 +34,7 @@ async def make_mall(session, name: str = "Беркарар", kind: str = "mall",
         "lat": Decimal("37.913700"),
         "lng": Decimal("58.379700"),
     }
-    mall = Mall(kind=kind, **{**defaults, **kw})
+    mall = Mall(**{**defaults, **kw})
     session.add(mall)
     await session.flush()
     return mall
@@ -70,8 +70,6 @@ async def make_shop(
     *,
     mall=None,
     floor=None,
-    row=None,
-    sector=None,
     number=None,
     categories=(),
     premium: bool = False,
@@ -86,7 +84,7 @@ async def make_shop(
     shop = Shop(name=name, **kw)
     session.add(shop)
     await session.flush()
-    await add_location(session, shop, mall=mall, floor=floor, row=row, sector=sector, number=number)
+    await add_location(session, shop, mall=mall, floor=floor, number=number)
     for cat in categories:
         await session.execute(shop_categories.insert().values(shop_id=shop.id, category_id=cat.id))
     if premium:
@@ -109,12 +107,10 @@ async def add_location(
     *,
     mall=None,
     floor=None,
-    row=None,
-    sector=None,
     number=None,
     address="ул. Гёроглы, 1",
 ):
-    """A place in `mall` (floor / row / sector by its kind) or a standalone address."""
+    """A place in `mall` or a standalone address."""
     from decimal import Decimal
 
     from sqlalchemy import func, select
@@ -123,15 +119,8 @@ async def add_location(
 
     position = await session.scalar(select(func.count()).where(ShopLocation.shop_id == shop.id))
     if mall is not None:
-        if floor is None and row is None and sector is None:
-            if mall.kind == "mall":
-                floor = 1
-            elif mall.kind == "bazaar":
-                row = "1"
-            else:
-                sector = "A"
         loc = ShopLocation(
-            mall_id=mall.id, floor=floor, row=row, sector=sector, number=number or "1"
+            mall_id=mall.id, floor=1 if floor is None else floor, number=number or "1"
         )
     else:
         loc = ShopLocation(address=address, lat=Decimal("37.9"), lng=Decimal("58.4"))

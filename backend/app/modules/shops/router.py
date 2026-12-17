@@ -25,7 +25,7 @@ def _in_category_subtree(ids: list[int]):
 async def standalone_shops(
     session: SessionDep, page: PageDep, category_id: int | None = None
 ) -> Page[ShopBrief]:
-    """Shops outside malls and bazaars: in a house or their own building.
+    """Shops outside malls: in a house or their own building.
 
     Each shop is listed with its standalone addresses only; premium shops come first.
     """
@@ -49,14 +49,10 @@ async def mall_shops(
     mall_id: int,
     session: SessionDep,
     floor: int | None = None,
-    row: str | None = None,
-    sector: str | None = None,
     category_id: int | None = None,
 ) -> MallShopsOut:
     await get_mall_or_404(session, mall_id, public=True)
-    stmt = service.public_shops().where(
-        service.located(mall_id=mall_id, floor=floor, row=row, sector=sector)
-    )
+    stmt = service.public_shops().where(service.located(mall_id=mall_id, floor=floor))
     if category_id is not None:
         stmt = stmt.where(_in_category_subtree(await subtree_ids(session, category_id)))
     total = await session.scalar(select(func.count()).select_from(stmt.subquery())) or 0

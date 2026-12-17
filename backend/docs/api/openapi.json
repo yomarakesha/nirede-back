@@ -469,47 +469,19 @@
           "malls"
         ],
         "summary": "List Malls",
-        "description": "Places (\"Места\"); `kind` filters the tiles \"ТЦ\" / \"Базары\" / \"Толкучки\".",
+        "description": "All places (\"Места\").",
         "operationId": "list_malls_api_v1_malls_get",
-        "parameters": [
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/MallKind"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Kind"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/MallListItem"
                   },
+                  "type": "array",
                   "title": "Response List Malls Api V1 Malls Get"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -577,22 +549,6 @@
           }
         ],
         "parameters": [
-          {
-            "name": "kind",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "$ref": "#/components/schemas/MallKind"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Kind"
-            }
-          },
           {
             "name": "limit",
             "in": "query",
@@ -1184,7 +1140,7 @@
           "shops"
         ],
         "summary": "Standalone Shops",
-        "description": "Shops outside malls and bazaars: in a house or their own building.\n\nEach shop is listed with its standalone addresses only; premium shops come first.",
+        "description": "Shops outside malls: in a house or their own building.\n\nEach shop is listed with its standalone addresses only; premium shops come first.",
         "operationId": "standalone_shops_api_v1_shops_standalone_get",
         "parameters": [
           {
@@ -1329,38 +1285,6 @@
                 }
               ],
               "title": "Floor"
-            }
-          },
-          {
-            "name": "row",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Row"
-            }
-          },
-          {
-            "name": "sector",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Sector"
             }
           },
           {
@@ -4016,30 +3940,6 @@
             ],
             "title": "Floor"
           },
-          "row": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 16
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Row"
-          },
-          "sector": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 16
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sector"
-          },
           "number": {
             "anyOf": [
               {
@@ -4100,7 +4000,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "LocationIn",
-        "description": "A place in a mall (floor + number), in a bazaar (row + number), in a jygyldyk\n(sector + number), or a standalone address.\n\nA standalone shop needs its pin (lat and lng)."
+        "description": "A place in a mall (floor + number) or a standalone address.\n\nA standalone shop needs its pin (lat and lng)."
       },
       "LocationOut": {
         "properties": {
@@ -4128,28 +4028,6 @@
               }
             ],
             "title": "Floor"
-          },
-          "row": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Row"
-          },
-          "sector": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sector"
           },
           "number": {
             "anyOf": [
@@ -4201,8 +4079,6 @@
           "id",
           "mall",
           "floor",
-          "row",
-          "sector",
           "number",
           "address",
           "lat",
@@ -4215,9 +4091,6 @@
           "id": {
             "type": "integer",
             "title": "Id"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/MallKind"
           },
           "name_ru": {
             "type": "string",
@@ -4341,7 +4214,6 @@
         "type": "object",
         "required": [
           "id",
-          "kind",
           "name_ru",
           "name_tk",
           "lat",
@@ -4373,9 +4245,6 @@
             "type": "string",
             "title": "Name Tk"
           },
-          "kind": {
-            "$ref": "#/components/schemas/MallKind"
-          },
           "shop_count": {
             "type": "integer",
             "title": "Shop Count"
@@ -4386,17 +4255,12 @@
           "mall_id",
           "name_ru",
           "name_tk",
-          "kind",
           "shop_count"
         ],
         "title": "MallCount"
       },
       "MallCreate": {
         "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/MallKind",
-            "default": "mall"
-          },
           "name_ru": {
             "type": "string",
             "maxLength": 100,
@@ -4538,9 +4402,6 @@
             "type": "integer",
             "title": "Id"
           },
-          "kind": {
-            "$ref": "#/components/schemas/MallKind"
-          },
           "name_ru": {
             "type": "string",
             "title": "Name Ru"
@@ -4668,7 +4529,6 @@
         "type": "object",
         "required": [
           "id",
-          "kind",
           "name_ru",
           "name_tk",
           "lat",
@@ -4684,24 +4544,11 @@
         ],
         "title": "MallDetail"
       },
-      "MallKind": {
-        "type": "string",
-        "enum": [
-          "mall",
-          "bazaar",
-          "jygyldyk"
-        ],
-        "title": "MallKind",
-        "description": "How shops inside are addressed: see PLACE_FIELD."
-      },
       "MallListItem": {
         "properties": {
           "id": {
             "type": "integer",
             "title": "Id"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/MallKind"
           },
           "name_ru": {
             "type": "string",
@@ -4817,7 +4664,6 @@
         "type": "object",
         "required": [
           "id",
-          "kind",
           "name_ru",
           "name_tk",
           "lat",
@@ -4838,9 +4684,6 @@
           "id": {
             "type": "integer",
             "title": "Id"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/MallKind"
           },
           "name_ru": {
             "type": "string",
@@ -4876,14 +4719,13 @@
         "type": "object",
         "required": [
           "id",
-          "kind",
           "name_ru",
           "name_tk",
           "lat",
           "lng"
         ],
         "title": "MallRef",
-        "description": "Enough to label a shop's place: \"Беркарар · 2 этаж\" or \"Толкучка · ряд 12\"."
+        "description": "Enough to label a shop's place: \"Беркарар · 2 этаж\"."
       },
       "MallShopsOut": {
         "properties": {
@@ -4908,16 +4750,6 @@
       },
       "MallUpdate": {
         "properties": {
-          "kind": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MallKind"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "name_ru": {
             "anyOf": [
               {

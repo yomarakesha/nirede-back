@@ -51,13 +51,6 @@ async def test_pending_shop_not_found(client, world, session):
     assert "Заявка" not in names
 
 
-async def test_groups_carry_place_kind(client, world):
-    body = await _search(client, category_id=world.w_coat.id)
-    kinds = {g["mall"]["name_ru"]: g["mall"]["kind"] for g in body["groups"] if g["mall"]}
-    assert kinds["Толкучка"] == "bazaar"
-    assert kinds["Беркарар"] == "mall"
-
-
 async def test_empty_result_similar_categories(client, world):
     body = await _search(client, q="детская норковая шуба")
     assert body["total_shops"] == 0

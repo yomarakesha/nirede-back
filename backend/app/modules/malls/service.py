@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.crud import apply_update
 from app.modules.categories.schemas import CategoryBrief
 from app.modules.categories.service import ancestors_map
-from app.modules.malls.models import PLACE_FIELD, Mall
+from app.modules.malls.models import Mall
 from app.modules.malls.schemas import MallDetail, MallListItem, MallUpdate
 from app.modules.shops.models import Shop, ShopLocation, shop_categories
 from app.modules.shops.service import visible_shop_clause
@@ -27,27 +27,8 @@ def _public_shop_ids() -> Select:
     return select(Shop.id).where(visible_shop_clause())
 
 
-async def check_shops_fit_kind(session: AsyncSession, mall: Mall) -> None:
-    """Refuse a kind change that would leave shop places in the mall invalid."""
-    # Same rules as shops.service._to_location.
-    needed = PLACE_FIELD[mall.kind]
-    column = getattr(ShopLocation, needed)
-    broken = column.is_(None)
-    if needed != "floor":
-        broken = broken | (column == "")
-    for other in PLACE_FIELD.values():
-        if other != needed:
-            broken = broken | getattr(ShopLocation, other).is_not(None)
-    found = await session.scalar(
-        select(ShopLocation.id).where(ShopLocation.mall_id == mall.id, broken).limit(1)
-    )
-    if found is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "mall_has_shops_of_other_kind")
-
-
 async def update_mall(session: AsyncSession, mall: Mall, data: MallUpdate) -> Mall:
     apply_update(mall, data)
-    await check_shops_fit_kind(session, mall)
     await session.commit()
     return mall
 

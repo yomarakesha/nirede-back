@@ -38,7 +38,6 @@ async def test_seed_adds_pictures_and_redesign_fields(session, storage, tmp_path
     assert all((tmp_path / s.logo).is_file() for s in shops)
     malls = (await session.scalars(select(Mall))).all()
     assert all(m.photo and m.lat and m.hours_ru for m in malls)
-    assert {m.kind for m in malls} == {"mall", "bazaar"}
     roots = (await session.scalars(select(Category).where(Category.parent_id.is_(None)))).all()
     assert all(c.icon for c in roots)
 

@@ -19,7 +19,7 @@ from tests.factories import (
 async def _setup(session):
     admin = await make_admin(session)
     mall = await make_mall(session)
-    rows = await make_mall(session, "Толкучка", kind="bazaar")
+    rows = await make_mall(session, "Толкучка")
     _, _, coat = await make_women_tree(session)
     return auth_headers(admin), mall, rows, coat
 
@@ -64,7 +64,7 @@ async def test_create_with_several_locations(client, session):
         "name": "Moda Line",
         "locations": [
             _in_mall(mall, floor=2, number="214"),
-            {"mall_id": rows.id, "row": "14", "number": "32"},
+            {"mall_id": rows.id, "floor": 1, "number": "14-32"},
             STANDALONE,
         ],
     }
@@ -85,45 +85,30 @@ async def test_create_requires_location(client, session, locations):
 
 
 @pytest.mark.parametrize(
-    ("which", "extra", "detail"),
+    ("extra", "detail"),
     [
-        ("mall", {"number": "1"}, "floor_required"),
-        ("mall", {"floor": 1, "row": "3", "number": "1"}, "row_not_allowed"),
-        ("mall", {"floor": 1}, "number_required"),
-        ("rows", {"number": "32"}, "row_required"),
-        ("rows", {"row": "14", "floor": 1, "number": "32"}, "floor_not_allowed"),
-        ("rows", {"row": "14", "sector": "B", "number": "32"}, "sector_not_allowed"),
-        ("mall", {"floor": 1, "sector": "B", "number": "1"}, "sector_not_allowed"),
-        ("jygyldyk", {"number": "12"}, "sector_required"),
-        ("jygyldyk", {"sector": "B"}, "number_required"),
-        ("jygyldyk", {"sector": "B", "floor": 1, "number": "12"}, "floor_not_allowed"),
-        ("jygyldyk", {"sector": "B", "row": "3", "number": "12"}, "row_not_allowed"),
+        ({"number": "1"}, "floor_required"),
+        ({"floor": 1}, "number_required"),
+        ({"floor": 1, "number": ""}, "number_required"),
     ],
 )
-async def test_location_rules(client, session, which, extra, detail):
-    h, mall, rows, _ = await _setup(session)
-    if which == "jygyldyk":
-        target = await make_mall(session, "Jygyldyk", kind="jygyldyk")
-    else:
-        target = mall if which == "mall" else rows
+async def test_location_rules(client, session, extra, detail):
+    h, mall, _, _ = await _setup(session)
     r = await client.post(
         "/api/v1/admin/shops",
-        json={"name": "X", "locations": [{"mall_id": target.id, **extra}]},
+        json={"name": "X", "locations": [{"mall_id": mall.id, **extra}]},
         headers=h,
     )
     assert r.status_code == 422
     assert r.json()["detail"] == detail
 
 
-async def test_jygyldyk_location(client, session):
-    h, *_ = await _setup(session)
-    market = await make_mall(session, "Jygyldyk", kind="jygyldyk")
-    body = {"name": "X", "locations": [{"mall_id": market.id, "sector": "B", "number": "12"}]}
+@pytest.mark.parametrize("field", ["row", "sector"])
+async def test_row_and_sector_are_gone(client, session, field):
+    h, mall, _, _ = await _setup(session)
+    body = {"name": "X", "locations": [_in_mall(mall, **{field: "B"})]}
     r = await client.post("/api/v1/admin/shops", json=body, headers=h)
-    assert r.status_code == 201, r.text
-    [loc] = r.json()["locations"]
-    assert loc["mall"]["kind"] == "jygyldyk"
-    assert (loc["sector"], loc["number"], loc["floor"], loc["row"]) == ("B", "12", None, None)
+    assert r.status_code == 422
 
 
 async def test_any_bad_location_rejects_shop(client, session):

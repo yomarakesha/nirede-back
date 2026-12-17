@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.crud import delete_or_409, paginate
 from app.deps import AdminUser, SessionDep
 from app.modules.malls import service
-from app.modules.malls.models import Mall, MallKind
+from app.modules.malls.models import Mall
 from app.modules.malls.schemas import MallAdminOut, MallCreate, MallUpdate
 from app.pagination import Page, PageDep
 
@@ -19,12 +19,8 @@ async def _out(session, mall: Mall) -> MallAdminOut:
 
 
 @router.get("")
-async def list_malls(
-    _: AdminUser, session: SessionDep, page: PageDep, kind: MallKind | None = None
-) -> Page[MallAdminOut]:
+async def list_malls(_: AdminUser, session: SessionDep, page: PageDep) -> Page[MallAdminOut]:
     stmt = select(Mall).order_by(Mall.sort_order, Mall.id)
-    if kind is not None:
-        stmt = stmt.where(Mall.kind == kind)
     items, total = await paginate(session, stmt, page)
     counts = await service.shop_counts(session, [m.id for m in items])
     return Page(

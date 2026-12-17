@@ -1007,7 +1007,7 @@
       }
     },
     {
-      "name": "3. Public: места (ТЦ и базары)",
+      "name": "3. Public: места (ТЦ)",
       "item": [
         {
           "name": "GET /malls",
@@ -1039,14 +1039,6 @@
                 "api",
                 "v1",
                 "malls"
-              ],
-              "query": [
-                {
-                  "key": "kind",
-                  "value": "",
-                  "disabled": true,
-                  "description": ""
-                }
               ]
             },
             "description": "List Malls"
@@ -1371,18 +1363,6 @@
               "query": [
                 {
                   "key": "floor",
-                  "value": "",
-                  "disabled": true,
-                  "description": ""
-                },
-                {
-                  "key": "row",
-                  "value": "",
-                  "disabled": true,
-                  "description": ""
-                },
-                {
-                  "key": "sector",
                   "value": "",
                   "disabled": true,
                   "description": ""
@@ -1976,12 +1956,6 @@
               ],
               "query": [
                 {
-                  "key": "kind",
-                  "value": "",
-                  "disabled": true,
-                  "description": ""
-                },
-                {
                   "key": "limit",
                   "value": "",
                   "disabled": true,
@@ -2041,7 +2015,7 @@
             "description": "Create Mall",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kind\": \"mall\",\n  \"name_ru\": \"Беркарар\",\n  \"name_tk\": \"Berkarar\",\n  \"address_ru\": \"ул. Ататюрка, 80\",\n  \"address_tk\": \"Atatürk köçesi, 80\",\n  \"hours_ru\": \"ежедневно 9:00–23:00\",\n  \"hours_tk\": \"her gün 9:00–23:00\",\n  \"photo\": null,\n  \"lat\": 37.9137,\n  \"lng\": 58.3797\n}",
+              "raw": "{\n  \"name_ru\": \"Беркарар\",\n  \"name_tk\": \"Berkarar\",\n  \"address_ru\": \"ул. Ататюрка, 80\",\n  \"address_tk\": \"Atatürk köçesi, 80\",\n  \"hours_ru\": \"ежедневно 9:00–23:00\",\n  \"hours_tk\": \"her gün 9:00–23:00\",\n  \"photo\": null,\n  \"lat\": 37.9137,\n  \"lng\": 58.3797\n}",
               "options": {
                 "raw": {
                   "language": "json"

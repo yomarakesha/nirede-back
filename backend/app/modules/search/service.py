@@ -159,7 +159,7 @@ async def _malls_for(session: AsyncSession, node: _Node) -> list[MallCount]:
     """ "женское пальто в Беркараре": the places that sell the top category."""
     count = func.count(distinct(Shop.id))
     stmt = (
-        select(Mall.id, Mall.name_ru, Mall.name_tk, Mall.kind, count)
+        select(Mall.id, Mall.name_ru, Mall.name_tk, count)
         .select_from(ShopLocation)
         .join(Shop, Shop.id == ShopLocation.shop_id)
         .join(Mall, Mall.id == ShopLocation.mall_id)
@@ -169,8 +169,8 @@ async def _malls_for(session: AsyncSession, node: _Node) -> list[MallCount]:
         .order_by(count.desc(), Mall.sort_order, Mall.id)
     )
     return [
-        MallCount(mall_id=i, name_ru=ru, name_tk=tk, kind=kind, shop_count=count)
-        for i, ru, tk, kind, count in await session.execute(stmt)
+        MallCount(mall_id=i, name_ru=ru, name_tk=tk, shop_count=count)
+        for i, ru, tk, count in await session.execute(stmt)
     ]
 
 

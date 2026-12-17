@@ -1,35 +1,16 @@
 from decimal import Decimal
-from enum import StrEnum
 
 from sqlalchemy import Boolean, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, TimestampMixin, str_enum
-
-
-class MallKind(StrEnum):
-    """How shops inside are addressed: see PLACE_FIELD."""
-
-    mall = "mall"
-    bazaar = "bazaar"
-    jygyldyk = "jygyldyk"  # Толкучка: a flea market split into sectors
-
-
-# ShopLocation field that, together with `number`, addresses a shop in each kind of place:
-# mall: floor 2, shop 214; bazaar: row 14, place 32; jygyldyk: sector B, place 12.
-PLACE_FIELD: dict[MallKind, str] = {
-    MallKind.mall: "floor",
-    MallKind.bazaar: "row",
-    MallKind.jygyldyk: "sector",
-}
+from app.db import Base, TimestampMixin
 
 
 class Mall(TimestampMixin, Base):
-    """A place with many shops: a shopping mall, a bazaar or a jygyldyk (толкучка)."""
+    """A place with many shops. Markets (толкучка) are malls too: floor + number."""
 
     __tablename__ = "malls"
 
-    kind: Mapped[MallKind] = mapped_column(str_enum(MallKind), default=MallKind.mall)
     name_ru: Mapped[str] = mapped_column(String(100))
     name_tk: Mapped[str] = mapped_column(String(100))
     # Line under the name: "Рынок «Алтын Асыр»".

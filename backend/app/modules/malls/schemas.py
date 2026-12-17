@@ -4,7 +4,6 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from app.common import PatchModel
 from app.modules.categories.schemas import CategoryBrief
-from app.modules.malls.models import MallKind
 from app.storage import media_url
 
 Lat = Field(default=None, ge=-90, le=90, max_digits=9, decimal_places=6)
@@ -12,7 +11,6 @@ Lng = Field(default=None, ge=-180, le=180, max_digits=9, decimal_places=6)
 
 
 class MallCreate(BaseModel):
-    kind: MallKind = MallKind.mall
     name_ru: str = Field(min_length=1, max_length=100)
     name_tk: str = Field(min_length=1, max_length=100)
     subtitle_ru: str | None = Field(default=None, max_length=100)
@@ -30,10 +28,9 @@ class MallCreate(BaseModel):
 
 class MallUpdate(PatchModel):
     non_nullable = frozenset(
-        {"kind", "name_ru", "name_tk", "address_ru", "address_tk", "is_active", "sort_order"}
+        {"name_ru", "name_tk", "address_ru", "address_tk", "is_active", "sort_order"}
     )
 
-    kind: MallKind | None = None
     name_ru: str | None = Field(default=None, min_length=1, max_length=100)
     name_tk: str | None = Field(default=None, min_length=1, max_length=100)
     subtitle_ru: str | None = Field(default=None, max_length=100)
@@ -50,12 +47,11 @@ class MallUpdate(PatchModel):
 
 
 class MallRef(BaseModel):
-    """Enough to label a shop's place: "Беркарар · 2 этаж" or "Толкучка · ряд 12"."""
+    """Enough to label a shop's place: "Беркарар · 2 этаж"."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    kind: MallKind
     name_ru: str
     name_tk: str
     lat: float | None
