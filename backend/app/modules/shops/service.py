@@ -130,6 +130,18 @@ async def _set_categories(session: AsyncSession, shop: Shop, ids: list[int]) -> 
         )
 
 
+async def _set_main_category(session: AsyncSession, shop: Shop, main_id: int | None) -> None:
+    """Call after the categories are set: the main one must be a root above one of them."""
+    if main_id is not None:
+        ids = await session.scalars(
+            select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop.id)
+        )
+        paths = await ancestors_map(session, list(ids))
+        if main_id not in {path[0].id for path in paths.values()}:
+            raise _invalid("main_category_not_sold_by_shop")
+    shop.main_category_id = main_id
+
+
 async def _set_photos(session: AsyncSession, shop: Shop, paths: list[str]) -> None:
     await session.execute(delete(ShopPhoto).where(ShopPhoto.shop_id == shop.id))
     session.add_all(ShopPhoto(shop_id=shop.id, path=p, position=i) for i, p in enumerate(paths))
@@ -137,6 +149,8 @@ async def _set_photos(session: AsyncSession, shop: Shop, paths: list[str]) -> No
 
 async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> None:
     category_ids = values.pop("category_ids", None)
+    set_main = "main_category_id" in values
+    main_category_id = values.pop("main_category_id", None)
     photos = values.pop("photos", None)
     items: list[LocationIn] | None = values.pop("locations", None)
     locations = None
@@ -148,6 +162,8 @@ async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> N
     await session.flush()
     if category_ids is not None:
         await _set_categories(session, shop, category_ids)
+    if set_main:
+        await _set_main_category(session, shop, main_category_id)
     if photos is not None:
         await _set_photos(session, shop, photos)
     if locations is not None:
@@ -247,20 +263,26 @@ async def _categories_by_shop(
     return result
 
 
-async def _root_categories(
-    session: AsyncSession, cats: dict[int, list[CategoryBrief]]
+async def _main_categories(
+    session: AsyncSession, shops: list[Shop], cats: dict[int, list[CategoryBrief]]
 ) -> dict[int, CategoryBrief]:
-    """Per shop: the active root above its first category (the category itself if a root)."""
-    firsts = {shop_id: items[0].id for shop_id, items in cats.items() if items}
-    if not firsts:
+    """Per shop: the root its owner chose, else the root above its first category.
+
+    A chosen root the shop no longer sells under is ignored; an inactive root is hidden.
+    """
+    ids = {c.id for items in cats.values() for c in items}
+    if not ids:
         return {}
-    paths = await ancestors_map(session, list(set(firsts.values())))
-    roots = {}
-    for shop_id, cat_id in firsts.items():
-        path = paths.get(cat_id)
-        if path and path[0].is_active:
-            roots[shop_id] = CategoryBrief.model_validate(path[0])
-    return roots
+    paths = await ancestors_map(session, list(ids))
+    result = {}
+    for shop in shops:
+        roots = [paths[c.id][0] for c in cats.get(shop.id, [])]
+        if not roots:
+            continue
+        main = next((r for r in roots if r.id == shop.main_category_id), roots[0])
+        if main.is_active:
+            result[shop.id] = CategoryBrief.model_validate(main)
+    return result
 
 
 async def _promotions_by_shop(
@@ -324,17 +346,18 @@ def _brief_fields(shop: Shop, extra: dict, *, all_categories: bool) -> dict:
         "locations": extra["locations"].get(shop.id, []),
         "is_premium": shop.id in extra["premium"],
         "categories": categories if all_categories else categories[:BRIEF_CATEGORIES],
-        "main_category": extra["roots"].get(shop.id),
+        "main_category": extra["main"].get(shop.id),
         "promotion": extra["promotions"].get(shop.id),
     }
 
 
-async def _extra(session: AsyncSession, ids: list[int], *, public: bool) -> dict:
+async def _extra(session: AsyncSession, shops: list[Shop], *, public: bool) -> dict:
+    ids = [s.id for s in shops]
     cats = await _categories_by_shop(session, ids)
     return {
         "premium": await _premium_ids(session, ids),
         "cats": cats,
-        "roots": await _root_categories(session, cats),
+        "main": await _main_categories(session, shops, cats),
         "promotions": await _promotions_by_shop(session, ids),
         "locations": await _locations_by_shop(session, ids, public=public),
     }
@@ -344,7 +367,7 @@ async def load_briefs(
     session: AsyncSession, shops: list[Shop], *, public: bool = True
 ) -> list[ShopBrief]:
     """With `public`, only visible locations are listed."""
-    extra = await _extra(session, [s.id for s in shops], public=public)
+    extra = await _extra(session, shops, public=public)
     return [ShopBrief(**_brief_fields(s, extra, all_categories=False)) for s in shops]
 
 
@@ -355,7 +378,7 @@ def only_mall(brief: ShopBrief, mall_id: int | None) -> ShopBrief:
 
 
 async def load_detail(session: AsyncSession, shop: Shop, *, admin: bool = False) -> ShopDetail:
-    extra = await _extra(session, [shop.id], public=not admin)
+    extra = await _extra(session, [shop], public=not admin)
     photos = await session.scalars(
         select(ShopPhoto.path).where(ShopPhoto.shop_id == shop.id).order_by(ShopPhoto.position)
     )

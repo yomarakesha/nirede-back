@@ -66,6 +66,12 @@ class Shop(TimestampMixin, Base):
         BigInteger, ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
 
+    # Root category the owner chose ("Одежда"). None, or a root the shop no longer sells under:
+    # the root of its first category is shown instead.
+    main_category_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("categories.id", ondelete="SET NULL"), index=True
+    )
+
     photos: Mapped[list["ShopPhoto"]] = relationship(
         order_by="ShopPhoto.position", cascade="all, delete-orphan", lazy="raise"
     )

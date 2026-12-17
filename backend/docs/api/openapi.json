@@ -5909,6 +5909,17 @@
             ],
             "title": "Category Ids"
           },
+          "main_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Category Id"
+          },
           "photos": {
             "anyOf": [
               {
@@ -6248,6 +6259,17 @@
             "minItems": 1,
             "title": "Category Ids"
           },
+          "main_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Category Id"
+          },
           "photos": {
             "items": {
               "type": "string"
@@ -6447,6 +6469,17 @@
             "type": "array",
             "title": "Category Ids",
             "default": []
+          },
+          "main_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Category Id"
           },
           "photos": {
             "items": {
@@ -6754,6 +6787,17 @@
               }
             ],
             "title": "Category Ids"
+          },
+          "main_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Category Id"
           },
           "photos": {
             "anyOf": [

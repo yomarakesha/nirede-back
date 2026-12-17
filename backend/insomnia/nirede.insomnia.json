@@ -588,7 +588,7 @@
       ],
       "body": {
         "mimeType": "application/json",
-        "text": "{\n  \"name\": \"Moda Line TM\",\n  \"location\": {\n    \"mall_id\": {{ _.mall_id }},\n    \"floor\": 2,\n    \"number\": \"187\"\n  },\n  \"logo\": null,\n  \"photos\": [],\n  \"category_ids\": [\n    {{ _.category_id }}\n  ],\n  \"phones\": [\n    \"+99365555555\",\n    \"+99362112233\"\n  ],\n  \"instagram\": \"@modaline.tm\",\n  \"tiktok\": null,\n  \"telegram\": null,\n  \"imo\": null\n}"
+        "text": "{\n  \"name\": \"Moda Line TM\",\n  \"location\": {\n    \"mall_id\": {{ _.mall_id }},\n    \"floor\": 2,\n    \"number\": \"187\"\n  },\n  \"logo\": null,\n  \"photos\": [],\n  \"category_ids\": [\n    {{ _.category_id }}\n  ],\n  \"main_category_id\": null,\n  \"phones\": [\n    \"+99365555555\",\n    \"+99362112233\"\n  ],\n  \"instagram\": \"@modaline.tm\",\n  \"tiktok\": null,\n  \"telegram\": null,\n  \"imo\": null\n}"
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"shop_id\", insomnia.response.json().id);\n}",

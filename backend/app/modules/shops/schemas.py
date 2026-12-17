@@ -73,6 +73,8 @@ class ShopFields(PatchModel):
     telegram: Telegram = None
     imo: OptionalPhone = None
     category_ids: list[int] | None = None
+    # A root above one of the shop's categories; null: the root of the first one.
+    main_category_id: int | None = None
     # Gallery in order; a path ending in a video extension is a video.
     photos: list[str] | None = None
 
@@ -183,7 +185,8 @@ class ShopBrief(BaseModel):
     locations: list[LocationOut]
     is_premium: bool
     categories: list[CategoryBrief]
-    # Root of the shop's first category ("Одежда"): the group in favorites, the map marker.
+    # The root category the owner chose, else the root of the shop's first category
+    # ("Одежда"): the group in favorites, the map marker.
     main_category: CategoryBrief | None
     promotion: PromotionBadge | None = None
 

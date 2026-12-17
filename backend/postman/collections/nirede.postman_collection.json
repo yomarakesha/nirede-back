@@ -985,7 +985,7 @@
             "description": "Add Shop",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Moda Line TM\",\n  \"location\": {\n    \"mall_id\": {{mall_id}},\n    \"floor\": 2,\n    \"number\": \"187\"\n  },\n  \"logo\": null,\n  \"photos\": [],\n  \"category_ids\": [\n    {{category_id}}\n  ],\n  \"phones\": [\n    \"+99365555555\",\n    \"+99362112233\"\n  ],\n  \"instagram\": \"@modaline.tm\",\n  \"tiktok\": null,\n  \"telegram\": null,\n  \"imo\": null\n}",
+              "raw": "{\n  \"name\": \"Moda Line TM\",\n  \"location\": {\n    \"mall_id\": {{mall_id}},\n    \"floor\": 2,\n    \"number\": \"187\"\n  },\n  \"logo\": null,\n  \"photos\": [],\n  \"category_ids\": [\n    {{category_id}}\n  ],\n  \"main_category_id\": null,\n  \"phones\": [\n    \"+99365555555\",\n    \"+99362112233\"\n  ],\n  \"instagram\": \"@modaline.tm\",\n  \"tiktok\": null,\n  \"telegram\": null,\n  \"imo\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -79,6 +79,46 @@ async def test_main_category_hidden_when_root_inactive(client, session):
     assert (await client.get(f"/api/v1/shops/{shop.id}")).json()["main_category"] is None
 
 
+async def test_owner_chooses_main_category(client, session, seller_world):
+    w = seller_world
+    shoes = await make_category(session, "Обувь")
+    boots = await make_category(session, "Сапоги", shoes)
+    url = f"/api/v1/seller/shops/{w.shop.id}"
+    body = {"category_ids": [w.coat.id, boots.id], "main_category_id": shoes.id}
+    r = await client.patch(url, json=body, headers=w.sh)
+    assert r.status_code == 200, r.text
+    assert r.json()["main_category"]["id"] == shoes.id
+    public = (await client.get(f"/api/v1/shops/{w.shop.id}")).json()
+    assert public["main_category"]["id"] == shoes.id
+
+    # The shop stops selling shoes: the choice no longer fits and is ignored.
+    r = await client.patch(url, json={"category_ids": [w.coat.id]}, headers=w.sh)
+    assert r.json()["main_category"]["name_ru"] == "Женщинам"
+
+
+async def test_main_category_null_is_automatic(client, session, seller_world):
+    w = seller_world
+    shoes = await make_category(session, "Обувь")
+    url = f"/api/v1/admin/shops/{w.shop.id}"
+    body = {"category_ids": [w.coat.id, shoes.id], "main_category_id": shoes.id}
+    assert (await client.patch(url, json=body, headers=w.ah)).json()["main_category"][
+        "id"
+    ] == shoes.id
+    r = await client.patch(url, json={"main_category_id": None}, headers=w.ah)
+    assert r.json()["main_category"]["name_ru"] == "Женщинам"
+
+
+async def test_main_category_must_be_a_root_the_shop_sells(client, session, seller_world):
+    w = seller_world
+    shoes = await make_category(session, "Обувь")
+    url = f"/api/v1/seller/shops/{w.shop.id}"
+    # Another root, the shop's own subcategory (not a root), an unknown id.
+    for main_id in (shoes.id, w.coat.id, 999999):
+        r = await client.patch(url, json={"main_category_id": main_id}, headers=w.sh)
+        assert r.status_code == 422, main_id
+        assert r.json()["detail"] == "main_category_not_sold_by_shop"
+
+
 async def test_telegram_handle_or_phone(client, session):
     r = await _create(client, session, telegram="@moda_line")
     assert r.json()["telegram"] == "moda_line"

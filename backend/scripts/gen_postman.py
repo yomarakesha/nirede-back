@@ -63,6 +63,7 @@ EXAMPLES: dict[tuple[str, str], Any] = {
         "logo": None,
         "photos": [],
         "category_ids": ["{{category_id}}"],
+        "main_category_id": None,
         "phones": ["+99365555555", "+99362112233"],
         "instagram": "@modaline.tm",
         "tiktok": None,
