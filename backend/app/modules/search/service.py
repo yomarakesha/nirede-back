@@ -21,6 +21,7 @@ from app.modules.search.schemas import (
     SearchGroup,
     SearchOut,
     SuggestOut,
+    normalize_query,
 )
 from app.modules.shops.models import Shop, ShopLocation, shop_categories
 from app.modules.shops.service import (
@@ -34,10 +35,6 @@ from app.modules.shops.service import (
 
 SUGGEST_LIMIT = 5
 SIMILARITY_THRESHOLD = 0.3
-
-
-def normalize_query(q: str) -> str:
-    return " ".join(q.lower().split())
 
 
 @dataclass

@@ -72,6 +72,7 @@ def create_app() -> FastAPI:
         reviews.me_router,
         reviews_admin.router,
         search.router,
+        search.me_router,
         promotions.router,
         promotions_admin.router,
         notifications.router,

@@ -2,16 +2,24 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 
-from app.deps import SessionDep
-from app.modules.search import service
-from app.modules.search.schemas import SearchOut, SuggestOut
+from app.deps import CurrentUser, SessionDep
+from app.modules.search import history, service
+from app.modules.search.schemas import (
+    MIN_QUERY,
+    SearchHistoryIn,
+    SearchHistoryOut,
+    SearchOut,
+    SuggestOut,
+    normalize_query,
+)
 
 router = APIRouter(prefix="/search", tags=["search"])
+me_router = APIRouter(prefix="/me/search-history", tags=["me"])
 
 
 def _query(q: str) -> str:
-    q = service.normalize_query(q)
-    if len(q) < 2:
+    q = normalize_query(q)
+    if len(q) < MIN_QUERY:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "query_too_short")
     return q
 
@@ -36,3 +44,33 @@ async def search(
         q=_query(q) if q is not None else None,
         mall_id=mall_id,
     )
+
+
+async def _history(session: SessionDep, user: CurrentUser) -> list[SearchHistoryOut]:
+    rows = await history.list_history(session, user)
+    return [SearchHistoryOut.model_validate(r) for r in rows]
+
+
+@me_router.get("")
+async def get_history(user: CurrentUser, session: SessionDep) -> list[SearchHistoryOut]:
+    """The last 20 queries, newest first. A guest's history is kept by the app itself."""
+    return await _history(session, user)
+
+
+@me_router.post("")
+async def add_to_history(
+    body: SearchHistoryIn, user: CurrentUser, session: SessionDep
+) -> list[SearchHistoryOut]:
+    """Add a query after a search; after sign-in, send the list kept on the phone."""
+    await history.add_queries(session, user, body.queries)
+    return await _history(session, user)
+
+
+@me_router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def clear_history(user: CurrentUser, session: SessionDep) -> None:
+    await history.clear(session, user)
+
+
+@me_router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_from_history(item_id: int, user: CurrentUser, session: SessionDep) -> None:
+    await history.clear(session, user, item_id)

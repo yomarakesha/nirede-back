@@ -2405,6 +2405,143 @@
         }
       }
     },
+    "/api/v1/me/search-history": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Get History",
+        "description": "The last 20 queries, newest first. A guest's history is kept by the app itself.",
+        "operationId": "get_history_api_v1_me_search_history_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SearchHistoryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Get History Api V1 Me Search History Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Add To History",
+        "description": "Add a query after a search; after sign-in, send the list kept on the phone.",
+        "operationId": "add_to_history_api_v1_me_search_history_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchHistoryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SearchHistoryOut"
+                  },
+                  "type": "array",
+                  "title": "Response Add To History Api V1 Me Search History Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Clear History",
+        "operationId": "clear_history_api_v1_me_search_history_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/search-history/{item_id}": {
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Delete From History",
+        "operationId": "delete_from_history_api_v1_me_search_history__item_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/promotions": {
       "get": {
         "tags": [
@@ -6416,6 +6553,51 @@
           "shops"
         ],
         "title": "SearchGroup"
+      },
+      "SearchHistoryIn": {
+        "properties": {
+          "queries": {
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Queries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "queries"
+        ],
+        "title": "SearchHistoryIn",
+        "description": "One query after a search, or the whole list kept on the phone right after sign-in."
+      },
+      "SearchHistoryOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "searched_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Searched At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "query",
+          "searched_at"
+        ],
+        "title": "SearchHistoryOut"
       },
       "SearchOut": {
         "properties": {
