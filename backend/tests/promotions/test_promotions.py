@@ -76,12 +76,12 @@ async def test_promo_kind_has_no_percent(client, session):
     assert (await client.post("/api/v1/admin/promotions", json=body, headers=h)).status_code == 422
 
 
-async def test_category_must_be_one_of_shops(client, session):
+async def test_category_must_be_sold_by_shop(client, session):
     h = auth_headers(await make_admin(session))
     *_, zamana, root, coat = await _world(session)
     shoes = await make_category(session, "Обувь")
-    # Zamana sells "Верхняя одежда" and "Пальто"; the root above them is not its own.
-    for cat, code in ((coat, 201), (root, 422), (shoes, 422)):
+    # Zamana sells "Верхняя одежда" and "Пальто"; the root above them fits too.
+    for cat, code in ((coat, 201), (root, 201), (shoes, 422)):
         r = await client.post("/api/v1/admin/promotions", json=_body(zamana.id, cat.id), headers=h)
         assert r.status_code == code, (cat.name_ru, r.text)
     assert r.json()["detail"] == "category_not_sold_by_shop"
@@ -146,6 +146,25 @@ async def test_filter_by_mall_and_category(client, session):
     # A chip covers its subcategories.
     body = (await client.get("/api/v1/promotions", params={"category_id": root.id})).json()
     assert sorted([body["featured"]["description"], *_desc(body)]) == ["A", "B"]
+
+
+async def test_parent_category_discount_shows_only_where_shop_sells(client, session):
+    *_, zamana, root, coat = await _world(session)
+    skirts = await make_category(session, "Юбки", root)
+    await make_promotion(session, zamana, root, description="Вся одежда")
+    for cat, expected in ((root, ["Вся одежда"]), (coat, ["Вся одежда"]), (skirts, [])):
+        body = (await client.get("/api/v1/promotions", params={"category_id": cat.id})).json()
+        assert _desc(body) == expected, cat.name_ru
+
+
+async def test_seller_discounts_whole_main_category(client, session, seller_world):
+    w = seller_world
+    root = (await client.get(f"/api/v1/shops/{w.shop.id}")).json()["main_category"]
+    body = _body(None, root["id"])
+    del body["shop_id"]
+    r = await client.post(f"/api/v1/seller/shops/{w.shop.id}/promotions", json=body, headers=w.sh)
+    assert r.status_code == 201, r.text
+    assert r.json()["title_ru"] == "Скидка −25% · Женщинам"
 
 
 async def test_public_card(client, session):

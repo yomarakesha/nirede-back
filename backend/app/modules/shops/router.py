@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
 from app.crud import paginate
@@ -18,6 +20,33 @@ def _in_category_subtree(ids: list[int]):
     return Shop.id.in_(
         select(shop_categories.c.shop_id).where(shop_categories.c.category_id.in_(ids))
     )
+
+
+@router.get("/shops")
+async def list_shops(
+    session: SessionDep,
+    page: PageDep,
+    category_id: int | None = None,
+    mall_id: int | None = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+) -> Page[ShopBrief]:
+    """All shops, in malls and standalone; premium shops come first, then by name.
+
+    `category_id` covers its subcategories, `q` is a part of the name. With `mall_id`, only the
+    shop's places in that mall are listed.
+    """
+    stmt = service.public_shops()
+    if mall_id is not None:
+        stmt = stmt.where(service.located(mall_id=mall_id))
+    if category_id is not None:
+        stmt = stmt.where(_in_category_subtree(await subtree_ids(session, category_id)))
+    if q and (name := q.strip().lower()):
+        stmt = stmt.where(func.lower(Shop.name).contains(name, autoescape=True))
+    shops, total = await paginate(session, service.order_premium_first(stmt), page)
+    briefs = await service.load_briefs(session, shops)
+    if mall_id is not None:
+        briefs = [service.only_mall(b, mall_id) for b in briefs]
+    return Page(items=briefs, total=total)
 
 
 # Declared before /shops/{shop_id}, which would otherwise catch "standalone" and answer 422.

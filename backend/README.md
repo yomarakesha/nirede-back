@@ -103,11 +103,12 @@ uv run ruff check . && uv run ruff format --check .
 - Главная категория магазина: `main_category_id` (корневая категория над одной из `category_ids`)
   в `POST/PATCH /admin/shops`, `POST /me/shops`, `PATCH /seller/shops/{id}`. Не задана — корень
   первой категории. В ответах — объект `main_category`.
+- Все магазины: `GET /shops?category_id=&mall_id=&q=&limit=&offset=`. Все места: `GET /malls`.
 - Списки магазинов по месту: в ТЦ — `GET /malls/{id}/shops?floor=&category_id=`;
   отдельные магазины (в доме или своём здании) — `GET /shops/standalone?category_id=&limit=&offset=`.
   В обоих в `locations` только точки этого места; премиум первыми.
 - Акция: `kind` (`discount` | `promo`), `discount_percent` (только для скидки), `category_id`
-  (одна из категорий самого магазина; родитель или потомок не подходит), `description`. Бейдж («−30%» / «Акция»), заголовок
+  (категория самого магазина или её родитель: скидка на «Пальто» или на всю «Одежду»), `description`. Бейдж («−30%» / «Акция»), заголовок
   («Скидка −30% · Пальто») и текст пуша строятся в `app/promo_text.py`.
 - Префикс API: `/api/v1`. Зоны: публичная, `/me` (пользователь), `/seller`, `/admin`.
 

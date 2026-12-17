@@ -8,7 +8,7 @@ from app.enums import ModerationStatus, PromotionKind
 
 
 class Promotion(TimestampMixin, Base):
-    """A discount or a promo of a shop for one of its categories.
+    """A discount or a promo of a shop for one of its categories or a parent of one.
 
     The owner fills in four things: kind, percent (discounts only), category and description.
     The badge, the card title and the push text are built from them.

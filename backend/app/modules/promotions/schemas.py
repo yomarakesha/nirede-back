@@ -16,7 +16,7 @@ class PromotionFields(BaseModel):
 
     kind: PromotionKind
     discount_percent: int | None = Field(default=None, ge=1, le=99)
-    # One of the shop's own categories.
+    # One of the shop's own categories or a parent of one ("Пальто" or all "Одежда").
     category_id: int
     description: str = Field(min_length=1, max_length=2000)
     starts_at: AwareDatetime

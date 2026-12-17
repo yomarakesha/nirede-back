@@ -1134,6 +1134,112 @@
         }
       }
     },
+    "/api/v1/shops": {
+      "get": {
+        "tags": [
+          "shops"
+        ],
+        "summary": "List Shops",
+        "description": "All shops, in malls and standalone; premium shops come first, then by name.\n\n`category_id` covers its subcategories, `q` is a part of the name. With `mall_id`, only the\nshop's places in that mall are listed.",
+        "operationId": "list_shops_api_v1_shops_get",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "mall_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mall Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ShopBrief_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shops/standalone": {
       "get": {
         "tags": [
@@ -1875,7 +1981,7 @@
           "promotions"
         ],
         "summary": "List Promotions",
-        "description": "\"Скидки и акции\"; `category_id` is a chip (\"Одежда\") and covers its subcategories.",
+        "description": "\"Скидки и акции\"; `category_id` covers its subcategories.\n\nPromotions on a parent category are included when the shop sells in `category_id`.",
         "operationId": "list_promotions_api_v1_promotions_get",
         "parameters": [
           {

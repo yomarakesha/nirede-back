@@ -38,13 +38,12 @@ def is_active(promo: Promotion) -> bool:
 
 
 async def _check_category(session: AsyncSession, shop_id: int, category_id: int) -> None:
-    """The category must be one of the shop's own categories."""
-    sold = await session.scalar(
-        select(shop_categories.c.category_id).where(
-            shop_categories.c.shop_id == shop_id, shop_categories.c.category_id == category_id
-        )
+    """The category must be one of the shop's own categories or a parent of one."""
+    own = await session.scalars(
+        select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop_id)
     )
-    if sold is None:
+    paths = await ancestors_map(session, list(own))
+    if category_id not in {c.id for path in paths.values() for c in path}:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "category_not_sold_by_shop")
 
 
@@ -149,7 +148,16 @@ async def _public(session: AsyncSession, mall_id: int | None, category_id: int |
         visible = visible.where(located(mall_id=mall_id))
     stmt = select(Promotion).where(active_clause(utcnow()), Promotion.shop_id.in_(visible))
     if category_id is not None:
-        stmt = stmt.where(Promotion.category_id.in_(await subtree_ids(session, category_id)))
+        subtree = await subtree_ids(session, category_id)
+        path = (await ancestors_map(session, [category_id]))[category_id]
+        # "−30% on Одежда" also shows under "Пальто", but only for shops that sell coats.
+        sells_here = Promotion.shop_id.in_(
+            select(shop_categories.c.shop_id).where(shop_categories.c.category_id.in_(subtree))
+        )
+        stmt = stmt.where(
+            Promotion.category_id.in_(subtree)
+            | (Promotion.category_id.in_([c.id for c in path[:-1]]) & sells_here)
+        )
     return stmt
 
 
