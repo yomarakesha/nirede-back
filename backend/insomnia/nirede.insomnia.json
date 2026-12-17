@@ -29,6 +29,7 @@
         "shop_id": "",
         "promotion_id": "",
         "user_id": "",
+        "review_id": "",
         "notification_id": "",
         "device_token": ""
       },
@@ -46,6 +47,7 @@
           "shop_id",
           "promotion_id",
           "user_id",
+          "review_id",
           "notification_id",
           "device_token"
         ]
@@ -408,6 +410,73 @@
       "metaSortKey": 7
     },
     {
+      "_id": "req_6dfc8e987a0ed742",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "GET /me/reviews",
+      "description": "My Reviews",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/me/reviews",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 8
+    },
+    {
+      "_id": "req_964e1de56a8eea32",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "PUT /me/reviews/{shop_id}",
+      "description": "Save Review",
+      "method": "PUT",
+      "url": "{{ _.baseUrl }}/api/v1/me/reviews/{{ _.shop_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"rating\": 5,\n  \"text\": \"Хороший выбор пальто\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 9
+    },
+    {
+      "_id": "req_b74998a6e873bcc5",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "DELETE /me/reviews/{shop_id}",
+      "description": "Delete Review",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/me/reviews/{{ _.shop_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 10
+    },
+    {
       "_id": "req_fa2cdaf0f6d99e51",
       "_type": "request",
       "parentId": "fld_461c34fac11b0a56",
@@ -438,7 +507,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 8
+      "metaSortKey": 11
     },
     {
       "_id": "req_65ffcf28a0d276b0",
@@ -458,7 +527,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 9
+      "metaSortKey": 12
     },
     {
       "_id": "req_9739db1dced4fa68",
@@ -478,7 +547,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 10
+      "metaSortKey": 13
     },
     {
       "_id": "req_53df89b9bfd97312",
@@ -498,7 +567,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 11
+      "metaSortKey": 14
     },
     {
       "_id": "req_ede80270bd9ee6b8",
@@ -525,7 +594,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 12
+      "metaSortKey": 15
     },
     {
       "_id": "req_d112a07ff8c0b633",
@@ -545,7 +614,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 13
+      "metaSortKey": 16
     },
     {
       "_id": "req_ff3393f7c347df49",
@@ -565,7 +634,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 14
+      "metaSortKey": 17
     },
     {
       "_id": "req_e6e76078e607024d",
@@ -592,7 +661,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"shop_id\", insomnia.response.json().id);\n}",
-      "metaSortKey": 15
+      "metaSortKey": 18
     },
     {
       "_id": "fld_1aa524c7f14f1699",
@@ -878,6 +947,39 @@
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
       "metaSortKey": 3
+    },
+    {
+      "_id": "req_3825d340a5326ffc",
+      "_type": "request",
+      "parentId": "fld_33d7db68450245dc",
+      "name": "GET /shops/{shop_id}/reviews",
+      "description": "Shop Reviews",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/shops/{{ _.shop_id }}/reviews",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 4
     },
     {
       "_id": "fld_cdea8c02ddc99a2e",
@@ -1666,6 +1768,118 @@
       "metaSortKey": 16
     },
     {
+      "_id": "req_b76c6b6f9e834121",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "GET /admin/reviews",
+      "description": "List Reviews",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/admin/reviews",
+      "parameters": [
+        {
+          "name": "status",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "shop_id",
+          "value": "{{ _.shop_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 17
+    },
+    {
+      "_id": "req_5f4cb43f66619a96",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/reviews/{review_id}/approve",
+      "description": "Approve",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/reviews/{{ _.review_id }}/approve",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 18
+    },
+    {
+      "_id": "req_343d2ab60e8fddd5",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/reviews/{review_id}/reject",
+      "description": "Reject",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/reviews/{{ _.review_id }}/reject",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"comment\": \"Реклама\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 19
+    },
+    {
+      "_id": "req_32522554a0336b75",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "DELETE /admin/reviews/{review_id}",
+      "description": "Delete Review",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/admin/reviews/{{ _.review_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 20
+    },
+    {
       "_id": "req_5d7f109c218e83a9",
       "_type": "request",
       "parentId": "fld_ca415833ef230803",
@@ -1708,7 +1922,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 17
+      "metaSortKey": 21
     },
     {
       "_id": "req_0135fba1fdddc9e0",
@@ -1735,7 +1949,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"promotion_id\", insomnia.response.json().id);\n}",
-      "metaSortKey": 18
+      "metaSortKey": 22
     },
     {
       "_id": "req_fe96ec5405effb1a",
@@ -1755,7 +1969,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 19
+      "metaSortKey": 23
     },
     {
       "_id": "req_c16a20c37942ca88",
@@ -1782,7 +1996,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 20
+      "metaSortKey": 24
     },
     {
       "_id": "req_9907916778d3f580",
@@ -1802,7 +2016,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 21
+      "metaSortKey": 25
     },
     {
       "_id": "req_70e7bbae030c134e",
@@ -1822,7 +2036,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 22
+      "metaSortKey": 26
     },
     {
       "_id": "req_7bd26d1d8922557e",
@@ -1849,7 +2063,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 23
+      "metaSortKey": 27
     },
     {
       "_id": "req_2c338866f9521ccb",
@@ -1876,7 +2090,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 24
+      "metaSortKey": 28
     },
     {
       "_id": "req_215db3212c3829fc",
@@ -1896,7 +2110,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 25
+      "metaSortKey": 29
     },
     {
       "_id": "req_4a6de58da6ae05e8",
@@ -1941,7 +2155,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 26
+      "metaSortKey": 30
     },
     {
       "_id": "req_f7bb0dbbc983b42a",
@@ -1968,7 +2182,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 27
+      "metaSortKey": 31
     },
     {
       "_id": "req_2dc7049f148b8441",
@@ -1997,7 +2211,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 28
+      "metaSortKey": 32
     },
     {
       "_id": "req_654ecf83988c6f94",
@@ -2026,7 +2240,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 29
+      "metaSortKey": 33
     }
   ]
 }

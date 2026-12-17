@@ -189,6 +189,9 @@ class ShopBrief(BaseModel):
     # ("Одежда"): the group in favorites, the map marker.
     main_category: CategoryBrief | None
     promotion: PromotionBadge | None = None
+    # Average of the approved reviews (1.0–5.0), null without reviews.
+    rating: float | None = None
+    reviews_count: int = 0
 
     @computed_field
     @property

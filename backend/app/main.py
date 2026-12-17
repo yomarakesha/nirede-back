@@ -15,6 +15,8 @@ from app.modules.malls import router as malls
 from app.modules.notifications import router as notifications
 from app.modules.promotions import admin_router as promotions_admin
 from app.modules.promotions import router as promotions
+from app.modules.reviews import admin_router as reviews_admin
+from app.modules.reviews import router as reviews
 from app.modules.search import router as search
 from app.modules.sellers import admin_router as sellers_admin
 from app.modules.sellers import router as sellers
@@ -66,6 +68,9 @@ def create_app() -> FastAPI:
         categories_admin.router,
         shops.router,
         shops_admin.router,
+        reviews.router,
+        reviews.me_router,
+        reviews_admin.router,
         search.router,
         promotions.router,
         promotions_admin.router,

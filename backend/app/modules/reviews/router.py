@@ -1,0 +1,51 @@
+from fastapi import APIRouter, status
+from sqlalchemy import select
+
+from app.crud import paginate
+from app.deps import CurrentUser, SessionDep
+from app.enums import ModerationStatus
+from app.modules.reviews import service
+from app.modules.reviews.models import ShopReview
+from app.modules.reviews.schemas import MyReviewOut, ShopReviewIn, ShopReviewOut
+from app.modules.shops.service import get_shop_or_404
+from app.pagination import Page, PageDep
+
+router = APIRouter(prefix="/shops", tags=["shops"])
+me_router = APIRouter(prefix="/me/reviews", tags=["me"])
+
+
+@router.get("/{shop_id}/reviews")
+async def shop_reviews(shop_id: int, session: SessionDep, page: PageDep) -> Page[ShopReviewOut]:
+    """Approved reviews, newest first. The average and the count are in the shop itself."""
+    await get_shop_or_404(session, shop_id, public=True)
+    stmt = (
+        select(ShopReview)
+        .where(ShopReview.shop_id == shop_id, ShopReview.status == ModerationStatus.approved)
+        .order_by(ShopReview.written_at.desc(), ShopReview.id.desc())
+    )
+    reviews, total = await paginate(session, stmt, page)
+    return Page(items=await service.to_public(session, reviews), total=total)
+
+
+@me_router.get("")
+async def my_reviews(user: CurrentUser, session: SessionDep) -> list[MyReviewOut]:
+    stmt = (
+        select(ShopReview)
+        .where(ShopReview.user_id == user.id)
+        .order_by(ShopReview.written_at.desc(), ShopReview.id.desc())
+    )
+    return await service.to_full(session, list(await session.scalars(stmt)))
+
+
+@me_router.put("/{shop_id}")
+async def save_review(
+    shop_id: int, body: ShopReviewIn, user: CurrentUser, session: SessionDep
+) -> MyReviewOut:
+    """Write or change the review of a shop; it is shown after an admin approves it."""
+    review = await service.save_review(session, user, shop_id, body)
+    return (await service.to_full(session, [review]))[0]
+
+
+@me_router.delete("/{shop_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_review(shop_id: int, user: CurrentUser, session: SessionDep) -> None:
+    await service.delete_own_review(session, user, shop_id)

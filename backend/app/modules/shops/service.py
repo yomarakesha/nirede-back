@@ -2,7 +2,7 @@ from collections import defaultdict
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, delete, exists, insert, or_, select
+from sqlalchemy import Select, delete, exists, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common import PhotoOut
@@ -12,6 +12,7 @@ from app.modules.categories.schemas import CategoryBrief
 from app.modules.categories.service import ancestors_map
 from app.modules.malls.models import Mall
 from app.modules.malls.schemas import MallRef
+from app.modules.reviews.models import ShopReview
 from app.modules.shops.models import (
     Shop,
     ShopLocation,
@@ -306,6 +307,18 @@ async def _promotions_by_shop(
     return result
 
 
+async def _ratings_by_shop(
+    session: AsyncSession, shop_ids: list[int]
+) -> dict[int, tuple[float, int]]:
+    """Average and number of approved reviews, per shop that has any."""
+    rows = await session.execute(
+        select(ShopReview.shop_id, func.avg(ShopReview.rating), func.count())
+        .where(ShopReview.shop_id.in_(shop_ids), ShopReview.status == ModerationStatus.approved)
+        .group_by(ShopReview.shop_id)
+    )
+    return {shop_id: (round(float(avg), 1), count) for shop_id, avg, count in rows}
+
+
 async def _locations_by_shop(
     session: AsyncSession, shop_ids: list[int], *, public: bool
 ) -> dict[int, list[LocationOut]]:
@@ -339,6 +352,7 @@ async def _locations_by_shop(
 
 def _brief_fields(shop: Shop, extra: dict, *, all_categories: bool) -> dict:
     categories = extra["cats"].get(shop.id, [])
+    rating, reviews_count = extra["ratings"].get(shop.id, (None, 0))
     return {
         "id": shop.id,
         "name": shop.name,
@@ -348,6 +362,8 @@ def _brief_fields(shop: Shop, extra: dict, *, all_categories: bool) -> dict:
         "categories": categories if all_categories else categories[:BRIEF_CATEGORIES],
         "main_category": extra["main"].get(shop.id),
         "promotion": extra["promotions"].get(shop.id),
+        "rating": rating,
+        "reviews_count": reviews_count,
     }
 
 
@@ -359,6 +375,7 @@ async def _extra(session: AsyncSession, shops: list[Shop], *, public: bool) -> d
         "cats": cats,
         "main": await _main_categories(session, shops, cats),
         "promotions": await _promotions_by_shop(session, ids),
+        "ratings": await _ratings_by_shop(session, ids),
         "locations": await _locations_by_shop(session, ids, public=public),
     }
 

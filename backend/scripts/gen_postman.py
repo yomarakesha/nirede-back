@@ -41,6 +41,7 @@ PATH_VARS = {
     "shop_id": "shop_id",
     "promo_id": "promotion_id",
     "user_id": "user_id",
+    "review_id": "review_id",
     "notification_id": "notification_id",
     "token": "device_token",
 }
@@ -105,6 +106,8 @@ EXAMPLES: dict[tuple[str, str], Any] = {
         "photos": [],
     },
     ("PATCH", "/api/v1/admin/shops/{shop_id}"): {"phones": ["+99365000000"]},
+    ("PUT", "/api/v1/me/reviews/{shop_id}"): {"rating": 5, "text": "Хороший выбор пальто"},
+    ("POST", "/api/v1/admin/reviews/{review_id}/reject"): {"comment": "Реклама"},
     ("POST", "/api/v1/admin/shops/{shop_id}/reject"): {"comment": "Не дозвонились"},
     ("POST", "/api/v1/admin/shops/{shop_id}/subscriptions"): {
         "amount": "30",
