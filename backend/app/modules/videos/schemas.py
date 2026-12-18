@@ -27,8 +27,7 @@ class ShopVideoOut(BaseModel):
         return media_url(self.cover) or ""
 
 
-class ShopVideosOut(BaseModel):
-    """One step of the feed: a swipe up or down changes the shop, left or right the video."""
+class VideoFeedItem(ShopVideoOut):
+    """One video of the feed with the shop it belongs to."""
 
     shop: ShopBrief
-    videos: list[ShopVideoOut]

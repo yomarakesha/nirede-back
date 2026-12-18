@@ -2328,15 +2328,23 @@
           "search"
         ],
         "summary": "Suggest",
+        "description": "Without `q` (the search field is still empty) the lists are empty.",
         "operationId": "suggest_api_v1_search_suggest_get",
         "parameters": [
           {
             "name": "q",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
-              "maxLength": 100,
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Q"
             }
           }
@@ -3918,7 +3926,7 @@
           "admin: uploads"
         ],
         "summary": "Admin Upload Video",
-        "description": "MP4, WebM or MOV up to 50 MB, for the shop gallery (`photos`).",
+        "description": "Deprecated: a video for the gallery (`photos`). Use POST .../shops/{shop_id}/videos.",
         "operationId": "admin_upload_video_api_v1_admin_uploads_video_post",
         "requestBody": {
           "content": {
@@ -3952,6 +3960,7 @@
             }
           }
         },
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []
@@ -4011,7 +4020,7 @@
           "seller"
         ],
         "summary": "Seller Upload Video",
-        "description": "MP4, WebM or MOV up to 50 MB, for the shop gallery (`photos`).",
+        "description": "Deprecated: a video for the gallery (`photos`). Use POST .../shops/{shop_id}/videos.",
         "operationId": "seller_upload_video_api_v1_seller_uploads_video_post",
         "requestBody": {
           "content": {
@@ -4045,6 +4054,7 @@
             }
           }
         },
+        "deprecated": true,
         "security": [
           {
             "HTTPBearer": []
@@ -4058,7 +4068,7 @@
           "videos"
         ],
         "summary": "Video Feed",
-        "description": "The \"Видео\" tab: shops with all their videos, newest first; premium shops come first.",
+        "description": "The \"Видео\" tab: one video per item with its shop, newest first.",
         "operationId": "video_feed_api_v1_videos_get",
         "parameters": [
           {
@@ -4091,7 +4101,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_ShopVideosOut_"
+                  "$ref": "#/components/schemas/Page_VideoFeedItem_"
                 }
               }
             }
@@ -4282,6 +4292,7 @@
           "admin: videos"
         ],
         "summary": "List Videos",
+        "description": "All videos with their shops, hidden ones included, newest first.",
         "operationId": "list_videos_api_v1_admin_videos_get",
         "security": [
           {
@@ -4335,7 +4346,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_ShopVideoOut_"
+                  "$ref": "#/components/schemas/Page_VideoFeedItem_"
                 }
               }
             }
@@ -4380,6 +4391,64 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/shops/{shop_id}/videos": {
+      "post": {
+        "tags": [
+          "admin: videos"
+        ],
+        "summary": "Admin Publish Video",
+        "description": "Publish a video for any shop, with the same checks as the owner's upload.\n\nIt shows in the feed once the shop is approved and visible.",
+        "operationId": "admin_publish_video_api_v1_admin_shops__shop_id__videos_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Shop Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_admin_publish_video_api_v1_admin_shops__shop_id__videos_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopVideoOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -4441,6 +4510,20 @@
           "user"
         ],
         "title": "AuthOut"
+      },
+      "Body_admin_publish_video_api_v1_admin_shops__shop_id__videos_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_admin_publish_video_api_v1_admin_shops__shop_id__videos_post"
       },
       "Body_admin_upload_api_v1_admin_uploads_post": {
         "properties": {
@@ -6558,27 +6641,6 @@
         ],
         "title": "Page[ShopVideoOut]"
       },
-      "Page_ShopVideosOut_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ShopVideosOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "Page[ShopVideosOut]"
-      },
       "Page_UserOut_": {
         "properties": {
           "items": {
@@ -6599,6 +6661,27 @@
           "total"
         ],
         "title": "Page[UserOut]"
+      },
+      "Page_VideoFeedItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VideoFeedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[VideoFeedItem]"
       },
       "PhotoOut": {
         "properties": {
@@ -8382,27 +8465,6 @@
         ],
         "title": "ShopVideoOut"
       },
-      "ShopVideosOut": {
-        "properties": {
-          "shop": {
-            "$ref": "#/components/schemas/ShopBrief"
-          },
-          "videos": {
-            "items": {
-              "$ref": "#/components/schemas/ShopVideoOut"
-            },
-            "type": "array",
-            "title": "Videos"
-          }
-        },
-        "type": "object",
-        "required": [
-          "shop",
-          "videos"
-        ],
-        "title": "ShopVideosOut",
-        "description": "One step of the feed: a swipe up or down changes the shop, left or right the video."
-      },
       "SubscriptionIn": {
         "properties": {
           "amount": {
@@ -8717,6 +8779,62 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VideoFeedItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "shop_id": {
+            "type": "integer",
+            "title": "Shop Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "cover": {
+            "type": "string",
+            "title": "Cover"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "title": "Duration Seconds"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/ShopBrief"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "readOnly": true
+          },
+          "cover_url": {
+            "type": "string",
+            "title": "Cover Url",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "shop_id",
+          "path",
+          "cover",
+          "duration_seconds",
+          "created_at",
+          "shop",
+          "url",
+          "cover_url"
+        ],
+        "title": "VideoFeedItem",
+        "description": "One video of the feed with the shop it belongs to."
       }
     },
     "securitySchemes": {

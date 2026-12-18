@@ -1,4 +1,5 @@
 import io
+from datetime import timedelta
 
 import av
 import pytest
@@ -72,8 +73,9 @@ async def test_publish_list_delete(client, seller_world, storage, tmp_path):
     # In the feed at once, without moderation.
     feed = (await client.get("/api/v1/videos")).json()
     assert feed["total"] == 1
-    assert feed["items"][0]["shop"]["name"] == "Moda Line"
-    assert feed["items"][0]["videos"] == [video]
+    item = feed["items"][0]
+    assert item.pop("shop")["name"] == "Moda Line"
+    assert item == video
 
     url = f"/api/v1/seller/shops/{w.shop.id}/videos"
     assert (await client.get(url, headers=w.sh)).json() == {"items": [video], "total": 1}
@@ -151,32 +153,45 @@ async def test_who_can_publish(client, session, seller_world, storage):
 
 
 async def test_feed_order_and_contents(client, session, seller_world):
-    w = seller_world  # premium shop
+    w = seller_world  # premium shop: no longer comes first
     older = await make_shop(session, "Older")
     newer = await make_shop(session, "Newer", mall=w.mall)
     hidden = await make_shop(session, "Hidden", is_active=False)
     await make_shop(session, "No videos")
     first = await add(session, w.shop, "first")
-    await add(session, older)
-    await add(session, newer)
-    await add(session, hidden)
+    await add(session, older, "older")
+    await add(session, newer, "newer")
+    await add(session, hidden, "hidden")
     second = await add(session, older, "second")
-    await add(session, w.shop, "last")
     await make_promotion(session, w.shop, w.coat, percent=30)
 
     body = (await client.get("/api/v1/videos")).json()
-    assert body["total"] == 3
-    assert [i["shop"]["name"] for i in body["items"]] == ["Moda Line", "Older", "Newer"]
-    premium, with_two, _ = body["items"]
-    assert premium["shop"]["promotion"]["discount_percent"] == 30
-    assert [v["path"] for v in premium["videos"]] == ["last.mp4", "first.mp4"]
-    assert premium["videos"][-1]["id"] == first.id
-    assert with_two["videos"][0]["id"] == second.id
-    assert with_two["shop"]["promotion"] is None
+    assert body["total"] == 4
+    assert [i["path"] for i in body["items"]] == [
+        "second.mp4",
+        "newer.mp4",
+        "older.mp4",
+        "first.mp4",
+    ]
+    assert body["items"][0]["id"] == second.id
+    assert body["items"][0]["shop"]["name"] == "Older"
+    assert body["items"][0]["shop"]["promotion"] is None
+    assert body["items"][-1]["id"] == first.id
+    assert body["items"][-1]["shop"]["promotion"]["discount_percent"] == 30
 
-    page = (await client.get("/api/v1/videos?limit=1&offset=1")).json()
-    assert [i["shop"]["name"] for i in page["items"]] == ["Older"]
-    assert page["total"] == 3
+    page = (await client.get("/api/v1/videos?limit=2&offset=1")).json()
+    assert [i["path"] for i in page["items"]] == ["newer.mp4", "older.mp4"]
+    assert page["total"] == 4
+
+
+async def test_feed_newest_by_date(client, session, seller_world):
+    """Sorted by created_at, not by id."""
+    later = await add(session, seller_world.shop, "later")
+    earlier = await add(session, seller_world.shop, "earlier")
+    earlier.created_at = later.created_at - timedelta(hours=1)
+    await session.flush()
+    body = (await client.get("/api/v1/videos")).json()
+    assert [i["id"] for i in body["items"]] == [later.id, earlier.id]
 
 
 async def test_only_owner_deletes(client, session, seller_world, storage):
@@ -192,8 +207,33 @@ async def test_admin_lists_and_deletes(client, session, seller_world, storage):
     assert (await client.get("/api/v1/admin/videos", headers=w.sh)).status_code == 403
     body = (await client.get("/api/v1/admin/videos", headers=w.ah)).json()
     assert [v["id"] for v in body["items"]] == [other.id, mine.id]
+    assert [v["shop"]["name"] for v in body["items"]] == ["Other", "Moda Line"]
     body = (await client.get(f"/api/v1/admin/videos?shop_id={w.shop.id}", headers=w.ah)).json()
     assert [v["id"] for v in body["items"]] == [mine.id]
     url = f"/api/v1/admin/videos/{mine.id}"
     assert (await client.delete(url, headers=w.ah)).status_code == 204
     assert (await client.delete(url, headers=w.ah)).status_code == 404
+
+
+async def test_admin_publishes(client, session, seller_world, storage):
+    w = seller_world
+    pending = await make_shop(session, "Pending", status="pending")
+    files = {"file": ("clip", clip(), "video/mp4")}
+    url = f"/api/v1/admin/shops/{pending.id}/videos"
+    assert (await client.post(url, files=files, headers=w.sh)).status_code == 403
+    r = await client.post(url, files=files, headers=w.ah)
+    assert r.status_code == 201, r.text
+    assert r.json()["shop_id"] == pending.id
+    # Not in the public feed until the shop is approved; the admin sees it.
+    assert (await client.get("/api/v1/videos")).json()["total"] == 0
+    body = (await client.get(f"/api/v1/admin/videos?shop_id={pending.id}", headers=w.ah)).json()
+    assert [v["id"] for v in body["items"]] == [r.json()["id"]]
+
+    r = await client.post(
+        f"/api/v1/admin/shops/{pending.id}/videos",
+        files={"file": ("c", clip(128, 72), "video/mp4")},
+        headers=w.ah,
+    )
+    assert (r.status_code, r.json()["detail"]) == (422, "video_not_vertical")
+    r = await client.post("/api/v1/admin/shops/999999/videos", files=files, headers=w.ah)
+    assert (r.status_code, r.json()["detail"]) == (404, "shop_not_found")

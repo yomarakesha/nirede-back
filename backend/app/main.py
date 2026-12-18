@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
+from app.middleware import DropEmptyQueryParams
 from app.modules.categories import admin_router as categories_admin
 from app.modules.categories import router as categories
 from app.modules.malls import admin_router as malls_admin
@@ -86,10 +87,12 @@ def create_app() -> FastAPI:
         videos.router,
         videos.seller_router,
         videos.admin_router,
+        videos.admin_shops_router,
     ]
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)
 
+    app.add_middleware(DropEmptyQueryParams)
     settings = get_settings()
     if settings.cors_origins:
         # Bearer tokens, no cookies, so credentials stay off and "*" is allowed.

@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, ForeignKey, Integer, String
+from sqlalchemy import BigInteger, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin
@@ -11,6 +11,8 @@ class ShopVideo(TimestampMixin, Base):
     """
 
     __tablename__ = "shop_videos"
+    # The feed: newest first.
+    __table_args__ = (Index("ix_shop_videos_created_at_id", "created_at", "id"),)
 
     shop_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("shops.id", ondelete="CASCADE"), index=True

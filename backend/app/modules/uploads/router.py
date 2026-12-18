@@ -35,13 +35,13 @@ async def seller_upload(file: UploadFile, _: CurrentUser, storage: StorageDep) -
     return await _upload(file, storage)
 
 
-@admin_router.post("/video", status_code=status.HTTP_201_CREATED)
+@admin_router.post("/video", status_code=status.HTTP_201_CREATED, deprecated=True)
 async def admin_upload_video(file: UploadFile, _: AdminUser, storage: StorageDep) -> UploadOut:
-    """MP4, WebM or MOV up to 50 MB, for the shop gallery (`photos`)."""
+    """Deprecated: a video for the gallery (`photos`). Use POST .../shops/{shop_id}/videos."""
     return await _upload_video(file, storage)
 
 
-@app_router.post("/video", status_code=status.HTTP_201_CREATED)
+@app_router.post("/video", status_code=status.HTTP_201_CREATED, deprecated=True)
 async def seller_upload_video(file: UploadFile, _: SellerUser, storage: StorageDep) -> UploadOut:
-    """MP4, WebM or MOV up to 50 MB, for the shop gallery (`photos`)."""
+    """Deprecated: a video for the gallery (`photos`). Use POST .../shops/{shop_id}/videos."""
     return await _upload_video(file, storage)

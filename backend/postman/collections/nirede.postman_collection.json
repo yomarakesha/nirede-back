@@ -1934,7 +1934,7 @@
                 {
                   "key": "q",
                   "value": "",
-                  "disabled": false,
+                  "disabled": true,
                   "description": ""
                 }
               ]
@@ -4498,6 +4498,63 @@
               ]
             },
             "description": "Delete Video"
+          }
+        },
+        {
+          "name": "POST /admin/shops/{shop_id}/videos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"video_id\", pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/shops/:shop_id/videos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "shops",
+                ":shop_id",
+                "videos"
+              ],
+              "variable": [
+                {
+                  "key": "shop_id",
+                  "value": "{{shop_id}}"
+                }
+              ]
+            },
+            "description": "Admin Publish Video",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
           }
         }
       ],

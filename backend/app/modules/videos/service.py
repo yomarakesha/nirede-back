@@ -1,19 +1,17 @@
 import asyncio
-from collections import defaultdict
 
 from fastapi import HTTPException, UploadFile, status
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud import get_or_404, paginate
-from app.modules.shops.models import Shop, premium_clause
-from app.modules.shops.service import load_briefs, public_shops
+from app.modules.shops.models import Shop
+from app.modules.shops.service import load_briefs, visible_shop_clause
 from app.modules.videos.models import ShopVideo
 from app.modules.videos.probe import UnreadableVideo, probe, whole_seconds
-from app.modules.videos.schemas import ShopVideoOut, ShopVideosOut
+from app.modules.videos.schemas import ShopVideoOut, VideoFeedItem
 from app.pagination import PageParams
 from app.storage import Storage, read_video, to_webp
-from app.timeutil import utcnow
 
 MAX_SECONDS = 60
 # Recorders overshoot: a "60 second" clip is often 60.1 s long.
@@ -67,26 +65,27 @@ async def delete_video(session: AsyncSession, video: ShopVideo, storage: Storage
         await storage.delete(path)
 
 
-async def feed(session: AsyncSession, page: PageParams) -> tuple[list[ShopVideosOut], int]:
-    """Public shops that have videos: premium first, then by the newest video."""
-    latest = (
-        select(ShopVideo.shop_id, func.max(ShopVideo.id).label("video_id"))
-        .group_by(ShopVideo.shop_id)
-        .subquery()
+def newest_first(stmt: Select) -> Select:
+    return stmt.order_by(ShopVideo.created_at.desc(), ShopVideo.id.desc())
+
+
+async def with_shops(
+    session: AsyncSession, videos: list[ShopVideo], *, public: bool
+) -> list[VideoFeedItem]:
+    shops = list(
+        await session.scalars(select(Shop).where(Shop.id.in_({v.shop_id for v in videos})))
     )
-    stmt = (
-        public_shops()
-        .join(latest, latest.c.shop_id == Shop.id)
-        .order_by(premium_clause(utcnow()).desc(), latest.c.video_id.desc())
+    briefs = {b.id: b for b in await load_briefs(session, shops, public=public)}
+    return [
+        VideoFeedItem(**ShopVideoOut.model_validate(v).model_dump(), shop=briefs[v.shop_id])
+        for v in videos
+    ]
+
+
+async def feed(session: AsyncSession, page: PageParams) -> tuple[list[VideoFeedItem], int]:
+    """Videos of public shops, newest first."""
+    stmt = newest_first(
+        select(ShopVideo).join(Shop, Shop.id == ShopVideo.shop_id).where(visible_shop_clause())
     )
-    shops, total = await paginate(session, stmt, page)
-    videos: dict[int, list[ShopVideoOut]] = defaultdict(list)
-    for video in await session.scalars(
-        select(ShopVideo)
-        .where(ShopVideo.shop_id.in_([s.id for s in shops]))
-        .order_by(ShopVideo.id.desc())
-    ):
-        videos[video.shop_id].append(ShopVideoOut.model_validate(video))
-    briefs = await load_briefs(session, shops)
-    # A shop whose last video was deleted between the two queries has nothing to play.
-    return [ShopVideosOut(shop=b, videos=videos[b.id]) for b in briefs if videos[b.id]], total
+    videos, total = await paginate(session, stmt, page)
+    return await with_shops(session, videos, public=True), total
