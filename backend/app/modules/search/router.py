@@ -27,9 +27,7 @@ async def suggest(
     session: SessionDep, q: Annotated[str | None, Query(max_length=100)] = None
 ) -> SuggestOut:
     """Without `q` (the search field is still empty) the lists are empty."""
-    if q is None:
-        return SuggestOut(categories=[], malls_for_top_category=[], shops=[])
-    return await service.suggest(session, _query(q))
+    return await service.suggest(session, _query(q) if q is not None else None)
 
 
 @router.get("")

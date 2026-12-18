@@ -409,6 +409,14 @@ async def load_briefs(
     return [ShopBrief(**_brief_fields(s, extra, all_categories=False)) for s in shops]
 
 
+async def load_briefs_by_ids(
+    session: AsyncSession, shop_ids: set[int], *, public: bool = True
+) -> dict[int, ShopBrief]:
+    """Briefs keyed by shop id, whatever the shops' status."""
+    shops = list(await session.scalars(select(Shop).where(Shop.id.in_(shop_ids))))
+    return {b.id: b for b in await load_briefs(session, shops, public=public)}
+
+
 def only_mall(brief: ShopBrief, mall_id: int | None) -> ShopBrief:
     """The brief with only its locations in the mall (`None`: standalone addresses)."""
     kept = [loc for loc in brief.locations if (loc.mall.id if loc.mall else None) == mall_id]

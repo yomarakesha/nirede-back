@@ -184,13 +184,20 @@ async def test_feed_order_and_contents(client, session, seller_world):
     assert page["total"] == 4
 
 
-async def test_feed_newest_by_date(client, session, seller_world):
-    """Sorted by created_at, not by id."""
-    later = await add(session, seller_world.shop, "later")
-    earlier = await add(session, seller_world.shop, "earlier")
+@pytest.mark.parametrize("who", ["public", "seller", "admin"])
+async def test_lists_newest_by_date(client, session, seller_world, who):
+    """Sorted by created_at, not by id: the feed, "Мои видео" and the admin list."""
+    w = seller_world
+    later = await add(session, w.shop, "later")
+    earlier = await add(session, w.shop, "earlier")
     earlier.created_at = later.created_at - timedelta(hours=1)
     await session.flush()
-    body = (await client.get("/api/v1/videos")).json()
+    url, headers = {
+        "public": ("/api/v1/videos", {}),
+        "seller": (f"/api/v1/seller/shops/{w.shop.id}/videos", w.sh),
+        "admin": ("/api/v1/admin/videos", w.ah),
+    }[who]
+    body = (await client.get(url, headers=headers)).json()
     assert [i["id"] for i in body["items"]] == [later.id, earlier.id]
 
 

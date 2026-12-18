@@ -27,6 +27,7 @@ from app.modules.shops import router as shops
 from app.modules.uploads import router as uploads
 from app.modules.users import admin_router as users_admin
 from app.modules.users.router import auth_router, me_router
+from app.modules.videos import admin_router as videos_admin
 from app.modules.videos import router as videos
 
 API_PREFIX = "/api/v1"
@@ -86,8 +87,8 @@ def create_app() -> FastAPI:
         uploads.app_router,
         videos.router,
         videos.seller_router,
-        videos.admin_router,
-        videos.admin_shops_router,
+        videos_admin.router,
+        videos_admin.shops_router,
     ]
     for router in routers:
         app.include_router(router, prefix=API_PREFIX)

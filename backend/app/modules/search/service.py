@@ -174,7 +174,9 @@ async def _malls_for(session: AsyncSession, node: _Node) -> list[MallCount]:
     ]
 
 
-async def suggest(session: AsyncSession, q: str) -> SuggestOut:
+async def suggest(session: AsyncSession, q: str | None) -> SuggestOut:
+    if q is None:
+        return SuggestOut(categories=[], malls_for_top_category=[], shops=[])
     q = normalize_query(q)
     nodes = await _active_nodes(session)
     top, counts = await _top_categories(session, nodes, q)

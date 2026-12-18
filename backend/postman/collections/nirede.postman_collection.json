@@ -2457,7 +2457,7 @@
                 "video"
               ]
             },
-            "description": "Seller Upload Video",
+            "description": "Deprecated. Seller Upload Video",
             "body": {
               "mode": "formdata",
               "formdata": [
@@ -4388,7 +4388,7 @@
                 "video"
               ]
             },
-            "description": "Admin Upload Video",
+            "description": "Deprecated. Admin Upload Video",
             "body": {
               "mode": "formdata",
               "formdata": [

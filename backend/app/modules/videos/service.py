@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.crud import get_or_404, paginate
 from app.modules.shops.models import Shop
-from app.modules.shops.service import load_briefs, visible_shop_clause
+from app.modules.shops.service import load_briefs_by_ids, visible_shop_clause
 from app.modules.videos.models import ShopVideo
 from app.modules.videos.probe import UnreadableVideo, probe, whole_seconds
 from app.modules.videos.schemas import ShopVideoOut, VideoFeedItem
@@ -16,7 +16,7 @@ from app.storage import Storage, read_video, to_webp
 MAX_SECONDS = 60
 # Recorders overshoot: a "60 second" clip is often 60.1 s long.
 _SECONDS_TOLERANCE = 1
-# The feed returns all videos of a shop at once, and files are kept as uploaded.
+# Files are kept as uploaded, so the count bounds the storage one shop takes.
 MAX_PER_SHOP = 30
 
 
@@ -65,27 +65,44 @@ async def delete_video(session: AsyncSession, video: ShopVideo, storage: Storage
         await storage.delete(path)
 
 
-def newest_first(stmt: Select) -> Select:
+def _newest_first(stmt: Select) -> Select:
     return stmt.order_by(ShopVideo.created_at.desc(), ShopVideo.id.desc())
 
 
-async def with_shops(
+async def _with_shops(
     session: AsyncSession, videos: list[ShopVideo], *, public: bool
 ) -> list[VideoFeedItem]:
-    shops = list(
-        await session.scalars(select(Shop).where(Shop.id.in_({v.shop_id for v in videos})))
-    )
-    briefs = {b.id: b for b in await load_briefs(session, shops, public=public)}
+    briefs = await load_briefs_by_ids(session, {v.shop_id for v in videos}, public=public)
     return [
         VideoFeedItem(**ShopVideoOut.model_validate(v).model_dump(), shop=briefs[v.shop_id])
         for v in videos
     ]
 
 
+async def shop_videos(
+    session: AsyncSession, shop: Shop, page: PageParams
+) -> tuple[list[ShopVideoOut], int]:
+    """Videos of one shop, newest first."""
+    stmt = _newest_first(select(ShopVideo).where(ShopVideo.shop_id == shop.id))
+    videos, total = await paginate(session, stmt, page)
+    return [ShopVideoOut.model_validate(v) for v in videos], total
+
+
+async def all_videos(
+    session: AsyncSession, page: PageParams, shop_id: int | None
+) -> tuple[list[VideoFeedItem], int]:
+    """Every video with its shop, hidden shops included, newest first."""
+    stmt = _newest_first(select(ShopVideo))
+    if shop_id is not None:
+        stmt = stmt.where(ShopVideo.shop_id == shop_id)
+    videos, total = await paginate(session, stmt, page)
+    return await _with_shops(session, videos, public=False), total
+
+
 async def feed(session: AsyncSession, page: PageParams) -> tuple[list[VideoFeedItem], int]:
     """Videos of public shops, newest first."""
-    stmt = newest_first(
+    stmt = _newest_first(
         select(ShopVideo).join(Shop, Shop.id == ShopVideo.shop_id).where(visible_shop_clause())
     )
     videos, total = await paginate(session, stmt, page)
-    return await with_shops(session, videos, public=True), total
+    return await _with_shops(session, videos, public=True), total

@@ -283,6 +283,11 @@ def _auth(kind: str) -> dict:
     return {"type": "bearer", "bearer": [{"key": "token", "value": token, "type": "string"}]}
 
 
+def _description(op: dict) -> str:
+    summary = op.get("summary", "")
+    return f"Deprecated. {summary}" if op.get("deprecated") else summary
+
+
 def build() -> tuple[dict, dict]:
     spec = create_app().openapi()
     components = spec.get("components", {}).get("schemas", {})
@@ -299,7 +304,7 @@ def build() -> tuple[dict, dict]:
                     "method": method,
                     "header": [{"key": "Accept", "value": "application/json"}],
                     "url": _url(path, op.get("parameters", [])),
-                    "description": op.get("summary", ""),
+                    "description": _description(op),
                 },
             }
             body = _body(method, path, op, components)
