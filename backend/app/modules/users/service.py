@@ -1,7 +1,7 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -28,8 +28,8 @@ def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(status.HTTP_401_UNAUTHORIZED, detail)
 
 
-async def _otp_count_since(session: AsyncSession, phone: str, since) -> int:
-    stmt = select(func.count()).where(OtpCode.phone == phone, OtpCode.created_at > since)
+async def _otp_count_since(session: AsyncSession, whose: ColumnElement[bool], since) -> int:
+    stmt = select(func.count()).where(whose, OtpCode.created_at > since)
     return await session.scalar(stmt) or 0
 
 
@@ -46,24 +46,39 @@ async def _get_or_create_user(session: AsyncSession, phone: str) -> User:
     return user
 
 
-async def request_otp(session: AsyncSession, phone: str, sms: SmsSender) -> None:
+async def _ip_limit_reached(session: AsyncSession, ip: str, now: datetime) -> bool:
+    # Requests from one address run one at a time, so a burst cannot slip past the count.
+    await session.execute(select(func.pg_advisory_xact_lock(func.hashtext(ip))))
+    settings = get_settings()
+    by_ip = OtpCode.ip == ip
+    return (
+        await _otp_count_since(session, by_ip, now - timedelta(hours=1)) >= settings.otp_per_ip_hour
+        or await _otp_count_since(session, by_ip, now - timedelta(days=1))
+        >= settings.otp_per_ip_day
+    )
+
+
+async def request_otp(
+    session: AsyncSession, phone: str, sms: SmsSender, ip: str | None = None
+) -> None:
     if _is_test_login(phone):
         return
     now = utcnow()
+    by_phone = OtpCode.phone == phone
     if (
-        await _otp_count_since(session, phone, now - timedelta(minutes=1)) >= OTP_PER_MINUTE
-        or await _otp_count_since(session, phone, now - timedelta(hours=1)) >= OTP_PER_HOUR
-        or await _otp_count_since(session, phone, now - timedelta(days=1)) >= OTP_PER_DAY
+        await _otp_count_since(session, by_phone, now - timedelta(minutes=1)) >= OTP_PER_MINUTE
+        or await _otp_count_since(session, by_phone, now - timedelta(hours=1)) >= OTP_PER_HOUR
+        or await _otp_count_since(session, by_phone, now - timedelta(days=1)) >= OTP_PER_DAY
+        or (ip is not None and await _ip_limit_reached(session, ip, now))
     ):
         raise HTTPException(status.HTTP_409_CONFLICT, "otp_rate_limited")
     # Rows live for the longest rate-limit window, then go.
-    await session.execute(
-        delete(OtpCode).where(OtpCode.phone == phone, OtpCode.created_at <= now - timedelta(days=1))
-    )
+    await session.execute(delete(OtpCode).where(OtpCode.created_at <= now - timedelta(days=1)))
     code = generate_otp()
     session.add(
         OtpCode(
             phone=phone,
+            ip=ip,
             code_hash=hash_otp(phone, code),
             created_at=now,
             expires_at=now + timedelta(minutes=get_settings().otp_ttl_minutes),

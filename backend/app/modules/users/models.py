@@ -32,6 +32,8 @@ class OtpCode(TimestampMixin, Base):
     __tablename__ = "otp_codes"
 
     phone: Mapped[str] = mapped_column(String(16), index=True)
+    # Who asked for the code, see `app.deps.client_network`. Null: not known, not limited.
+    ip: Mapped[str | None] = mapped_column(String(45), index=True)
     code_hash: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, default=0)

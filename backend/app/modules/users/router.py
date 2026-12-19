@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 
-from app.deps import CurrentUser, SessionDep
+from app.deps import ClientNetwork, CurrentUser, SessionDep
 from app.modules.malls.schemas import MallListItem
 from app.modules.shops.schemas import ShopBrief
 from app.modules.users import favorites, service
@@ -23,9 +23,12 @@ me_router = APIRouter(prefix="/me", tags=["me"])
 
 @auth_router.post("/otp/request", status_code=status.HTTP_204_NO_CONTENT)
 async def request_otp(
-    body: OtpRequest, session: SessionDep, sms: Annotated[SmsSender, Depends(get_sms_sender)]
+    body: OtpRequest,
+    session: SessionDep,
+    ip: ClientNetwork,
+    sms: Annotated[SmsSender, Depends(get_sms_sender)],
 ) -> None:
-    await service.request_otp(session, body.phone, sms)
+    await service.request_otp(session, body.phone, sms, ip)
 
 
 @auth_router.post("/otp/verify")

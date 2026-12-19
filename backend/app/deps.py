@@ -1,6 +1,7 @@
+from ipaddress import IPv6Address, ip_address, ip_network
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +14,28 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 _bearer = HTTPBearer(auto_error=False)
 BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
+
+
+def client_network(request: Request) -> str | None:
+    """The caller's public address; for IPv6 its /64, which one client controls whole.
+
+    None for a local or private address: that is a proxy that does not pass X-Forwarded-For,
+    and a limit on it would lock everyone out.
+    """
+    try:
+        ip = ip_address(request.client.host if request.client else "")
+    except ValueError:
+        return None
+    if isinstance(ip, IPv6Address) and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    if not ip.is_global:
+        return None
+    if isinstance(ip, IPv6Address):
+        return str(ip_network((ip, 64), strict=False).network_address)
+    return str(ip)
+
+
+ClientNetwork = Annotated[str | None, Depends(client_network)]
 
 
 async def get_optional_user(session: SessionDep, creds: BearerDep) -> User | None:

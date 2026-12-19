@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import update
 
 from app.config import Settings
@@ -169,3 +170,47 @@ async def test_test_phone_rejects_wrong_code(client, sms, test_login):
 async def test_other_phones_unaffected_by_test_login(client, sms, test_login):
     r = await _login(client, code="11111")
     assert r.status_code == 401
+
+
+def _client_from(app, ip: str) -> AsyncClient:
+    return AsyncClient(transport=ASGITransport(app=app, client=(ip, 1)), base_url="http://test")
+
+
+async def _request_codes(app, ip: str, phones: range) -> list[int]:
+    async with _client_from(app, ip) as c:
+        return [
+            (
+                await c.post("/api/v1/auth/otp/request", json={"phone": f"+993650000{n:02}"})
+            ).status_code
+            for n in phones
+        ]
+
+
+@pytest.fixture
+def ip_limits(monkeypatch):
+    settings = Settings(otp_per_ip_hour=3, otp_per_ip_day=5)
+    monkeypatch.setattr(users_service, "get_settings", lambda: settings)
+
+
+async def test_otp_hourly_cap_per_ip(app, session, sms, ip_limits):
+    assert await _request_codes(app, "95.85.96.1", range(4)) == [204, 204, 204, 409]
+    assert len(sms.sent) == 3
+    assert await _request_codes(app, "95.85.96.2", range(10, 11)) == [204]  # another address
+    await session.execute(
+        update(OtpCode).values(created_at=OtpCode.created_at - timedelta(hours=2))
+    )
+    # The hour is over; the daily cap of 5 stops the third one.
+    assert await _request_codes(app, "95.85.96.1", range(20, 23)) == [204, 204, 409]
+
+
+async def test_otp_cap_counts_an_ipv6_network_as_one(app, sms, ip_limits):
+    for n in range(3):
+        assert await _request_codes(app, f"2a00:1450:4001::{n + 1}", range(n, n + 1)) == [204]
+    assert await _request_codes(app, "2a00:1450:4001::99", range(50, 51)) == [409]
+    assert await _request_codes(app, "2a00:1450:4001:1::1", range(51, 52)) == [204]
+
+
+@pytest.mark.parametrize("ip", ["127.0.0.1", "172.18.0.1", "::1", "testclient"])
+async def test_otp_cap_ignores_a_proxy_address(app, sms, ip_limits, ip):
+    """A proxy that does not pass X-Forwarded-For must not lock everyone out."""
+    assert await _request_codes(app, ip, range(5)) == [204] * 5

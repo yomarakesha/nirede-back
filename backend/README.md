@@ -163,5 +163,13 @@ uv run ruff check . && uv run ruff format --check .
 - `ENV=prod` требует `JWT_SECRET` длиной от 32 байт (иначе приложение не стартует).
 - `SMS_DEBUG_LOG` в проде не включать.
 - Настройте cron: `python -m app.cli announce-due`.
+- Ненужные файлы (удалённый магазин, заменённое фото, неотправленная форма):
+  `python -m app.cli clean-media` считает их, с `--delete` удаляет. Трогает только загрузки старше
+  7 дней, на которые не ссылается ни одна запись. Перед первым `--delete` запустите без него и
+  проверьте, что `DATABASE_URL` и `MEDIA_DIR` от одного окружения: с чужой базой нужные файлы
+  выглядят лишними. Потом можно поставить в cron раз в сутки.
+- Лимит SMS-кодов: на номер 1 в минуту, 5 в час, 10 в сутки; на IP `OTP_PER_IP_HOUR` (60) и
+  `OTP_PER_IP_DAY` (300). За прокси нужен `X-Forwarded-For` и `FORWARDED_ALLOW_IPS`: запросы с
+  локального или частного адреса по IP не ограничиваются.
 - Перед запуском подключите реальные `SmsSender` (`app/modules/users/sms.py`) и
   `PushSender` (`app/modules/notifications/push.py`).

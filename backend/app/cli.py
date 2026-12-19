@@ -1,4 +1,4 @@
-"""Management commands: python -m app.cli create-admin <phone> | announce-due | seed"""
+"""Management commands: python -m app.cli <command>; `--help` lists them."""
 
 import argparse
 import asyncio
@@ -7,8 +7,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models  # noqa: F401
+from app.config import get_settings
 from app.db import SessionLocal
 from app.enums import UserRole
+from app.media_cleanup import clean_media
 from app.modules.notifications.push import get_push_sender
 from app.modules.notifications.service import announce_due
 from app.modules.users.models import User
@@ -34,6 +36,10 @@ async def _main(args: argparse.Namespace) -> None:
             print(f"admin: id={user.id} phone={user.phone}")
         elif args.command == "announce-due":
             print(f"announced: {await announce_due(session, get_push_sender())}")
+        elif args.command == "clean-media":
+            unused = await clean_media(session, get_settings().media_dir, delete=args.delete)
+            verb = "deleted" if args.delete else "unused (run with --delete to remove)"
+            print(f"{verb}: {unused.files} files, {unused.size / 1024 / 1024:.1f} MB")
         elif args.command == "seed":
             await seed(session)
             print("seeded demo data")
@@ -45,6 +51,8 @@ def main() -> None:
     admin = sub.add_parser("create-admin", help="create or promote a user to admin")
     admin.add_argument("phone")
     sub.add_parser("announce-due", help="notify followers about promotions that have started")
+    clean = sub.add_parser("clean-media", help="find uploaded files that nothing uses")
+    clean.add_argument("--delete", action="store_true", help="delete them, not only count")
     sub.add_parser("seed", help="fill the database with demo data (safe to run again)")
     asyncio.run(_main(parser.parse_args()))
 

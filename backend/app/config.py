@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     refresh_ttl_days: int = 30
     otp_ttl_minutes: int = 5
     otp_max_attempts: int = 5
+    # Codes sent per client IP. Mobile operators put many people behind one address,
+    # so these are far above the limits per phone.
+    otp_per_ip_hour: int = 60
+    otp_per_ip_day: int = 300
     media_dir: Path = Path("media")
     media_url: str = "/media"
     timezone: str = "Asia/Ashgabat"
