@@ -244,3 +244,33 @@ async def test_admin_publishes(client, session, seller_world, storage):
     assert (r.status_code, r.json()["detail"]) == (422, "video_not_vertical")
     r = await client.post("/api/v1/admin/shops/999999/videos", files=files, headers=w.ah)
     assert (r.status_code, r.json()["detail"]) == (404, "shop_not_found")
+
+
+async def test_shop_videos_are_public_newest_first(client, session, seller_world):
+    w = seller_world
+    first = await add(session, w.shop, "first")
+    second = await add(session, w.shop, "second")
+    first.created_at = second.created_at - timedelta(days=1)
+    other = await make_shop(session, "Other", mall=w.mall, categories=[w.coat])
+    await add(session, other, "other")
+    await session.flush()
+
+    url = f"/api/v1/shops/{w.shop.id}/videos"
+    page = (await client.get(url)).json()
+    assert page["total"] == 2
+    assert [v["id"] for v in page["items"]] == [second.id, first.id]
+    assert page["items"][0]["url"] == "/media/second.mp4"
+
+    page = (await client.get(url, params={"limit": 1, "offset": 1})).json()
+    assert [v["id"] for v in page["items"]] == [first.id]
+    assert page["total"] == 2
+
+
+@pytest.mark.parametrize("hidden", [{"is_active": False}, {"status": "pending"}])
+async def test_shop_videos_of_hidden_shop_404(client, session, seller_world, hidden):
+    w = seller_world
+    shop = await make_shop(session, "Hidden", mall=w.mall, categories=[w.coat], **hidden)
+    await add(session, shop)
+    r = await client.get(f"/api/v1/shops/{shop.id}/videos")
+    assert r.status_code == 404
+    assert r.json()["detail"] == "shop_not_found"

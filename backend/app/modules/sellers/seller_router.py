@@ -4,8 +4,12 @@ from sqlalchemy import select
 from app.deps import SellerUser, SessionDep
 from app.modules.promotions import service as promotions
 from app.modules.promotions.models import Promotion
-from app.modules.promotions.schemas import PromotionFields, PromotionOut
-from app.modules.sellers.service import owned_approved_shop, shop_for_new_promotion
+from app.modules.promotions.schemas import PromotionFields, PromotionOut, PromotionUpdate
+from app.modules.sellers.service import (
+    owned_approved_shop,
+    owned_promotion,
+    shop_for_paid_promotion,
+)
 from app.modules.shops import service as shops
 from app.modules.shops.models import Shop
 from app.modules.shops.schemas import SellerShopUpdate, ShopAdminOut, ShopUpdate
@@ -28,7 +32,7 @@ async def edit_shop(
 async def create_promotion(
     shop_id: int, body: PromotionFields, user: SellerUser, session: SessionDep
 ) -> PromotionOut:
-    shop = await shop_for_new_promotion(session, user, shop_id)
+    shop = await shop_for_paid_promotion(session, user, shop_id)
     promo = await promotions.create_promotion(session, shop, body, user, approved=False)
     return (await promotions.to_out(session, [promo]))[0]
 
@@ -44,12 +48,19 @@ async def my_promotions(user: SellerUser, session: SessionDep) -> list[Promotion
     return await promotions.to_out(session, list(rows))
 
 
+@router.patch("/promotions/{promo_id}")
+async def edit_promotion(
+    promo_id: int, body: PromotionUpdate, user: SellerUser, session: SessionDep
+) -> PromotionOut:
+    """A changed promotion is hidden until an admin approves it again; a rejected one is sent
+    for review again. Needs an active subscription, like a new promotion."""
+    promo = await owned_promotion(session, user, promo_id, lock=True)
+    await shop_for_paid_promotion(session, user, promo.shop_id)
+    await promotions.resubmit_promotion(session, promo, body)
+    return (await promotions.to_out(session, [promo]))[0]
+
+
 @router.delete("/promotions/{promo_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_promotion(promo_id: int, user: SellerUser, session: SessionDep) -> None:
-    """To change a promotion, delete it and add a new one."""
-    promo = await promotions.get_promotion_or_404(session, promo_id)
-    shop = await session.get(Shop, promo.shop_id)
-    if shop is None or shop.owner_id != user.id:
-        raise promotions.not_found()
-    await session.delete(promo)
+    await session.delete(await owned_promotion(session, user, promo_id))
     await session.commit()

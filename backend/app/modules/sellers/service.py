@@ -5,6 +5,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.enums import ModerationStatus
+from app.modules.promotions import service as promotions
+from app.modules.promotions.models import Promotion
 from app.modules.sellers.schemas import MyShopOut
 from app.modules.shops.models import Shop, Subscription
 from app.modules.shops.schemas import SubscriptionIn
@@ -59,12 +61,22 @@ async def owned_approved_shop(session: AsyncSession, user: User, shop_id: int) -
     return shop
 
 
-async def shop_for_new_promotion(session: AsyncSession, user: User, shop_id: int) -> Shop:
-    """Posting promotions stays a paid feature: it needs a running subscription."""
+async def shop_for_paid_promotion(session: AsyncSession, user: User, shop_id: int) -> Shop:
+    """Adding and changing promotions is a paid feature: it needs a running subscription."""
     shop = await owned_approved_shop(session, user, shop_id)
     if not await has_active_subscription(session, shop_id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "subscription_required")
     return shop
+
+
+async def owned_promotion(
+    session: AsyncSession, user: User, promo_id: int, *, lock: bool = False
+) -> Promotion:
+    promo = await promotions.get_promotion_or_404(session, promo_id, lock=lock)
+    shop = await session.get(Shop, promo.shop_id)
+    if shop is None or shop.owner_id != user.id:
+        raise promotions.not_found()
+    return promo
 
 
 async def my_shops(session: AsyncSession, user: User) -> list[MyShopOut]:

@@ -91,6 +91,21 @@ async def update_promotion(
     return promo
 
 
+async def resubmit_promotion(
+    session: AsyncSession, promo: Promotion, data: PromotionUpdate
+) -> Promotion:
+    """The owner's edit: a changed promotion waits for review again, as a new one does.
+
+    `announced_at` stays, so followers are not notified a second time.
+    """
+    await update_promotion(session, promo, data, commit=False)
+    if session.is_modified(promo):
+        promo.status = ModerationStatus.pending
+        promo.admin_comment = None
+    await session.commit()
+    return promo
+
+
 async def set_status(
     session: AsyncSession,
     promo: Promotion,

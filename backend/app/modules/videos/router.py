@@ -3,12 +3,14 @@ from fastapi import APIRouter, HTTPException, UploadFile, status
 from app.deps import SellerUser, SessionDep
 from app.modules.sellers.service import owned_approved_shop
 from app.modules.shops.models import Shop
+from app.modules.shops.service import get_shop_or_404
 from app.modules.videos import service
 from app.modules.videos.schemas import ShopVideoOut, VideoFeedItem
 from app.pagination import Page, PageDep
 from app.storage import StorageDep
 
 router = APIRouter(prefix="/videos", tags=["videos"])
+shop_router = APIRouter(prefix="/shops", tags=["videos"])
 seller_router = APIRouter(prefix="/seller", tags=["seller"])
 
 
@@ -16,6 +18,14 @@ seller_router = APIRouter(prefix="/seller", tags=["seller"])
 async def video_feed(session: SessionDep, page: PageDep) -> Page[VideoFeedItem]:
     """The "Видео" tab: one video per item with its shop, newest first."""
     items, total = await service.feed(session, page)
+    return Page(items=items, total=total)
+
+
+@shop_router.get("/{shop_id}/videos")
+async def shop_videos(shop_id: int, session: SessionDep, page: PageDep) -> Page[ShopVideoOut]:
+    """Videos of one shop, newest first: the sideways swipe in the feed and its "1 / 3"."""
+    shop = await get_shop_or_404(session, shop_id, public=True)
+    items, total = await service.shop_videos(session, shop, page)
     return Page(items=items, total=total)
 
 

@@ -66,3 +66,91 @@ async def test_seller_deletes_own_promotion_only(client, session, seller_world):
     assert (await client.delete(url.format(other.id), headers=w.sh)).status_code == 404
     assert (await client.delete(url.format(mine.id), headers=w.sh)).status_code == 204
     assert (await client.get("/api/v1/seller/promotions", headers=w.sh)).json() == []
+
+
+PROMO_URL = "/api/v1/seller/promotions/{}"
+
+
+async def test_seller_edit_goes_back_to_review(client, session, seller_world):
+    w = seller_world
+    promo = await make_promotion(session, w.shop, announced_at=utcnow())
+    r = await client.patch(
+        PROMO_URL.format(promo.id),
+        json={"discount_percent": 50, "description": "Скидка выросла"},
+        headers=w.sh,
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["discount_percent"], body["description"]) == (50, "Скидка выросла")
+    assert body["badge_ru"] == "−50%"
+    assert body["status"] == "pending"
+    assert (await client.get(f"/api/v1/promotions/{promo.id}")).status_code == 404
+
+    r = await client.post(f"/api/v1/admin/promotions/{promo.id}/approve", headers=w.ah)
+    assert r.status_code == 200
+    public = (await client.get(f"/api/v1/promotions/{promo.id}")).json()
+    assert public["discount_percent"] == 50
+
+
+async def test_edited_promotion_is_not_announced_again(client, session, seller_world):
+    w = seller_world
+    fan = await make_user(session, phone="+99365000099")
+    await session.execute(insert(favorite_shops).values(user_id=fan.id, shop_id=w.shop.id))
+    promo = await make_promotion(session, w.shop, status="pending")
+    approve = f"/api/v1/admin/promotions/{promo.id}/approve"
+    assert (await client.post(approve, headers=w.ah)).status_code == 200
+    r = await client.patch(PROMO_URL.format(promo.id), json={"discount_percent": 50}, headers=w.sh)
+    assert r.status_code == 200, r.text
+    assert (await client.post(approve, headers=w.ah)).status_code == 200
+    feed = (await client.get("/api/v1/me/notifications", headers=auth_headers(fan))).json()
+    assert feed["total"] == 1
+
+
+async def test_edit_resubmits_rejected_promotion(client, session, seller_world):
+    w = seller_world
+    promo = await make_promotion(
+        session, w.shop, status="rejected", admin_comment="Уточните описание"
+    )
+    r = await client.patch(
+        PROMO_URL.format(promo.id), json={"description": "Пальто прошлой зимы"}, headers=w.sh
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "pending"
+    assert r.json()["admin_comment"] is None
+
+
+async def test_saving_without_changes_keeps_promotion_public(client, session, seller_world):
+    w = seller_world
+    promo = await make_promotion(session, w.shop)
+    r = await client.patch(
+        PROMO_URL.format(promo.id),
+        json={"discount_percent": promo.discount_percent, "description": promo.description},
+        headers=w.sh,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "approved"
+
+
+async def test_seller_edit_is_validated(client, session, seller_world):
+    w = seller_world
+    promo = await make_promotion(session, w.shop)
+    r = await client.patch(PROMO_URL.format(promo.id), json={"kind": "promo"}, headers=w.sh)
+    assert (r.status_code, r.json()["discount_percent"]) == (200, None)
+    r = await client.patch(PROMO_URL.format(promo.id), json={"kind": "discount"}, headers=w.sh)
+    assert (r.status_code, r.json()["detail"]) == (422, "discount_percent_required")
+
+
+async def test_seller_edit_requires_ownership(client, session, seller_world):
+    w = seller_world
+    other = await make_promotion(session, await make_shop(session, "Other", mall=w.mall))
+    r = await client.patch(PROMO_URL.format(other.id), json={"description": "x"}, headers=w.sh)
+    assert (r.status_code, r.json()["detail"]) == (404, "promotion_not_found")
+
+
+async def test_seller_edit_requires_subscription(client, session, seller_world):
+    """Else an old promotion could be given new dates for free."""
+    w = seller_world
+    free = await make_shop(session, "Free", mall=w.mall, owner_id=w.seller.id, categories=[w.coat])
+    promo = await make_promotion(session, free)
+    r = await client.patch(PROMO_URL.format(promo.id), json={"description": "x"}, headers=w.sh)
+    assert (r.status_code, r.json()["detail"]) == (403, "subscription_required")

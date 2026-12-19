@@ -143,6 +143,7 @@ EXAMPLES: dict[tuple[str, str], Any] = {
         "starts_at": "2026-12-01T00:00:00+05:00",
         "ends_at": "2026-12-15T23:59:00+05:00",
     },
+    ("PATCH", "/api/v1/seller/promotions/{promo_id}"): {"description": "Новое описание акции"},
 }
 
 # Saves tokens returned by verify/refresh into collection variables.

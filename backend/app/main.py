@@ -86,6 +86,7 @@ def create_app() -> FastAPI:
         uploads.admin_router,
         uploads.app_router,
         videos.router,
+        videos.shop_router,
         videos.seller_router,
         videos_admin.router,
         videos_admin.shops_router,

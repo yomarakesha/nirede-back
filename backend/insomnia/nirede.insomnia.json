@@ -267,6 +267,26 @@
       "metaSortKey": 0
     },
     {
+      "_id": "req_f2feaf9f7be3be53",
+      "_type": "request",
+      "parentId": "fld_461c34fac11b0a56",
+      "name": "DELETE /me",
+      "description": "Delete Me",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/me",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
       "_id": "req_e235614cae086e16",
       "_type": "request",
       "parentId": "fld_461c34fac11b0a56",
@@ -291,7 +311,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 1
+      "metaSortKey": 2
     },
     {
       "_id": "req_df3cb31c6b174889",
@@ -311,7 +331,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 2
+      "metaSortKey": 3
     },
     {
       "_id": "req_b73898c921e65573",
@@ -331,7 +351,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 3
+      "metaSortKey": 4
     },
     {
       "_id": "req_c18e56e6856273f8",
@@ -351,7 +371,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 4
+      "metaSortKey": 5
     },
     {
       "_id": "req_1a606e97b2915fe5",
@@ -371,7 +391,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 5
+      "metaSortKey": 6
     },
     {
       "_id": "req_bfd207894cb8c9b5",
@@ -391,7 +411,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 6
+      "metaSortKey": 7
     },
     {
       "_id": "req_c985c2523f362d8b",
@@ -411,7 +431,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 7
+      "metaSortKey": 8
     },
     {
       "_id": "req_6dfc8e987a0ed742",
@@ -444,7 +464,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 8
+      "metaSortKey": 9
     },
     {
       "_id": "req_964e1de56a8eea32",
@@ -471,7 +491,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 9
+      "metaSortKey": 10
     },
     {
       "_id": "req_b74998a6e873bcc5",
@@ -491,7 +511,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 10
+      "metaSortKey": 11
     },
     {
       "_id": "req_daa0b94a3de73d60",
@@ -511,7 +531,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 11
+      "metaSortKey": 12
     },
     {
       "_id": "req_e93b21ca6fe01fa4",
@@ -538,7 +558,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 12
+      "metaSortKey": 13
     },
     {
       "_id": "req_a19f049cf40f0af4",
@@ -558,7 +578,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 13
+      "metaSortKey": 14
     },
     {
       "_id": "req_310501cc4b4f84b2",
@@ -585,7 +605,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 14
+      "metaSortKey": 15
     },
     {
       "_id": "req_4c67cf19d301bf34",
@@ -605,7 +625,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 15
+      "metaSortKey": 16
     },
     {
       "_id": "req_fa2cdaf0f6d99e51",
@@ -638,7 +658,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 16
+      "metaSortKey": 17
     },
     {
       "_id": "req_65ffcf28a0d276b0",
@@ -658,7 +678,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 17
+      "metaSortKey": 18
     },
     {
       "_id": "req_9739db1dced4fa68",
@@ -678,7 +698,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 18
+      "metaSortKey": 19
     },
     {
       "_id": "req_53df89b9bfd97312",
@@ -698,7 +718,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 19
+      "metaSortKey": 20
     },
     {
       "_id": "req_ede80270bd9ee6b8",
@@ -725,7 +745,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 20
+      "metaSortKey": 21
     },
     {
       "_id": "req_d112a07ff8c0b633",
@@ -745,7 +765,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 21
+      "metaSortKey": 22
     },
     {
       "_id": "req_ff3393f7c347df49",
@@ -765,7 +785,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 22
+      "metaSortKey": 23
     },
     {
       "_id": "req_e6e76078e607024d",
@@ -792,7 +812,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"shop_id\", insomnia.response.json().id);\n}",
-      "metaSortKey": 23
+      "metaSortKey": 24
     },
     {
       "_id": "fld_1aa524c7f14f1699",
@@ -1113,6 +1133,39 @@
       "metaSortKey": 4
     },
     {
+      "_id": "req_73c8c373366c933e",
+      "_type": "request",
+      "parentId": "fld_33d7db68450245dc",
+      "name": "GET /shops/{shop_id}/videos",
+      "description": "Shop Videos",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/shops/{{ _.shop_id }}/videos",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 5
+    },
+    {
       "_id": "fld_cdea8c02ddc99a2e",
       "_type": "request_group",
       "parentId": "wrk_nirede",
@@ -1395,6 +1448,33 @@
       "metaSortKey": 2
     },
     {
+      "_id": "req_26849419e1ae4ec4",
+      "_type": "request",
+      "parentId": "fld_f38146f7fd77ff70",
+      "name": "PATCH /seller/promotions/{promo_id}",
+      "description": "Edit Promotion",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/api/v1/seller/promotions/{{ _.promotion_id }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"description\": \"Новое описание акции\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 3
+    },
+    {
       "_id": "req_839dcb42f0138062",
       "_type": "request",
       "parentId": "fld_f38146f7fd77ff70",
@@ -1412,7 +1492,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 3
+      "metaSortKey": 4
     },
     {
       "_id": "req_851cdffdc9876734",
@@ -1441,7 +1521,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 4
+      "metaSortKey": 5
     },
     {
       "_id": "req_6fc8a92b4ad61ba7",
@@ -1470,7 +1550,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 5
+      "metaSortKey": 6
     },
     {
       "_id": "req_1500e58916b3e5e0",
@@ -1503,7 +1583,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 6
+      "metaSortKey": 7
     },
     {
       "_id": "req_eaaafcc5f3f8ce25",
@@ -1532,7 +1612,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"video_id\", insomnia.response.json().id);\n}",
-      "metaSortKey": 7
+      "metaSortKey": 8
     },
     {
       "_id": "req_815e093a2f358cdb",
@@ -1552,7 +1632,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 8
+      "metaSortKey": 9
     },
     {
       "_id": "fld_ca415833ef230803",

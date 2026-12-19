@@ -5,6 +5,8 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
+from app.enums import ModerationStatus, UserRole
+from app.modules.shops.models import Shop
 from app.modules.users.models import OtpCode, RefreshToken, User
 from app.modules.users.schemas import TokenPair
 from app.modules.users.sms import SmsSender
@@ -150,3 +152,19 @@ async def update_me(session: AsyncSession, user: User, data) -> User:
         setattr(user, field, value)
     await session.commit()
     return user
+
+
+async def delete_account(session: AsyncSession, user: User) -> None:
+    """Delete the user with their sessions, favorites, reviews, notifications and history.
+
+    Approved shops are hidden and left without an owner, so an admin can bring one back;
+    applications that were never published are deleted. Other tables follow by foreign key.
+    """
+    if user.role == UserRole.admin:
+        raise HTTPException(status.HTTP_409_CONFLICT, "admin_account")
+    own = Shop.owner_id == user.id
+    await session.execute(delete(Shop).where(own, Shop.status != ModerationStatus.approved))
+    await session.execute(update(Shop).where(own).values(is_active=False))
+    await session.execute(delete(OtpCode).where(OtpCode.phone == user.phone))
+    await session.delete(user)
+    await session.commit()

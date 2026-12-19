@@ -55,6 +55,15 @@ async def patch_me(body: UserUpdate, user: CurrentUser, session: SessionDep) -> 
     return UserOut.model_validate(await service.update_me(session, user, body))
 
 
+@me_router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(user: CurrentUser, session: SessionDep) -> None:
+    """ "Удалить аккаунт": for good. The user's shops are hidden from the app.
+
+    Admins get 409 `admin_account`: another admin has to take the role away first.
+    """
+    await service.delete_account(session, user)
+
+
 @me_router.get("/favorites")
 async def list_favorites(user: CurrentUser, session: SessionDep) -> list[ShopBrief]:
     return await favorites.list_favorites(session, user)
