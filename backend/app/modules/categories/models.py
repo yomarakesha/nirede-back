@@ -26,6 +26,9 @@ class Category(TimestampMixin, Base):
     name_tk: Mapped[str] = mapped_column(String(100))
     slug: Mapped[str] = mapped_column(String(100), unique=True)
     icon: Mapped[str | None] = mapped_column(String(255))
+    # The pin on the map: "#RRGGBB" and a picture.
+    color: Mapped[str | None] = mapped_column(String(7))
+    marker_icon: Mapped[str | None] = mapped_column(String(255))
     # Extra words to match in search, e.g. "женское пальто" for Женщинам › … › Пальто.
     search_aliases_ru: Mapped[str | None] = mapped_column(Text)
     search_aliases_tk: Mapped[str | None] = mapped_column(Text)

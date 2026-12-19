@@ -9,12 +9,13 @@ from sqlalchemy import (
     Integer,
     String,
     Table,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, str_enum
-from app.enums import Language, UserRole
+from app.enums import Language, SocialProvider, UserRole
 
 
 class User(TimestampMixin, Base):
@@ -26,6 +27,21 @@ class User(TimestampMixin, Base):
     language: Mapped[Language] = mapped_column(str_enum(Language), default=Language.ru)
     # Pushes about new promotions of favorite shops and of shops in "my malls".
     notify_promotions: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class UserIdentity(TimestampMixin, Base):
+    """A Google or Apple account that signs in as the user; one of each per user."""
+
+    __tablename__ = "user_identities"
+    __table_args__ = (
+        UniqueConstraint("provider", "subject", name="uq_user_identities_provider_subject"),
+        UniqueConstraint("user_id", "provider", name="uq_user_identities_user_provider"),
+    )
+
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    provider: Mapped[SocialProvider] = mapped_column(str_enum(SocialProvider))
+    # `sub` of the id_token: the account's permanent id, unlike its email.
+    subject: Mapped[str] = mapped_column(String(255))
 
 
 class OtpCode(TimestampMixin, Base):

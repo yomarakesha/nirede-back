@@ -2,14 +2,14 @@ from collections import defaultdict
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, delete, exists, func, insert, or_, select
+from sqlalchemy import Select, delete, distinct, exists, func, insert, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common import PhotoOut
 from app.enums import ModerationStatus, UserRole
 from app.modules.categories.models import Category
 from app.modules.categories.schemas import CategoryBrief
-from app.modules.categories.service import ancestors_map
+from app.modules.categories.service import ancestors_map, subtree_ids
 from app.modules.malls.models import Mall
 from app.modules.malls.schemas import MallRef
 from app.modules.reviews.models import ShopReview
@@ -24,12 +24,15 @@ from app.modules.shops.schemas import (
     BRIEF_CATEGORIES,
     LocationIn,
     LocationOut,
+    MallMarker,
+    MarkersOut,
     PromotionBadge,
     ShopAdminOut,
     ShopApplication,
     ShopBrief,
     ShopCreate,
     ShopDetail,
+    ShopMarker,
     ShopUpdate,
 )
 from app.modules.users.models import User
@@ -80,6 +83,19 @@ def visible_shop_clause():
 def public_shops() -> Select:
     """Approved active shops with at least one visible location."""
     return select(Shop).where(visible_shop_clause())
+
+
+async def filter_shops(
+    session: AsyncSession, stmt: Select, *, category_ids: list[int] | None, q: str | None = None
+) -> Select:
+    """Shops of any of the categories (with their subcategories) and with `q` in the name."""
+    if category_ids:
+        ids = await subtree_ids(session, *category_ids)
+        in_subtree = select(shop_categories.c.shop_id).where(shop_categories.c.category_id.in_(ids))
+        stmt = stmt.where(Shop.id.in_(in_subtree))
+    if q and (name := q.strip().lower()):
+        stmt = stmt.where(func.lower(Shop.name).contains(name, autoescape=True))
+    return stmt
 
 
 async def get_shop_or_404(session: AsyncSession, shop_id: int, *, public: bool) -> Shop:
@@ -431,6 +447,7 @@ async def load_detail(session: AsyncSession, shop: Shop, *, admin: bool = False)
     fields = {
         **_brief_fields(shop, extra, all_categories=True),
         "description": shop.description,
+        "additional_info": shop.additional_info,
         "phones": list(shop.phones or []),
         "instagram": shop.instagram,
         "tiktok": shop.tiktok,
@@ -452,3 +469,54 @@ async def load_detail(session: AsyncSession, shop: Shop, *, admin: bool = False)
 
 def order_premium_first(stmt: Select) -> Select:
     return stmt.order_by(premium_clause(utcnow()).desc(), Shop.name, Shop.id)
+
+
+async def load_markers(session: AsyncSession, shops: Select) -> MarkersOut:
+    """Pins of all `shops` (a select of Shop): malls once each, standalone addresses one by one."""
+    ids = shops.with_only_columns(Shop.id)
+    malls = await session.execute(
+        select(Mall, func.count(distinct(ShopLocation.shop_id)))
+        .join(ShopLocation, ShopLocation.mall_id == Mall.id)
+        .where(ShopLocation.shop_id.in_(ids), Mall.is_active)
+        .where(Mall.lat.is_not(None), Mall.lng.is_not(None))
+        .group_by(Mall.id)
+        .order_by(Mall.sort_order, Mall.id)
+    )
+    rows = (
+        await session.execute(
+            select(ShopLocation, Shop)
+            .join(Shop, Shop.id == ShopLocation.shop_id)
+            .where(Shop.id.in_(ids), ShopLocation.mall_id.is_(None))
+            .where(ShopLocation.lat.is_not(None), ShopLocation.lng.is_not(None))
+            .order_by(ShopLocation.id)
+        )
+    ).all()
+    standalone = list({shop.id: shop for _, shop in rows}.values())
+    shop_ids = [s.id for s in standalone]
+    premium = await _premium_ids(session, shop_ids)
+    main = await _main_categories(session, standalone, await _categories_by_shop(session, shop_ids))
+    return MarkersOut(
+        malls=[
+            MallMarker(
+                id=m.id,
+                name_ru=m.name_ru,
+                name_tk=m.name_tk,
+                lat=m.lat,
+                lng=m.lng,
+                shop_count=count,
+            )
+            for m, count in malls
+        ],
+        shops=[
+            ShopMarker(
+                location_id=loc.id,
+                shop_id=shop.id,
+                name=shop.name,
+                lat=loc.lat,
+                lng=loc.lng,
+                is_premium=shop.id in premium,
+                main_category_id=main[shop.id].id if shop.id in main else None,
+            )
+            for loc, shop in rows
+        ],
+    )

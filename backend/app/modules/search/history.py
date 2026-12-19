@@ -6,6 +6,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.modules.search.models import QUERY_MAX, SearchHistory
 from app.modules.search.schemas import HISTORY_LIMIT
 from app.modules.users.models import User
@@ -83,3 +84,22 @@ async def clear(session: AsyncSession, user: User, item_id: int | None = None) -
         stmt = stmt.where(SearchHistory.id == item_id)
     await session.execute(stmt)
     await session.commit()
+
+
+async def popular_queries(session: AsyncSession, limit: int) -> list[str]:
+    """What most signed-in users searched for lately.
+
+    A query of one or two people stays out: it may be private, and nobody else would need it.
+    """
+    settings = get_settings()
+    # A query is stored once per user, so rows are users.
+    users = func.count()
+    stmt = (
+        select(SearchHistory.query)
+        .where(SearchHistory.searched_at > utcnow() - timedelta(days=settings.popular_days))
+        .group_by(SearchHistory.query)
+        .having(users >= settings.popular_min_users)
+        .order_by(users.desc(), SearchHistory.query)
+        .limit(limit)
+    )
+    return list(await session.scalars(stmt))

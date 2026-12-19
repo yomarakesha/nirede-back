@@ -106,5 +106,5 @@ class FakeSms:
 def sms(app, monkeypatch):
     fake = FakeSms()
     app.dependency_overrides[get_sms_sender] = lambda: fake
-    monkeypatch.setattr(users_service, "generate_otp", lambda: "1234")
+    monkeypatch.setattr(users_service, "generate_otp", lambda: "12345")
     return fake

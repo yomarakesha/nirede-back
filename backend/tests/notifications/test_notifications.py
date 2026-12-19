@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.modules.notifications.models import Notification
+from app.modules.notifications.models import DeviceToken, Notification
 from app.modules.notifications.push import get_push_sender
 from app.modules.notifications.service import announce_due, notify_promotion_published, to_out
 from app.modules.promotions.models import Promotion
@@ -267,3 +267,51 @@ async def test_announce_due_retries_hidden_shop(session):
     await session.flush()
     assert await announce_due(session, push) == 1
     assert len(list(await session.scalars(select(Notification)))) == 1
+
+
+GUEST = "/api/v1/devices"
+
+
+async def _announce(session) -> list[tuple]:
+    """Publish a promotion and return the pushes as (tokens, text)."""
+    _, shop = await _world(session)
+    await make_promotion(session, shop, ends_at=utcnow() + timedelta(days=3))
+    push = FakePush()
+    assert await announce_due(session, push) == 1
+    return [(sorted(tokens), body) for tokens, _, body, _ in push.calls]
+
+
+async def test_guest_gets_new_promotions_in_their_language(client, session):
+    for token, extra in (
+        ("ru", {}),
+        ("tk", {"language": "tk"}),
+        ("off", {"notify_promotions": False}),
+    ):
+        body = {"token": token, "platform": "ios", **extra}
+        assert (await client.post(GUEST, json=body)).status_code == 204
+    pushes = {tokens[0]: text for tokens, text in await _announce(session)}
+    assert pushes.keys() == {"ru", "tk"}
+    assert "Скидка" in pushes["ru"] and "Arzanladyş" in pushes["tk"]
+
+
+async def test_guest_switch_and_removal(client, session):
+    for token in ("a", "b", "c"):
+        await client.post(GUEST, json={"token": token, "platform": "ios"})
+    off = {"token": "a", "platform": "ios", "notify_promotions": False}
+    assert (await client.post(GUEST, json=off)).status_code == 204
+    assert (await client.delete(f"{GUEST}/b")).status_code == 204
+    assert [tokens for tokens, _ in await _announce(session)] == [["c"]]
+
+
+async def test_device_moves_between_guest_and_user(client, session):
+    user = await make_user(session)
+    device = {"token": "t", "platform": "ios"}
+    h = auth_headers(user)
+    await client.post(GUEST, json=device)
+    assert (await client.post("/api/v1/me/devices", json=device, headers=h)).status_code == 204
+    # Signed in: a guest call does not remove it, and only the user's own promotions come.
+    await client.delete(f"{GUEST}/t")
+    assert await _announce(session) == []
+    assert (await client.post(GUEST, json=device)).status_code == 204
+    owner = await session.scalar(select(DeviceToken.user_id).where(DeviceToken.token == "t"))
+    assert owner is None

@@ -68,7 +68,18 @@ async def test_missing_media_dir(session, tmp_path):
 
 def test_every_media_column_is_listed():
     """A forgotten column means deleted files that are still in use."""
-    names = {"path", "cover", "photo", "logo", "icon", "image", "video", "avatar", "banner"}
+    names = {
+        "marker_icon",
+        "path",
+        "cover",
+        "photo",
+        "logo",
+        "icon",
+        "image",
+        "video",
+        "avatar",
+        "banner",
+    }
     in_models = {
         f"{table.name}.{column.name}"
         for table in Base.metadata.tables.values()

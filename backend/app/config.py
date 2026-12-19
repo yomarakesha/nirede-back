@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     # so these are far above the limits per phone.
     otp_per_ip_hour: int = 60
     otp_per_ip_day: int = 300
+    # Sign-in with Google / Apple: client ids whose id_token is accepted (JSON list in env).
+    # Google: the web (server) client id; Apple: the app's bundle id. Empty: switched off.
+    google_client_ids: list[str] = []
+    apple_client_ids: list[str] = []
+    # Time to confirm the phone after the first sign-in with Google / Apple.
+    social_link_ttl_minutes: int = 30
+    # "Часто ищут": a query is shown once this many different users have searched for it.
+    popular_min_users: int = 3
+    popular_days: int = 30
     media_dir: Path = Path("media")
     media_url: str = "/media"
     timezone: str = "Asia/Ashgabat"

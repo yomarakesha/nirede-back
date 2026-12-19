@@ -12,10 +12,11 @@ async def get_category_or_404(session: AsyncSession, category_id: int) -> Catego
     return await get_or_404(session, Category, category_id, "category_not_found")
 
 
-async def subtree_ids(session: AsyncSession, category_id: int) -> list[int]:
-    """The category and all its descendants (recursive CTE)."""
-    tree = select(Category.id).where(Category.id == category_id).cte(recursive=True)
-    tree = tree.union_all(select(Category.id).where(Category.parent_id == tree.c.id))
+async def subtree_ids(session: AsyncSession, *category_ids: int) -> list[int]:
+    """The categories and all their descendants (recursive CTE)."""
+    tree = select(Category.id).where(Category.id.in_(category_ids)).cte(recursive=True)
+    # UNION, not UNION ALL: one of the categories may lie under another.
+    tree = tree.union(select(Category.id).where(Category.parent_id == tree.c.id))
     return list(await session.scalars(select(tree.c.id)))
 
 

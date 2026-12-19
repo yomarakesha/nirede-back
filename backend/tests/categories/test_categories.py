@@ -127,3 +127,20 @@ async def test_admin_patch_category_null_422(client, session):
     cat = await make_category(session, "X")
     r = await client.patch(f"/api/v1/admin/categories/{cat.id}", json={"name_ru": None}, headers=h)
     assert r.status_code == 422
+
+
+async def test_map_pin_of_a_category(client, session):
+    from tests.factories import auth_headers, make_admin
+
+    h = auth_headers(await make_admin(session))
+    body = {"name_ru": "Одежда", "name_tk": "Eşik", "slug": "wear", "color": "#E4572E"}
+    r = await client.post("/api/v1/admin/categories", json=body, headers=h)
+    assert r.status_code == 201, r.text
+    url = f"/api/v1/admin/categories/{r.json()['id']}"
+    r = await client.patch(url, json={"marker_icon": "2026/12/pin.png"}, headers=h)
+    assert r.status_code == 200, r.text
+    [cat] = (await client.get("/api/v1/categories")).json()
+    assert cat["color"] == "#E4572E"
+    assert cat["marker_icon_url"].endswith("/2026/12/pin.png")
+    for bad in ("red", "#12", "#GGGGGG"):
+        assert (await client.patch(url, json={"color": bad}, headers=h)).status_code == 422

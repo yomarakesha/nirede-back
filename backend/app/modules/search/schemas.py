@@ -62,3 +62,7 @@ class SearchHistoryOut(BaseModel):
     id: int
     query: str
     searched_at: datetime
+
+
+class PopularQuery(BaseModel):
+    query: str

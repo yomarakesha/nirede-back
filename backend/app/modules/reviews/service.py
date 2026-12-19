@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -87,9 +87,27 @@ def _public_fields(review: ShopReview, author: User) -> dict:
     }
 
 
-async def to_public(session: AsyncSession, reviews: list[ShopReview]) -> list[ShopReviewOut]:
+async def rating_counts(session: AsyncSession, shop_id: int) -> dict[int, int]:
+    """Approved reviews per star; stars without reviews are there with 0."""
+    rows = await session.execute(
+        select(ShopReview.rating, func.count())
+        .where(ShopReview.shop_id == shop_id, ShopReview.status == ModerationStatus.approved)
+        .group_by(ShopReview.rating)
+    )
+    return {star: 0 for star in range(1, 6)} | {rating: count for rating, count in rows}
+
+
+async def to_public(
+    session: AsyncSession, reviews: list[ShopReview], viewer: User | None
+) -> list[ShopReviewOut]:
     users = await rows_by_id(session, User, {r.user_id for r in reviews})
-    return [ShopReviewOut(**_public_fields(r, users[r.user_id])) for r in reviews]
+    return [
+        ShopReviewOut(
+            **_public_fields(r, users[r.user_id]),
+            is_mine=viewer is not None and r.user_id == viewer.id,
+        )
+        for r in reviews
+    ]
 
 
 async def to_full(session: AsyncSession, reviews: list[ShopReview]) -> list[MyReviewOut]:

@@ -1,12 +1,15 @@
-from fastapi import APIRouter, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
+from pydantic import Field
 from sqlalchemy import select
 
 from app.crud import paginate
-from app.deps import CurrentUser, SessionDep
+from app.deps import CurrentUser, OptionalUser, SessionDep
 from app.enums import ModerationStatus
 from app.modules.reviews import service
 from app.modules.reviews.models import ShopReview
-from app.modules.reviews.schemas import MyReviewOut, ShopReviewIn, ShopReviewOut
+from app.modules.reviews.schemas import MyReviewOut, ShopReviewIn, ShopReviewsOut
 from app.modules.shops.service import get_shop_or_404
 from app.pagination import Page, PageDep
 
@@ -15,16 +18,31 @@ me_router = APIRouter(prefix="/me/reviews", tags=["me"])
 
 
 @router.get("/{shop_id}/reviews")
-async def shop_reviews(shop_id: int, session: SessionDep, page: PageDep) -> Page[ShopReviewOut]:
-    """Approved reviews, newest first. The average and the count are in the shop itself."""
+async def shop_reviews(
+    shop_id: int,
+    session: SessionDep,
+    page: PageDep,
+    user: OptionalUser,
+    rating: Annotated[list[Annotated[int, Field(ge=1, le=5)]] | None, Query()] = None,
+) -> ShopReviewsOut:
+    """Approved reviews, newest first. The average and the count are in the shop itself.
+
+    `rating` keeps the reviews with that many stars and may be repeated.
+    """
     await get_shop_or_404(session, shop_id, public=True)
     stmt = (
         select(ShopReview)
         .where(ShopReview.shop_id == shop_id, ShopReview.status == ModerationStatus.approved)
         .order_by(ShopReview.written_at.desc(), ShopReview.id.desc())
     )
+    if rating:
+        stmt = stmt.where(ShopReview.rating.in_(rating))
     reviews, total = await paginate(session, stmt, page)
-    return Page(items=await service.to_public(session, reviews), total=total)
+    return ShopReviewsOut(
+        items=await service.to_public(session, reviews, user),
+        total=total,
+        rating_counts=await service.rating_counts(session, shop_id),
+    )
 
 
 @me_router.get("")

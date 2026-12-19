@@ -67,6 +67,7 @@
           "auth"
         ],
         "summary": "Verify Otp",
+        "description": "With `link_token`, the Google / Apple account is connected to this phone's user.",
         "operationId": "verify_otp_api_v1_auth_otp_verify_post",
         "requestBody": {
           "content": {
@@ -85,6 +86,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/social": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Social Sign In",
+        "description": "Sign in with Google or Apple by the `id_token` from their SDK.\n\nA known account gets `auth` at once. A new one gets `link_token`: ask for the phone, then\nsend the token to `/auth/otp/verify` together with the SMS code.",
+        "operationId": "social_sign_in_api_v1_auth_social_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialOut"
                 }
               }
             }
@@ -1158,7 +1201,7 @@
           "shops"
         ],
         "summary": "List Shops",
-        "description": "All shops, in malls and standalone; premium shops come first, then by name.\n\n`category_id` covers its subcategories, `q` is a part of the name. With `mall_id`, only the\nshop's places in that mall are listed.",
+        "description": "All shops, in malls and standalone; premium shops come first, then by name.\n\n`category_id` covers its subcategories and may be repeated; `q` is a part of the\nname. With `mall_id`, only the shop's places in that mall are listed.",
         "operationId": "list_shops_api_v1_shops_get",
         "parameters": [
           {
@@ -1168,7 +1211,10 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
                 },
                 {
                   "type": "null"
@@ -1274,13 +1320,33 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
                 },
                 {
                   "type": "null"
                 }
               ],
               "title": "Category Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
             }
           },
           {
@@ -1314,6 +1380,76 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Page_ShopBrief_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shops/markers": {
+      "get": {
+        "tags": [
+          "shops"
+        ],
+        "summary": "Shop Markers",
+        "description": "All pins of the map in one answer, with the filters of `GET /shops`.\n\nShops in a mall stand under the mall's pin; `shops` are the standalone addresses.",
+        "operationId": "shop_markers_api_v1_shops_markers_get",
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkersOut"
                 }
               }
             }
@@ -1418,7 +1554,10 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer"
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  }
                 },
                 {
                   "type": "null"
@@ -1874,8 +2013,13 @@
           "shops"
         ],
         "summary": "Shop Reviews",
-        "description": "Approved reviews, newest first. The average and the count are in the shop itself.",
+        "description": "Approved reviews, newest first. The average and the count are in the shop itself.\n\n`rating` keeps the reviews with that many stars and may be repeated.",
         "operationId": "shop_reviews_api_v1_shops__shop_id__reviews_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "shop_id",
@@ -1884,6 +2028,27 @@
             "schema": {
               "type": "integer",
               "title": "Shop Id"
+            }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "maximum": 5,
+                    "minimum": 1
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rating"
             }
           },
           {
@@ -1916,7 +2081,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_ShopReviewOut_"
+                  "$ref": "#/components/schemas/ShopReviewsOut"
                 }
               }
             }
@@ -2374,6 +2539,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuggestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/popular": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Popular",
+        "description": "\"Часто ищут\": most searched first. Empty until enough users have searched.",
+        "operationId": "popular_api_v1_search_popular_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PopularQuery"
+                  },
+                  "title": "Response Popular Api V1 Search Popular Get"
                 }
               }
             }
@@ -3347,6 +3562,76 @@
             "HTTPBearer": []
           }
         ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/devices": {
+      "post": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Register Guest Device",
+        "description": "The notification switch of a guest: send it at every change, and after a sign-out.\n\nAfter a sign-in, `POST /me/devices` moves the phone to the user.",
+        "operationId": "register_guest_device_api_v1_devices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestDeviceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/devices/{token}": {
+      "delete": {
+        "tags": [
+          "devices"
+        ],
+        "summary": "Remove Guest Device",
+        "operationId": "remove_guest_device_api_v1_devices__token__delete",
         "parameters": [
           {
             "name": "token",
@@ -4763,6 +5048,28 @@
             ],
             "title": "Icon"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "marker_icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon"
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -4815,6 +5122,18 @@
             ],
             "title": "Icon Url",
             "readOnly": true
+          },
+          "marker_icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon Url",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -4828,7 +5147,8 @@
           "search_aliases_tk",
           "sort_order",
           "is_active",
-          "icon_url"
+          "icon_url",
+          "marker_icon_url"
         ],
         "title": "CategoryAdminOut"
       },
@@ -4861,6 +5181,28 @@
             ],
             "title": "Icon"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "marker_icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon"
+          },
           "icon_url": {
             "anyOf": [
               {
@@ -4872,6 +5214,18 @@
             ],
             "title": "Icon Url",
             "readOnly": true
+          },
+          "marker_icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon Url",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -4880,7 +5234,8 @@
           "name_ru",
           "name_tk",
           "slug",
-          "icon_url"
+          "icon_url",
+          "marker_icon_url"
         ],
         "title": "CategoryBrief"
       },
@@ -4926,6 +5281,29 @@
               }
             ],
             "title": "Icon"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "marker_icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon"
           },
           "search_aliases_ru": {
             "anyOf": [
@@ -4997,6 +5375,28 @@
             ],
             "title": "Icon"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "marker_icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon"
+          },
           "children": {
             "items": {
               "$ref": "#/components/schemas/CategoryNode"
@@ -5016,6 +5416,18 @@
             ],
             "title": "Icon Url",
             "readOnly": true
+          },
+          "marker_icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon Url",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -5024,7 +5436,8 @@
           "name_ru",
           "name_tk",
           "slug",
-          "icon_url"
+          "icon_url",
+          "marker_icon_url"
         ],
         "title": "CategoryNode"
       },
@@ -5057,6 +5470,28 @@
             ],
             "title": "Icon"
           },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "marker_icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon"
+          },
           "path_ru": {
             "items": {
               "type": "string"
@@ -5086,6 +5521,18 @@
             ],
             "title": "Icon Url",
             "readOnly": true
+          },
+          "marker_icon_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon Url",
+            "readOnly": true
           }
         },
         "type": "object",
@@ -5097,7 +5544,8 @@
           "path_ru",
           "path_tk",
           "shop_count",
-          "icon_url"
+          "icon_url",
+          "marker_icon_url"
         ],
         "title": "CategorySuggestion"
       },
@@ -5164,6 +5612,29 @@
               }
             ],
             "title": "Icon"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9A-Fa-f]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "marker_icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Icon"
           },
           "search_aliases_ru": {
             "anyOf": [
@@ -5236,6 +5707,40 @@
           "platform"
         ],
         "title": "DeviceIn"
+      },
+      "GuestDeviceIn": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "title": "Platform"
+          },
+          "language": {
+            "$ref": "#/components/schemas/Language",
+            "default": "ru"
+          },
+          "notify_promotions": {
+            "type": "boolean",
+            "title": "Notify Promotions",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "platform"
+        ],
+        "title": "GuestDeviceIn",
+        "description": "A phone without sign-in: the push token with the settings kept in the app."
       },
       "HTTPValidationError": {
         "properties": {
@@ -6023,6 +6528,45 @@
         ],
         "title": "MallListItem"
       },
+      "MallMarker": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name_ru": {
+            "type": "string",
+            "title": "Name Ru"
+          },
+          "name_tk": {
+            "type": "string",
+            "title": "Name Tk"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "shop_count": {
+            "type": "integer",
+            "title": "Shop Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name_ru",
+          "name_tk",
+          "lat",
+          "lng",
+          "shop_count"
+        ],
+        "title": "MallMarker",
+        "description": "A mall's pin with the number of its shops that match the filters."
+      },
       "MallRef": {
         "properties": {
           "id": {
@@ -6262,6 +6806,30 @@
         },
         "type": "object",
         "title": "MallUpdate"
+      },
+      "MarkersOut": {
+        "properties": {
+          "malls": {
+            "items": {
+              "$ref": "#/components/schemas/MallMarker"
+            },
+            "type": "array",
+            "title": "Malls"
+          },
+          "shops": {
+            "items": {
+              "$ref": "#/components/schemas/ShopMarker"
+            },
+            "type": "array",
+            "title": "Shops"
+          }
+        },
+        "type": "object",
+        "required": [
+          "malls",
+          "shops"
+        ],
+        "title": "MarkersOut"
       },
       "ModerationStatus": {
         "type": "string",
@@ -6603,6 +7171,17 @@
             "type": "string",
             "pattern": "^\\d{4,6}$",
             "title": "Code"
+          },
+          "link_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Token"
           }
         },
         "type": "object",
@@ -6738,27 +7317,6 @@
         ],
         "title": "Page[ShopBrief]"
       },
-      "Page_ShopReviewOut_": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/ShopReviewOut"
-            },
-            "type": "array",
-            "title": "Items"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          }
-        },
-        "type": "object",
-        "required": [
-          "items",
-          "total"
-        ],
-        "title": "Page[ShopReviewOut]"
-      },
       "Page_ShopVideoOut_": {
         "properties": {
           "items": {
@@ -6851,6 +7409,19 @@
         ],
         "title": "PhotoOut",
         "description": "A gallery item: a photo or a video, told apart by the file extension."
+      },
+      "PopularQuery": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "PopularQuery"
       },
       "PromotionBadge": {
         "properties": {
@@ -7416,6 +7987,18 @@
             ],
             "title": "Description"
           },
+          "additional_info": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Info"
+          },
           "phones": {
             "anyOf": [
               {
@@ -7621,6 +8204,17 @@
             ],
             "title": "Description"
           },
+          "additional_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Info"
+          },
           "phones": {
             "items": {
               "type": "string"
@@ -7748,6 +8342,7 @@
           "categories",
           "main_category",
           "description",
+          "additional_info",
           "phones",
           "instagram",
           "tiktok",
@@ -7793,6 +8388,18 @@
               }
             ],
             "title": "Description"
+          },
+          "additional_info": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Info"
           },
           "phones": {
             "items": {
@@ -8021,6 +8628,18 @@
             ],
             "title": "Description"
           },
+          "additional_info": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Info"
+          },
           "phones": {
             "items": {
               "type": "string"
@@ -8209,6 +8828,17 @@
             ],
             "title": "Description"
           },
+          "additional_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Info"
+          },
           "phones": {
             "items": {
               "type": "string"
@@ -8295,6 +8925,7 @@
           "categories",
           "main_category",
           "description",
+          "additional_info",
           "phones",
           "instagram",
           "tiktok",
@@ -8305,6 +8936,57 @@
         ],
         "title": "ShopDetail"
       },
+      "ShopMarker": {
+        "properties": {
+          "location_id": {
+            "type": "integer",
+            "title": "Location Id"
+          },
+          "shop_id": {
+            "type": "integer",
+            "title": "Shop Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "is_premium": {
+            "type": "boolean",
+            "title": "Is Premium"
+          },
+          "main_category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Main Category Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location_id",
+          "shop_id",
+          "name",
+          "lat",
+          "lng",
+          "is_premium",
+          "main_category_id"
+        ],
+        "title": "ShopMarker",
+        "description": "The pin of one standalone address; a shop with two addresses has two."
+      },
       "ShopReviewIn": {
         "properties": {
           "rating": {
@@ -8314,22 +8996,17 @@
             "title": "Rating"
           },
           "text": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 2000
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 10,
             "title": "Text"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "rating"
+          "rating",
+          "text"
         ],
         "title": "ShopReviewIn"
       },
@@ -8373,6 +9050,10 @@
             "type": "string",
             "format": "date-time",
             "title": "Written At"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
           }
         },
         "type": "object",
@@ -8382,9 +9063,40 @@
           "author_name",
           "rating",
           "text",
-          "written_at"
+          "written_at",
+          "is_mine"
         ],
         "title": "ShopReviewOut"
+      },
+      "ShopReviewsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShopReviewOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "rating_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Rating Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "rating_counts"
+        ],
+        "title": "ShopReviewsOut",
+        "description": "`rating_counts`: approved reviews per star, \"1\" to \"5\", whatever the filter."
       },
       "ShopUpdate": {
         "properties": {
@@ -8423,6 +9135,18 @@
               }
             ],
             "title": "Description"
+          },
+          "additional_info": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Additional Info"
           },
           "phones": {
             "anyOf": [
@@ -8603,6 +9327,73 @@
           "cover_url"
         ],
         "title": "ShopVideoOut"
+      },
+      "SocialIn": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/SocialProvider"
+          },
+          "id_token": {
+            "type": "string",
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Id Token"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "id_token"
+        ],
+        "title": "SocialIn"
+      },
+      "SocialOut": {
+        "properties": {
+          "auth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "link_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Token"
+          }
+        },
+        "type": "object",
+        "title": "SocialOut",
+        "description": "Either `auth` (signed in) or `link_token`: the phone has to be confirmed first."
+      },
+      "SocialProvider": {
+        "type": "string",
+        "enum": [
+          "google",
+          "apple"
+        ],
+        "title": "SocialProvider"
       },
       "SubscriptionIn": {
         "properties": {

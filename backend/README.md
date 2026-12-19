@@ -104,16 +104,23 @@ uv run ruff check . && uv run ruff format --check .
   в `POST/PATCH /admin/shops`, `POST /me/shops`, `PATCH /seller/shops/{id}`. Не задана — сервер
   сохраняет корень первой категории. В ответах — объект `main_category`.
 - Все магазины: `GET /shops?category_id=&mall_id=&q=&limit=&offset=`. Все места: `GET /malls`.
+  Во всех списках магазинов `category_id` можно повторять: `?category_id=1&category_id=2`.
+- Карта: `GET /shops/markers?category_id=&q=` — все метки одним ответом: ТЦ с числом подходящих
+  магазинов и отдельные адреса. Цвет и значок метки — `color`, `marker_icon` у категории.
 - Списки магазинов по месту: в ТЦ — `GET /malls/{id}/shops?floor=&category_id=`;
-  отдельные магазины (в доме или своём здании) — `GET /shops/standalone?category_id=&limit=&offset=`.
+  отдельные магазины (в доме или своём здании) — `GET /shops/standalone?category_id=&q=&limit=&offset=`.
   В обоих в `locations` только точки этого места; премиум первыми.
+- Гость: `POST /devices` с push-токеном, языком и переключателем `notify_promotions`. С включённым
+  переключателем гость получает push о каждой новой акции. После входа телефон забирает
+  `POST /me/devices`, после выхода приложение снова вызывает `POST /devices`.
 - Акция: `kind` (`discount` | `promo`), `discount_percent` (только для скидки), `category_id`
   (категория самого магазина или её родитель: скидка на «Пальто» или на всю «Одежду»), `description`. Бейдж («−30%» / «Акция»), заголовок
   («Скидка −30% · Пальто») и текст пуша строятся в `app/promo_text.py`.
-- Отзывы: оценка 1–5 и текст по желанию, один отзыв на магазин от вошедшего пользователя:
+- Отзывы: оценка 1–5 и текст (10–1000 символов), один отзыв на магазин от вошедшего пользователя:
   `PUT/DELETE /me/reviews/{shop_id}`, свои — `GET /me/reviews`. Новый и изменённый отзыв ждёт
   одобрения админа (`/admin/reviews?status=pending`). `approve` принимает `written_at` прочитанного отзыва;
-  если автор успел его изменить — `409 review_changed`. Публичные — `GET /shops/{id}/reviews`;
+  если автор успел его изменить — `409 review_changed`. Публичные — `GET /shops/{id}/reviews?rating=5`
+  (`rating` можно повторять), там же `rating_counts` по звёздам и `is_mine` у каждого отзыва;
   средняя оценка и число — `rating`, `reviews_count` в каждом магазине. Телефон автора не отдаётся.
 - Удаление аккаунта: `DELETE /me`. Стирает пользователя, избранное, отзывы, уведомления и историю;
   его одобренные магазины скрываются и остаются без владельца, заявки удаляются. Админу — `409 admin_account`.
@@ -122,6 +129,8 @@ uv run ruff check . && uv run ruff format --check .
 ### Роли и поток продавца
 
 1. Вход по телефону: `POST /auth/otp/request` → SMS-код → `POST /auth/otp/verify` → JWT access + refresh.
+   Google / Apple: `POST /auth/social` с `id_token`. Знакомый аккаунт входит сразу; новый получает
+   `link_token`, который уходит в `/auth/otp/verify` вместе с кодом: телефон есть у каждого.
 2. «Добавить магазин»: пользователь грузит логотип и фото (`POST /seller/uploads`) и отправляет
    `POST /me/shops`. Это сразу магазин со `status=pending`; в приложении его не видно.
    Свои магазины и статус заявки: `GET /me/shops`.
@@ -147,6 +156,8 @@ uv run ruff check . && uv run ruff format --check .
 - `GET /search/suggest?q=` — категории (с путём и числом магазинов), ТЦ для лучшей категории, магазины по названию.
 - `GET /search?category_id=` или `?q=` — магазины, сгруппированные по местам, премиум первыми;
   при пустом результате `similar_categories`.
+- `GET /search/popular` — «Часто ищут»: запросы из истории вошедших за `POPULAR_DAYS` (30) дней,
+  которые искали не меньше `POPULAR_MIN_USERS` (3) разных людей.
 - История поиска: у гостя хранится на телефоне, сервер не участвует. У вошедшего — последние 20
   запросов в `/me/search-history` (`GET`, `POST {"queries": [...]}` новые первыми, `DELETE`,
   `DELETE /{id}`). После входа приложение отправляет свой локальный список в
@@ -171,5 +182,7 @@ uv run ruff check . && uv run ruff format --check .
 - Лимит SMS-кодов: на номер 1 в минуту, 5 в час, 10 в сутки; на IP `OTP_PER_IP_HOUR` (60) и
   `OTP_PER_IP_DAY` (300). За прокси нужен `X-Forwarded-For` и `FORWARDED_ALLOW_IPS`: запросы с
   локального или частного адреса по IP не ограничиваются.
+- Вход через Google / Apple включают `GOOGLE_CLIENT_IDS` и `APPLE_CLIENT_IDS`. Серверу нужен доступ
+  к `www.googleapis.com` и `appleid.apple.com` (открытые ключи, раз в час).
 - Перед запуском подключите реальные `SmsSender` (`app/modules/users/sms.py`) и
   `PushSender` (`app/modules/notifications/push.py`).

@@ -24,6 +24,7 @@
         "access_token": "",
         "admin_access_token": "",
         "refresh_token": "",
+        "id_token": "",
         "mall_id": "",
         "category_id": "",
         "shop_id": "",
@@ -44,6 +45,7 @@
           "access_token",
           "admin_access_token",
           "refresh_token",
+          "id_token",
           "mall_id",
           "category_id",
           "shop_id",
@@ -179,6 +181,33 @@
       "metaSortKey": 1
     },
     {
+      "_id": "req_2a61cd06b26a5a12",
+      "_type": "request",
+      "parentId": "fld_140ae3eb7035a533",
+      "name": "POST /auth/social",
+      "description": "Social Sign In",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/auth/social",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"provider\": \"google\",\n  \"id_token\": \"{{ _.id_token }}\",\n  \"name\": null\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 2
+    },
+    {
       "_id": "req_301ae762a13de830",
       "_type": "request",
       "parentId": "fld_140ae3eb7035a533",
@@ -203,7 +232,7 @@
       },
       "authentication": {},
       "afterResponseScript": "const body = insomnia.response.json();\ninsomnia.test(\"tokens issued\", () => insomnia.expect(body.access_token).to.be.a(\"string\"));\nconst prefix = insomnia.variables.get(\"login_as\") === \"admin\" ? \"admin_\" : \"\";\ninsomnia.collectionVariables.set(prefix + \"access_token\", body.access_token);\ninsomnia.collectionVariables.set(\"refresh_token\", body.refresh_token);\nif (body.user) { insomnia.collectionVariables.set(\"user_id\", body.user.id); }",
-      "metaSortKey": 2
+      "metaSortKey": 3
     },
     {
       "_id": "req_e34c95fa15cde6bd",
@@ -230,7 +259,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 3
+      "metaSortKey": 4
     },
     {
       "_id": "fld_461c34fac11b0a56",
@@ -1023,6 +1052,12 @@
           "description": ""
         },
         {
+          "name": "q",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
           "name": "limit",
           "value": "",
           "disabled": true,
@@ -1047,6 +1082,39 @@
       "metaSortKey": 1
     },
     {
+      "_id": "req_5ccce52f6810e917",
+      "_type": "request",
+      "parentId": "fld_33d7db68450245dc",
+      "name": "GET /shops/markers",
+      "description": "Shop Markers",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/shops/markers",
+      "parameters": [
+        {
+          "name": "category_id",
+          "value": "{{ _.category_id }}",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "q",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 2
+    },
+    {
       "_id": "req_757dd408b52bb89b",
       "_type": "request",
       "parentId": "fld_33d7db68450245dc",
@@ -1064,7 +1132,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 2
+      "metaSortKey": 3
     },
     {
       "_id": "req_4cdbf364fa1b4340",
@@ -1097,7 +1165,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 3
+      "metaSortKey": 4
     },
     {
       "_id": "req_3825d340a5326ffc",
@@ -1108,6 +1176,12 @@
       "method": "GET",
       "url": "{{ _.baseUrl }}/api/v1/shops/{{ _.shop_id }}/reviews",
       "parameters": [
+        {
+          "name": "rating",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
         {
           "name": "limit",
           "value": "",
@@ -1130,7 +1204,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 4
+      "metaSortKey": 5
     },
     {
       "_id": "req_73c8c373366c933e",
@@ -1163,7 +1237,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 5
+      "metaSortKey": 6
     },
     {
       "_id": "fld_cdea8c02ddc99a2e",
@@ -1207,6 +1281,33 @@
       "metaSortKey": 0
     },
     {
+      "_id": "req_de4e71d452078239",
+      "_type": "request",
+      "parentId": "fld_cdea8c02ddc99a2e",
+      "name": "GET /search/popular",
+      "description": "Popular",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/search/popular",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
       "_id": "req_1dbcdbd66aa83986",
       "_type": "request",
       "parentId": "fld_cdea8c02ddc99a2e",
@@ -1243,7 +1344,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 1
+      "metaSortKey": 2
     },
     {
       "_id": "fld_c72422b2d483accf",
@@ -1360,6 +1461,65 @@
       "metaSortKey": 0
     },
     {
+      "_id": "fld_7c0b045cd5d5f8db",
+      "_type": "request_group",
+      "parentId": "wrk_nirede",
+      "name": "3. Public: уведомления гостя",
+      "description": "",
+      "authentication": {
+        "type": "none"
+      },
+      "environment": {},
+      "metaSortKey": 1000
+    },
+    {
+      "_id": "req_c551157744a3fde0",
+      "_type": "request",
+      "parentId": "fld_7c0b045cd5d5f8db",
+      "name": "POST /devices",
+      "description": "Register Guest Device",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/devices",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"token\": \"{{ _.device_token }}\",\n  \"platform\": \"android\",\n  \"language\": \"ru\",\n  \"notify_promotions\": true\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 0
+    },
+    {
+      "_id": "req_4b115304f078f149",
+      "_type": "request",
+      "parentId": "fld_7c0b045cd5d5f8db",
+      "name": "DELETE /devices/{token}",
+      "description": "Remove Guest Device",
+      "method": "DELETE",
+      "url": "{{ _.baseUrl }}/api/v1/devices/{{ _.device_token }}",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
       "_id": "fld_f38146f7fd77ff70",
       "_type": "request_group",
       "parentId": "wrk_nirede",
@@ -1371,7 +1531,7 @@
         "prefix": ""
       },
       "environment": {},
-      "metaSortKey": 1000
+      "metaSortKey": 1100
     },
     {
       "_id": "req_478c7a5e088bbc18",
@@ -1646,7 +1806,7 @@
         "prefix": ""
       },
       "environment": {},
-      "metaSortKey": 1100
+      "metaSortKey": 1200
     },
     {
       "_id": "req_0755c9cc958e510e",

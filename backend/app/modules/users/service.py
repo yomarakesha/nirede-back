@@ -2,16 +2,20 @@ from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import ColumnElement, delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.enums import ModerationStatus, UserRole
+from app.enums import ModerationStatus, SocialProvider, UserRole
 from app.modules.shops.models import Shop
-from app.modules.users.models import OtpCode, RefreshToken, User
-from app.modules.users.schemas import TokenPair
+from app.modules.users.models import OtpCode, RefreshToken, User, UserIdentity
+from app.modules.users.schemas import AuthOut, SocialOut, TokenPair, UserOut
 from app.modules.users.sms import SmsSender
+from app.modules.users.social import SocialAccount
 from app.security import (
     create_access_token,
+    create_social_link_token,
+    decode_social_link_token,
     generate_otp,
     generate_refresh_token,
     hash_otp,
@@ -22,6 +26,7 @@ from app.timeutil import utcnow
 OTP_PER_MINUTE = 1
 OTP_PER_HOUR = 5
 OTP_PER_DAY = 10
+NAME_MAX = 100
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -88,7 +93,57 @@ async def request_otp(
     await sms.send(phone, f"Nirede: {code}")
 
 
-async def verify_otp(session: AsyncSession, phone: str, code: str) -> User:
+async def verify_otp(
+    session: AsyncSession, phone: str, code: str, link_token: str | None = None
+) -> User:
+    """The phone's user, created at the first sign-in.
+
+    `link_token` is checked first, so an expired one does not use up the code.
+    """
+    social = decode_social_link_token(link_token) if link_token is not None else None
+    user = await _check_otp(session, phone, code)
+    if social is not None:
+        await _link_identity(session, user, social)
+    return user
+
+
+async def _link_identity(session: AsyncSession, user: User, social: dict) -> None:
+    """Connect the account from a link token; it replaces the user's other one of its kind."""
+    provider = SocialProvider(social["provider"])
+    await session.execute(
+        delete(UserIdentity).where(
+            UserIdentity.user_id == user.id, UserIdentity.provider == provider
+        )
+    )
+    stmt = insert(UserIdentity).values(
+        user_id=user.id, provider=provider, subject=social["subject"]
+    )
+    await session.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["provider", "subject"],
+            # An upsert bypasses the ORM's onupdate.
+            set_={"user_id": user.id, "updated_at": func.now()},
+        )
+    )
+    user.name = user.name or social["name"]
+    await session.commit()
+
+
+async def social_sign_in(
+    session: AsyncSession, provider: SocialProvider, account: SocialAccount, name: str | None
+) -> SocialOut:
+    user = await session.scalar(
+        select(User)
+        .join(UserIdentity, UserIdentity.user_id == User.id)
+        .where(UserIdentity.provider == provider, UserIdentity.subject == account.subject)
+    )
+    if user is not None:
+        return SocialOut(auth=await sign_in(session, user))
+    name = (name or account.name or "").strip()[:NAME_MAX] or None
+    return SocialOut(link_token=create_social_link_token(provider, account.subject, name))
+
+
+async def _check_otp(session: AsyncSession, phone: str, code: str) -> User:
     if _is_test_login(phone):
         if code != get_settings().test_login_code:
             raise _unauthorized("otp_invalid")
@@ -130,6 +185,11 @@ async def issue_tokens(session: AsyncSession, user: User) -> TokenPair:
     )
     await session.commit()
     return TokenPair(access_token=create_access_token(user.id, user.role), refresh_token=raw)
+
+
+async def sign_in(session: AsyncSession, user: User) -> AuthOut:
+    tokens = await issue_tokens(session, user)
+    return AuthOut(**tokens.model_dump(), user=UserOut.model_validate(user))
 
 
 async def _revoke_live_refresh(session: AsyncSession, raw: str) -> int:

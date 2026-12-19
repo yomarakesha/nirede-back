@@ -7,6 +7,11 @@ class UserRole(StrEnum):
     admin = "admin"
 
 
+class SocialProvider(StrEnum):
+    google = "google"
+    apple = "apple"
+
+
 class Language(StrEnum):
     ru = "ru"
     tk = "tk"

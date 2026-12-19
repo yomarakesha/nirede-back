@@ -3,7 +3,7 @@ from typing import Annotated
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.common import PatchModel
-from app.enums import Language, UserRole
+from app.enums import Language, SocialProvider, UserRole
 from app.phone import normalize_phone
 
 Phone = Annotated[str, AfterValidator(normalize_phone)]
@@ -16,6 +16,15 @@ class OtpRequest(BaseModel):
 class OtpVerify(BaseModel):
     phone: Phone
     code: str = Field(pattern=r"^\d{4,6}$")
+    # From `POST /auth/social`: connects the Google / Apple account to this phone.
+    link_token: str | None = None
+
+
+class SocialIn(BaseModel):
+    provider: SocialProvider
+    id_token: str = Field(min_length=1, max_length=8192)
+    # Apple gives the name to the app only, at the first sign-in.
+    name: str | None = Field(default=None, max_length=100)
 
 
 class RefreshIn(BaseModel):
@@ -50,3 +59,10 @@ class TokenPair(BaseModel):
 
 class AuthOut(TokenPair):
     user: UserOut
+
+
+class SocialOut(BaseModel):
+    """Either `auth` (signed in) or `link_token`: the phone has to be confirmed first."""
+
+    auth: AuthOut | None = None
+    link_token: str | None = None

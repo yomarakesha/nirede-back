@@ -79,6 +79,7 @@ def create_app() -> FastAPI:
         promotions.router,
         promotions_admin.router,
         notifications.router,
+        notifications.guest_router,
         sellers.me_router,
         sellers_admin.router,
         users_admin.router,

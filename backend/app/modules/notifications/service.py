@@ -13,7 +13,7 @@ from app.modules.categories.models import Category
 from app.modules.malls.models import Mall
 from app.modules.notifications.models import DeviceToken, Notification
 from app.modules.notifications.push import PushMessage, PushSender, send_all
-from app.modules.notifications.schemas import NotificationOut
+from app.modules.notifications.schemas import GuestDeviceIn, NotificationOut
 from app.modules.promotions.models import Promotion, active_clause
 from app.modules.promotions.service import is_active
 from app.modules.shops.models import Shop, ShopLocation
@@ -138,48 +138,44 @@ async def notify_promotion_published(
 
 
 async def push_messages(
-    session: AsyncSession, notifications: list[Notification]
+    session: AsyncSession, promo: Promotion, notifications: list[Notification]
 ) -> list[PushMessage]:
-    """One message per language with all recipients' device tokens.
-
-    All notifications passed in are about the same promotion.
-    """
-    if not notifications:
-        return []
-    by_user = {n.user_id: n for n in notifications}
-    rows = await session.execute(
-        select(DeviceToken.token, User.id, User.language)
+    """One message per language with the device tokens of the recipients and of the guests."""
+    of_users = (
+        select(DeviceToken.token, User.language)
         .join(User, User.id == DeviceToken.user_id)
-        .where(DeviceToken.user_id.in_(by_user))
+        .where(DeviceToken.user_id.in_([n.user_id for n in notifications]))
     )
-    grouped: dict[tuple[int, str], list[str]] = defaultdict(list)
-    for token, user_id, language in rows:
-        grouped[(user_id, language)].append(token)
-    promo = await session.get(Promotion, notifications[0].promotion_id)
+    of_guests = select(DeviceToken.token, DeviceToken.language).where(
+        DeviceToken.user_id.is_(None), DeviceToken.notify_promotions
+    )
+    by_language: dict[Language, list[str]] = defaultdict(list)
+    for stmt in (of_users, of_guests):
+        for token, language in await session.execute(stmt):
+            by_language[language].append(token)
+    if not by_language:
+        return []
     shop = await session.get(Shop, promo.shop_id)
     category = await session.get(Category, promo.category_id)
     malls = (await _shop_malls(session, [shop.id]))[shop.id]
-    messages: dict[str, PushMessage] = {}
-    for (_, language), tokens in grouped.items():
-        lang = Language(language)
-        msg = messages.setdefault(
-            lang,
-            PushMessage(
-                [],
-                _place(malls, lang) or shop.name,
-                _text(promo, shop, category, lang),
-                {"promotion_id": promo.id},
-            ),
+    return [
+        PushMessage(
+            tokens,
+            _place(malls, lang) or shop.name,
+            _text(promo, shop, category, lang),
+            {"promotion_id": promo.id},
         )
-        msg.tokens.extend(tokens)
-    return list(messages.values())
+        for lang, tokens in by_language.items()
+    ]
 
 
 async def announce_promotion(
     session: AsyncSession, promotion: Promotion, background: BackgroundTasks, push: PushSender
 ) -> None:
     notifications = await notify_promotion_published(session, promotion)
-    messages = await push_messages(session, notifications or [])
+    if notifications is None:
+        return
+    messages = await push_messages(session, promotion, notifications)
     if messages:
         background.add_task(send_all, messages, push)
 
@@ -202,7 +198,7 @@ async def announce_due(session: AsyncSession, push: PushSender) -> int:
         if notifications is None:
             continue
         announced += 1
-        await send_all(await push_messages(session, notifications), push)
+        await send_all(await push_messages(session, promo, notifications), push)
     return announced
 
 
@@ -243,8 +239,19 @@ async def register_device(session: AsyncSession, user: User, token: str, platfor
     await session.commit()
 
 
-async def remove_device(session: AsyncSession, user: User, token: str) -> None:
-    await session.execute(
-        delete(DeviceToken).where(DeviceToken.token == token, DeviceToken.user_id == user.id)
+async def register_guest_device(session: AsyncSession, data: GuestDeviceIn) -> None:
+    """The phone has no signed-in user now, so a token left by one is taken from them."""
+    stmt = insert(DeviceToken).values(user_id=None, **data.model_dump())
+    stmt = stmt.on_conflict_do_update(
+        index_elements=[DeviceToken.token],
+        set_={"user_id": None, **data.model_dump(exclude={"token"}), "updated_at": func.now()},
     )
+    await session.execute(stmt)
+    await session.commit()
+
+
+async def remove_device(session: AsyncSession, user: User | None, token: str) -> None:
+    """Forget the phone of the user, or of a guest without `user`."""
+    owner = DeviceToken.user_id == user.id if user else DeviceToken.user_id.is_(None)
+    await session.execute(delete(DeviceToken).where(DeviceToken.token == token, owner))
     await session.commit()

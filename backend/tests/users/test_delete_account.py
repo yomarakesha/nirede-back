@@ -16,7 +16,7 @@ async def _count(session, table) -> int:
 
 async def test_delete_account_removes_personal_data(client, session, sms):
     await client.post("/api/v1/auth/otp/request", json={"phone": PHONE})
-    r = await client.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": "1234"})
+    r = await client.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": "12345"})
     tokens = r.json()
     user_id = tokens["user"]["id"]
     headers = {"Authorization": f"Bearer {tokens['access_token']}"}
@@ -78,7 +78,7 @@ async def test_phone_can_register_again(client, session, sms):
     old_id = user.id
     assert (await client.delete("/api/v1/me", headers=auth_headers(user))).status_code == 204
     await client.post("/api/v1/auth/otp/request", json={"phone": PHONE})
-    r = await client.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": "1234"})
+    r = await client.post("/api/v1/auth/otp/verify", json={"phone": PHONE, "code": "12345"})
     assert r.status_code == 200, r.text
     assert r.json()["user"]["id"] != old_id
     assert r.json()["user"]["name"] is None

@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, computed_field
 
+from app.enums import Language
 from app.storage import media_url
 
 
@@ -34,3 +35,10 @@ class UnreadCount(BaseModel):
 class DeviceIn(BaseModel):
     token: str = Field(min_length=1, max_length=512)
     platform: Literal["ios", "android"]
+
+
+class GuestDeviceIn(DeviceIn):
+    """A phone without sign-in: the push token with the settings kept in the app."""
+
+    language: Language = Language.ru
+    notify_promotions: bool = True

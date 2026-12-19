@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from app.deps import CurrentUser, SessionDep
 from app.modules.search import history, service
 from app.modules.search.schemas import (
+    PopularQuery,
     SearchHistoryIn,
     SearchHistoryOut,
     SearchOut,
@@ -28,6 +29,14 @@ async def suggest(
 ) -> SuggestOut:
     """Without `q` (the search field is still empty) the lists are empty."""
     return await service.suggest(session, _query(q) if q is not None else None)
+
+
+@router.get("/popular")
+async def popular(
+    session: SessionDep, limit: Annotated[int, Query(ge=1, le=20)] = 10
+) -> list[PopularQuery]:
+    """ "Часто ищут": most searched first. Empty until enough users have searched."""
+    return [PopularQuery(query=q) for q in await history.popular_queries(session, limit)]
 
 
 @router.get("")

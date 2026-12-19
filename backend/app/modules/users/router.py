@@ -11,11 +11,14 @@ from app.modules.users.schemas import (
     OtpRequest,
     OtpVerify,
     RefreshIn,
+    SocialIn,
+    SocialOut,
     TokenPair,
     UserOut,
     UserUpdate,
 )
 from app.modules.users.sms import SmsSender, get_sms_sender
+from app.modules.users.social import SocialVerifier, get_social_verifier
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 me_router = APIRouter(prefix="/me", tags=["me"])
@@ -33,9 +36,24 @@ async def request_otp(
 
 @auth_router.post("/otp/verify")
 async def verify_otp(body: OtpVerify, session: SessionDep) -> AuthOut:
-    user = await service.verify_otp(session, body.phone, body.code)
-    tokens = await service.issue_tokens(session, user)
-    return AuthOut(**tokens.model_dump(), user=UserOut.model_validate(user))
+    """With `link_token`, the Google / Apple account is connected to this phone's user."""
+    user = await service.verify_otp(session, body.phone, body.code, body.link_token)
+    return await service.sign_in(session, user)
+
+
+@auth_router.post("/social")
+async def social_sign_in(
+    body: SocialIn,
+    session: SessionDep,
+    verifier: Annotated[SocialVerifier, Depends(get_social_verifier)],
+) -> SocialOut:
+    """Sign in with Google or Apple by the `id_token` from their SDK.
+
+    A known account gets `auth` at once. A new one gets `link_token`: ask for the phone, then
+    send the token to `/auth/otp/verify` together with the SMS code.
+    """
+    account = await verifier.verify(body.provider, body.id_token)
+    return await service.social_sign_in(session, body.provider, account, body.name)
 
 
 @auth_router.post("/refresh")

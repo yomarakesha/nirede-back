@@ -10,7 +10,7 @@ from app.modules.users.models import OtpCode
 from app.timeutil import utcnow
 
 
-async def _login(client, phone="+99365123456", code="1234"):
+async def _login(client, phone="+99365123456", code="12345"):
     r = await client.post("/api/v1/auth/otp/request", json={"phone": phone})
     assert r.status_code == 204, r.text
     return await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": code})
@@ -28,7 +28,7 @@ async def test_otp_login_creates_user(client, sms):
     assert body["user"]["phone"] == "+99365123456"
     assert body["user"]["role"] == "user"
     assert body["access_token"] and body["refresh_token"]
-    assert len(sms.sent) == 1 and "1234" in sms.sent[0][1]
+    assert len(sms.sent) == 1 and "12345" in sms.sent[0][1]
 
 
 async def test_same_user_for_phone_variants(client, session, sms):
@@ -42,11 +42,13 @@ async def test_wrong_code_then_lockout(client, sms):
     await client.post("/api/v1/auth/otp/request", json={"phone": "+99365123456"})
     for _ in range(5):
         r = await client.post(
-            "/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "0000"}
+            "/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "00000"}
         )
         assert r.status_code == 401
         assert r.json()["detail"] == "otp_invalid"
-    r = await client.post("/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "1234"})
+    r = await client.post(
+        "/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "12345"}
+    )
     assert r.status_code == 401
     assert r.json()["detail"] == "otp_expired"
 
@@ -54,7 +56,9 @@ async def test_wrong_code_then_lockout(client, sms):
 async def test_expired_code(client, session, sms):
     await client.post("/api/v1/auth/otp/request", json={"phone": "+99365123456"})
     await session.execute(update(OtpCode).values(expires_at=utcnow() - timedelta(seconds=1)))
-    r = await client.post("/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "1234"})
+    r = await client.post(
+        "/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "12345"}
+    )
     assert r.status_code == 401
     assert r.json()["detail"] == "otp_expired"
 
@@ -104,8 +108,8 @@ async def test_logout_revokes(client, sms):
 
 async def test_attempts_counted_in_db(client, session, sms):
     await client.post("/api/v1/auth/otp/request", json={"phone": "+99365123456"})
-    await client.post("/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "0000"})
-    await client.post("/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "0000"})
+    await client.post("/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "00000"})
+    await client.post("/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": "00000"})
     from sqlalchemy import select
 
     attempts = await session.scalar(select(OtpCode.attempts))
@@ -129,7 +133,7 @@ async def test_login_does_not_reset_daily_otp_cap(client, session, sms):
     for _ in range(10):
         r = await client.post("/api/v1/auth/otp/request", json={"phone": phone})
         assert r.status_code == 204
-        r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": "1234"})
+        r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": "12345"})
         assert r.status_code == 200
         await session.execute(
             update(OtpCode).values(created_at=OtpCode.created_at - timedelta(hours=2))
@@ -141,9 +145,9 @@ async def test_login_does_not_reset_daily_otp_cap(client, session, sms):
 async def test_used_code_cannot_log_in_again(client, sms):
     phone = "+99365123456"
     await client.post("/api/v1/auth/otp/request", json={"phone": phone})
-    r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": "1234"})
+    r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": "12345"})
     assert r.status_code == 200
-    r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": "1234"})
+    r = await client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": "12345"})
     assert r.status_code == 401
 
 
@@ -162,7 +166,7 @@ async def test_test_phone_logs_in_with_fixed_code(client, sms, test_login):
 
 
 async def test_test_phone_rejects_wrong_code(client, sms, test_login):
-    r = await _login(client, phone="+99361111111", code="1234")
+    r = await _login(client, phone="+99361111111", code="12345")
     assert r.status_code == 401
     assert r.json()["detail"] == "otp_invalid"
 

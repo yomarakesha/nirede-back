@@ -22,6 +22,7 @@ from app.modules.videos.models import ShopVideo
 # Every column that holds a stored path. A column missing here means deleted files in use.
 MEDIA_COLUMNS = (
     Category.icon,
+    Category.marker_icon,
     Mall.photo,
     Shop.logo,
     ShopPhoto.path,

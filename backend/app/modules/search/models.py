@@ -17,4 +17,4 @@ class SearchHistory(TimestampMixin, Base):
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
     # Normalised like the search itself: lower case, single spaces.
     query: Mapped[str] = mapped_column(String(QUERY_MAX))
-    searched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    searched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

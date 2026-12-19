@@ -8,10 +8,16 @@ from app.deps import CurrentUser, SessionDep
 from app.modules.notifications import service
 from app.modules.notifications.models import Notification
 from app.modules.notifications.push import PushSender, get_push_sender
-from app.modules.notifications.schemas import DeviceIn, NotificationOut, UnreadCount
+from app.modules.notifications.schemas import (
+    DeviceIn,
+    GuestDeviceIn,
+    NotificationOut,
+    UnreadCount,
+)
 from app.pagination import Page, PageDep
 
 router = APIRouter(prefix="/me", tags=["me"])
+guest_router = APIRouter(prefix="/devices", tags=["devices"])
 
 PushDep = Annotated[PushSender, Depends(get_push_sender)]
 
@@ -52,3 +58,17 @@ async def register_device(body: DeviceIn, user: CurrentUser, session: SessionDep
 @router.delete("/devices/{token}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_device(token: str, user: CurrentUser, session: SessionDep) -> None:
     await service.remove_device(session, user, token)
+
+
+@guest_router.post("", status_code=status.HTTP_204_NO_CONTENT)
+async def register_guest_device(body: GuestDeviceIn, session: SessionDep) -> None:
+    """The notification switch of a guest: send it at every change, and after a sign-out.
+
+    After a sign-in, `POST /me/devices` moves the phone to the user.
+    """
+    await service.register_guest_device(session, body)
+
+
+@guest_router.delete("/{token}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_guest_device(token: str, session: SessionDep) -> None:
+    await service.remove_device(session, None, token)

@@ -49,6 +49,8 @@ class Shop(TimestampMixin, Base):
     logo: Mapped[str | None] = mapped_column(String(255))
     # Written by the owner from their phone, in one language.
     description: Mapped[str | None] = mapped_column(Text)
+    # "Дополнительная информация": how to find the entrance.
+    additional_info: Mapped[str | None] = mapped_column(Text)
     phones: Mapped[list[str]] = mapped_column(ARRAY(String(16)), default=list)
     instagram: Mapped[str | None] = mapped_column(String(64))
     tiktok: Mapped[str | None] = mapped_column(String(64))

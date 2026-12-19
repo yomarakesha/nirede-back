@@ -67,6 +67,10 @@ class ShopFields(PatchModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     logo: str | None = None
     description: str | None = Field(default=None, max_length=5000)
+    # "Дополнительная информация": how to find the entrance.
+    additional_info: Annotated[str | None, BeforeValidator(_blank_to_none)] = Field(
+        default=None, max_length=1000
+    )
     phones: list[Phone] | None = Field(default=None, max_length=MAX_PHONES)
     instagram: Handle = None
     tiktok: Handle = None
@@ -200,6 +204,7 @@ class ShopBrief(BaseModel):
 
 class ShopDetail(ShopBrief):
     description: str | None
+    additional_info: str | None
     phones: list[str]
     instagram: str | None
     tiktok: str | None
@@ -215,6 +220,35 @@ class ShopAdminOut(ShopDetail):
     status: ModerationStatus
     admin_comment: str | None
     reviewed_at: datetime | None
+
+
+class MallMarker(BaseModel):
+    """A mall's pin with the number of its shops that match the filters."""
+
+    id: int
+    name_ru: str
+    name_tk: str
+    lat: float
+    lng: float
+    shop_count: int
+
+
+class ShopMarker(BaseModel):
+    """The pin of one standalone address; a shop with two addresses has two."""
+
+    location_id: int
+    shop_id: int
+    name: str
+    lat: float
+    lng: float
+    is_premium: bool
+    # The color and the icon of the pin: `color`, `marker_icon_url` in `GET /categories`.
+    main_category_id: int | None
+
+
+class MarkersOut(BaseModel):
+    malls: list[MallMarker]
+    shops: list[ShopMarker]
 
 
 class MallShopsOut(BaseModel):

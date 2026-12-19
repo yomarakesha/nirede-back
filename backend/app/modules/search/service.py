@@ -140,7 +140,9 @@ def _rank(matches: list[_Node], q: str, counts: dict[int, int]) -> list[_Node]:
 
 def _suggestion(node: _Node, count: int) -> CategorySuggestion:
     return CategorySuggestion(
-        **CategoryBrief.model_validate(node.cat).model_dump(exclude={"icon_url"}),
+        **CategoryBrief.model_validate(node.cat).model_dump(
+            exclude={"icon_url", "marker_icon_url"}
+        ),
         path_ru=[c.name_ru for c in node.path],
         path_tk=[c.name_tk for c in node.path],
         shop_count=count,

@@ -32,6 +32,7 @@ FOLDERS = [
     ("search", "3. Public: поиск", "user"),
     ("promotions", "3. Public: акции", "user"),
     ("videos", "3. Public: видео", "user"),
+    ("devices", "3. Public: уведомления гостя", "noauth"),
     ("seller", "4. Seller (кабинет продавца)", "user"),
     ("admin", "5. Admin", "admin"),
 ]
@@ -53,6 +54,17 @@ PATH_VARS = {
 EXAMPLES: dict[tuple[str, str], Any] = {
     ("POST", "/api/v1/auth/otp/request"): {"phone": "{{phone}}"},
     ("POST", "/api/v1/auth/otp/verify"): {"phone": "{{phone}}", "code": "{{otp_code}}"},
+    ("POST", "/api/v1/auth/social"): {
+        "provider": "google",
+        "id_token": "{{id_token}}",
+        "name": None,
+    },
+    ("POST", "/api/v1/devices"): {
+        "token": "{{device_token}}",
+        "platform": "android",
+        "language": "ru",
+        "notify_promotions": True,
+    },
     ("POST", "/api/v1/auth/refresh"): {"refresh_token": "{{refresh_token}}"},
     ("POST", "/api/v1/auth/logout"): {"refresh_token": "{{refresh_token}}"},
     ("PATCH", "/api/v1/me"): {
@@ -325,6 +337,7 @@ def build() -> tuple[dict, dict]:
         "access_token": "",
         "admin_access_token": "",
         "refresh_token": "",
+        "id_token": "",
         **{v: "" for v in PATH_VARS.values()},
     }
     collection = {

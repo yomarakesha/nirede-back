@@ -264,6 +264,22 @@ CATEGORIES = [
 ]
 
 
+# Map pins of the root categories.
+CATEGORY_COLORS = {
+    "clothes": "#E4572E",
+    "shoes": "#A0522D",
+    "electronics": "#2E86AB",
+    "gadgets": "#5B5FC7",
+    "beauty": "#D6478F",
+    "computers": "#3D5A80",
+    "appliances": "#1B998B",
+    "kitchen": "#E0A100",
+    "food": "#4C9F38",
+    "stationery": "#8E44AD",
+    "pets": "#B5651D",
+}
+
+
 # Location: ("mall", mall name_ru, floor, number) in a mall
 #        or ("address", address, lat, lng) for a standalone shop
 SHOPS = [
@@ -523,6 +539,8 @@ async def seed(session: AsyncSession, storage: Storage | None = None) -> None:
         _fill_missing(cat, values)
         if parent is None and cat.icon is None:
             cat.icon = await save(seed_images.icon(cat.slug, cat.name_ru))
+        if parent is None and cat.color is None:
+            cat.color = CATEGORY_COLORS.get(cat.slug)
         categories[cat.slug] = cat
         for child_order, child in enumerate(node["children"]):
             await add_category(child, cat, child_order)
