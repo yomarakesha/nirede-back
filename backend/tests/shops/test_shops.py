@@ -10,6 +10,7 @@ from tests.factories import (
     add_location,
     auth_headers,
     make_admin,
+    make_category,
     make_mall,
     make_shop,
     make_women_tree,
@@ -190,10 +191,27 @@ async def test_update_without_locations_keeps_them(client, session):
 
 async def test_update_replaces_categories(client, session):
     h, mall, _, coat = await _setup(session)
+    boots = await make_category(session, "Сапоги")
     shop = await make_shop(session, "X", mall=mall, floor=1, categories=[coat])
-    r = await client.patch(f"/api/v1/admin/shops/{shop.id}", json={"category_ids": []}, headers=h)
+    url = f"/api/v1/admin/shops/{shop.id}"
+    r = await client.patch(url, json={"category_ids": [boots.id]}, headers=h)
     assert r.status_code == 200
-    assert r.json()["categories"] == []
+    assert [c["id"] for c in r.json()["categories"]] == [boots.id]
+
+
+async def test_approved_shop_keeps_a_category(client, session, seller_world):
+    w = seller_world
+    for url, h in (
+        (f"/api/v1/admin/shops/{w.shop.id}", w.ah),
+        (f"/api/v1/seller/shops/{w.shop.id}", w.sh),
+    ):
+        r = await client.patch(url, json={"category_ids": []}, headers=h)
+        assert (r.status_code, r.json()["detail"]) == (409, "shop_has_no_categories")
+    pending = await make_shop(session, "P", status="pending", categories=[w.coat])
+    r = await client.patch(
+        f"/api/v1/admin/shops/{pending.id}", json={"category_ids": []}, headers=w.ah
+    )
+    assert r.status_code == 200, r.text
 
 
 async def test_check_constraint_blocks_mixed_location(session):

@@ -58,6 +58,7 @@ async def get_shop(shop_id: int, _: AdminUser, session: SessionDep) -> ShopAdmin
 async def update_shop(
     shop_id: int, body: ShopUpdate, _: AdminUser, session: SessionDep
 ) -> ShopAdminOut:
+    """An approved shop keeps at least one category: `409 shop_has_no_categories`."""
     shop = await service.get_shop_or_404(session, shop_id, public=False)
     await service.update_shop(session, shop, body)
     return await service.load_detail(session, shop, admin=True)

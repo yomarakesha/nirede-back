@@ -20,7 +20,8 @@ async def edit_shop(
     shop_id: int, body: SellerShopUpdate, user: SellerUser, session: SessionDep
 ) -> ShopAdminOut:
     """The owner edits the shop directly, places included; the admin can hide it with
-    `is_active`. Needs no subscription."""
+    `is_active`. Needs no subscription. All categories cannot be removed:
+    `409 shop_has_no_categories`."""
     shop = await owned_approved_shop(session, user, shop_id)
     await shops.update_shop(session, shop, ShopUpdate(**body.model_dump(exclude_unset=True)))
     return await shops.load_detail(session, shop, admin=True)

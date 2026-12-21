@@ -1796,6 +1796,7 @@
           "admin: shops"
         ],
         "summary": "Update Shop",
+        "description": "An approved shop keeps at least one category: `409 shop_has_no_categories`.",
         "operationId": "update_shop_api_v1_admin_shops__shop_id__patch",
         "security": [
           {
@@ -3940,7 +3941,7 @@
           "seller"
         ],
         "summary": "Edit Shop",
-        "description": "The owner edits the shop directly, places included; the admin can hide it with\n`is_active`. Needs no subscription.",
+        "description": "The owner edits the shop directly, places included; the admin can hide it with\n`is_active`. Needs no subscription. All categories cannot be removed:\n`409 shop_has_no_categories`.",
         "operationId": "edit_shop_api_v1_seller_shops__shop_id__patch",
         "security": [
           {

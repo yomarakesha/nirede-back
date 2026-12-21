@@ -245,6 +245,9 @@ async def update_shop(
     session: AsyncSession, shop: Shop, data: ShopUpdate, *, commit: bool = True
 ) -> Shop:
     values = data.model_dump(exclude_unset=True)
+    if values.get("category_ids") == [] and shop.status == ModerationStatus.approved:
+        # A published shop keeps at least one category: its promotions need one to sit on.
+        raise HTTPException(status.HTTP_409_CONFLICT, "shop_has_no_categories")
     if "locations" in values:
         values["locations"] = data.locations
     await _apply(session, shop, values)
