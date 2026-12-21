@@ -134,7 +134,7 @@ def texts(promo: Promotion, category_name: dict[Language, str]) -> dict[str, str
     result = {}
     for lang in Language:
         result[f"badge_{lang}"] = promo_text.badge(promo, lang)
-        result[f"title_{lang}"] = promo_text.title(promo, category_name[lang], lang)
+        result[f"title_{lang}"] = promo_text.label(promo, category_name[lang], lang)
     return result
 
 

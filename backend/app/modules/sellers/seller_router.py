@@ -1,17 +1,15 @@
 from fastapi import APIRouter, status
-from sqlalchemy import select
 
 from app.deps import SellerUser, SessionDep
 from app.modules.promotions import service as promotions
-from app.modules.promotions.models import Promotion
 from app.modules.promotions.schemas import PromotionFields, PromotionOut, PromotionUpdate
 from app.modules.sellers.service import (
     owned_approved_shop,
     owned_promotion,
+    owner_promotions,
     shop_for_paid_promotion,
 )
 from app.modules.shops import service as shops
-from app.modules.shops.models import Shop
 from app.modules.shops.schemas import SellerShopUpdate, ShopAdminOut, ShopUpdate
 
 router = APIRouter(prefix="/seller", tags=["seller"])
@@ -43,15 +41,7 @@ async def my_promotions(
 ) -> list[PromotionOut]:
     """All promotions of the owner's shops, newest first, whatever their `status`:
     `pending` "На проверке", `rejected` "Отклонено" with `admin_comment`, `approved`."""
-    stmt = (
-        select(Promotion)
-        .join(Shop, Shop.id == Promotion.shop_id)
-        .where(Shop.owner_id == user.id)
-        .order_by(Promotion.id.desc())
-    )
-    if shop_id is not None:
-        stmt = stmt.where(Promotion.shop_id == shop_id)
-    return await promotions.to_out(session, list(await session.scalars(stmt)))
+    return await promotions.to_out(session, await owner_promotions(session, user, shop_id))
 
 
 @router.patch("/promotions/{promo_id}")

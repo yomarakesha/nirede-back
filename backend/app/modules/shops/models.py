@@ -14,6 +14,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    and_,
     exists,
     select,
     text,
@@ -137,12 +138,13 @@ class Subscription(TimestampMixin, Base):
     note: Mapped[str | None] = mapped_column(Text)
 
 
+def subscription_running(now: datetime):
+    """SQL boolean: the subscription runs at `now`."""
+    return and_(Subscription.starts_at <= now, Subscription.ends_at > now)
+
+
 def premium_clause(now: datetime):
     """SQL boolean: the shop has a subscription active at `now`."""
     return exists(
-        select(Subscription.id).where(
-            Subscription.shop_id == Shop.id,
-            Subscription.starts_at <= now,
-            Subscription.ends_at > now,
-        )
+        select(Subscription.id).where(Subscription.shop_id == Shop.id, subscription_running(now))
     )

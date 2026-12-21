@@ -45,10 +45,6 @@ def _place(malls: list[Mall], lang: Language) -> str | None:
     return _name(malls[0], lang) if len(malls) == 1 else None
 
 
-def _text(promo: Promotion, shop: Shop, lang: Language) -> str:
-    return promo_text.push_body(shop.name, promo, lang)
-
-
 async def to_out(session: AsyncSession, notifications: list[Notification]) -> list[NotificationOut]:
     promos = await rows_by_id(session, Promotion, {n.promotion_id for n in notifications})
     shops = await rows_by_id(session, Shop, {p.shop_id for p in promos.values()})
@@ -62,8 +58,8 @@ async def to_out(session: AsyncSession, notifications: list[Notification]) -> li
                 id=n.id,
                 promotion_id=promo.id,
                 shop_id=shop.id,
-                text_ru=_text(promo, shop, Language.ru),
-                text_tk=_text(promo, shop, Language.tk),
+                text_ru=promo_text.push_body(shop.name, promo, Language.ru),
+                text_tk=promo_text.push_body(shop.name, promo, Language.tk),
                 place_ru=_place(malls[shop.id], Language.ru),
                 place_tk=_place(malls[shop.id], Language.tk),
                 image=shop.logo,
@@ -159,7 +155,7 @@ async def push_messages(
         PushMessage(
             tokens,
             _place(malls, lang) or shop.name,
-            _text(promo, shop, lang),
+            promo_text.push_body(shop.name, promo, lang),
             {"promotion_id": promo.id},
         )
         for lang, tokens in by_language.items()

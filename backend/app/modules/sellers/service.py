@@ -8,7 +8,7 @@ from app.enums import ModerationStatus
 from app.modules.promotions import service as promotions
 from app.modules.promotions.models import Promotion
 from app.modules.sellers.schemas import MyShopOut
-from app.modules.shops.models import Shop, Subscription
+from app.modules.shops.models import Shop, Subscription, subscription_running
 from app.modules.shops.schemas import SubscriptionIn
 from app.modules.shops.service import load_briefs
 from app.modules.users.models import User
@@ -38,12 +38,9 @@ async def create_subscription(
 
 
 async def has_active_subscription(session: AsyncSession, shop_id: int) -> bool:
-    now = utcnow()
     found = await session.scalar(
         select(Subscription.id).where(
-            Subscription.shop_id == shop_id,
-            Subscription.starts_at <= now,
-            Subscription.ends_at > now,
+            Subscription.shop_id == shop_id, subscription_running(utcnow())
         )
     )
     return found is not None
@@ -79,6 +76,21 @@ async def owned_promotion(
     return promo
 
 
+async def owner_promotions(
+    session: AsyncSession, user: User, shop_id: int | None
+) -> list[Promotion]:
+    """Promotions of the user's shops, or of one of them, newest first, in any status."""
+    stmt = (
+        select(Promotion)
+        .join(Shop, Shop.id == Promotion.shop_id)
+        .where(Shop.owner_id == user.id)
+        .order_by(Promotion.id.desc())
+    )
+    if shop_id is not None:
+        stmt = stmt.where(Promotion.shop_id == shop_id)
+    return list(await session.scalars(stmt))
+
+
 async def my_shops(session: AsyncSession, user: User) -> list[MyShopOut]:
     shops = list(
         await session.scalars(select(Shop).where(Shop.owner_id == user.id).order_by(Shop.id.desc()))
@@ -93,13 +105,10 @@ async def my_shops(session: AsyncSession, user: User) -> list[MyShopOut]:
             )
         ).all()
     )
-    now = utcnow()
     active = set(
         await session.scalars(
             select(Subscription.shop_id).where(
-                Subscription.shop_id.in_(by_id),
-                Subscription.starts_at <= now,
-                Subscription.ends_at > now,
+                Subscription.shop_id.in_(by_id), subscription_running(utcnow())
             )
         )
     )

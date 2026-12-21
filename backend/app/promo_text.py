@@ -39,11 +39,11 @@ def badge(promo: Promotion, lang: Language) -> str:
 def _head(promo: Promotion, lang: Language) -> str:
     """ "Скидка −30%" / "Акция"."""
     if promo.kind == PromotionKind.discount:
-        return f"{_DISCOUNT[lang]} −{promo.discount_percent}%"
-    return _PROMO[lang]
+        return f"{_DISCOUNT[lang]} {badge(promo, lang)}"
+    return badge(promo, lang)
 
 
-def title(promo: Promotion, category: str, lang: Language) -> str:
+def label(promo: Promotion, category: str, lang: Language) -> str:
     """ "Скидка −30% · Пальто" / "Акция · Пальто"."""
     return f"{_head(promo, lang)} · {category}"
 

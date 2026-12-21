@@ -45,5 +45,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # Reviews published by upgrade() stay approved: which of them were pending is not kept.
     op.drop_column("search_history", "imported")
     op.drop_column("promotions", "title")

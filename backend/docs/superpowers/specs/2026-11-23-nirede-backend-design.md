@@ -6,8 +6,10 @@
 > hours and a pin); `SellerApplication` (now `POST /me/shops` creates a pending shop, approved via
 > `/admin/shops/{id}/approve` with an optional first subscription); `ChangeRequest` (the owner edits
 > with `PATCH /seller/shops/{id}`, no subscription needed); promotion `title_*` / `badge` /
-> `image` (now `kind`, `discount_percent`, `category_id` — one of the shop's own categories —
-> and `description`; texts built in `app/promo_text.py`); notification `title_*` / `body_*`
+> `image` (now `kind`, `discount_percent`, an owner-written `title` (≤40) and `description`
+> (≤500), and an optional `category_id` that defaults to the shop's main category; badge and
+> label built in `app/promo_text.py`, see `docs/changes/2026-12-21-design-decisions.md`);
+> notification `title_*` / `body_*`
 > (now built from the promotion; the feed returns both `text_ru` and `text_tk`); the
 > `cities/` and `moderation/` modules.
 
