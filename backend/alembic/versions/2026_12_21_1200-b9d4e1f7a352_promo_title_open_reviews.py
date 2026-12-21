@@ -21,17 +21,12 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     op.add_column("promotions", sa.Column("title", sa.String(length=40), nullable=True))
-    # Existing promotions get the label the app showed so far: "Скидка −30% · Пальто".
+    # Existing promotions get their category name as the title: "Пальто". The push text
+    # puts "Скидка −30%" / "Акция" in front of it, so the title must not repeat that head.
     op.execute(
         """
         UPDATE promotions p
-        SET title = left(
-            CASE WHEN p.kind = 'discount'
-                THEN 'Скидка −' || p.discount_percent || '% · ' || c.name_ru
-                ELSE 'Акция · ' || c.name_ru
-            END,
-            40
-        )
+        SET title = left(c.name_ru, 40)
         FROM categories c
         WHERE c.id = p.category_id
         """

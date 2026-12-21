@@ -2688,7 +2688,7 @@
             "description": "Create Promotion",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"kind\": \"promo\",\n  \"discount_percent\": null,\n  \"category_id\": {{category_id}},\n  \"description\": \"Второе платье за полцены.\",\n  \"starts_at\": \"2026-12-01T00:00:00+05:00\",\n  \"ends_at\": \"2026-12-15T23:59:00+05:00\"\n}",
+              "raw": "{\n  \"kind\": \"promo\",\n  \"discount_percent\": null,\n  \"title\": \"Второе платье за полцены\",\n  \"description\": \"Второе платье за полцены.\",\n  \"starts_at\": \"2026-12-01T00:00:00+05:00\",\n  \"ends_at\": \"2026-12-15T23:59:00+05:00\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4243,7 +4243,7 @@
             "description": "Create Promotion",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shop_id\": {{shop_id}},\n  \"kind\": \"discount\",\n  \"discount_percent\": 30,\n  \"category_id\": {{category_id}},\n  \"description\": \"Зимняя распродажа: скидка 30% на все пальто.\",\n  \"starts_at\": \"2026-12-01T00:00:00+05:00\",\n  \"ends_at\": \"2026-12-31T23:59:00+05:00\"\n}",
+              "raw": "{\n  \"shop_id\": {{shop_id}},\n  \"kind\": \"discount\",\n  \"discount_percent\": 30,\n  \"title\": \"Зимняя коллекция\",\n  \"category_id\": {{category_id}},\n  \"description\": \"Зимняя распродажа: скидка 30% на все пальто.\",\n  \"starts_at\": \"2026-12-01T00:00:00+05:00\",\n  \"ends_at\": \"2026-12-31T23:59:00+05:00\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

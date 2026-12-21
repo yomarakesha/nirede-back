@@ -135,6 +135,7 @@ EXAMPLES: dict[tuple[str, str], Any] = {
         "shop_id": "{{shop_id}}",
         "kind": "discount",
         "discount_percent": 30,
+        "title": "Зимняя коллекция",
         "category_id": "{{category_id}}",
         "description": "Зимняя распродажа: скидка 30% на все пальто.",
         "starts_at": "2026-12-01T00:00:00+05:00",
@@ -150,7 +151,7 @@ EXAMPLES: dict[tuple[str, str], Any] = {
     ("POST", "/api/v1/seller/shops/{shop_id}/promotions"): {
         "kind": "promo",
         "discount_percent": None,
-        "category_id": "{{category_id}}",
+        "title": "Второе платье за полцены",
         "description": "Второе платье за полцены.",
         "starts_at": "2026-12-01T00:00:00+05:00",
         "ends_at": "2026-12-15T23:59:00+05:00",
