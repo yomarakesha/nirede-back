@@ -296,3 +296,35 @@ async def test_category_change_moves_promotions_to_main_category(client, session
     assert r.status_code == 200, r.text
     await session.refresh(on_coat)
     assert on_coat.category_id == shoes_root.id
+
+
+async def test_admin_category_defaults_to_main_category(client, session):
+    h = auth_headers(await make_admin(session))
+    *_, zamana, root, _ = await _world(session)
+    body = _body(zamana.id, None)
+    del body["category_id"]
+    r = await client.post("/api/v1/admin/promotions", json=body, headers=h)
+    assert r.status_code == 201, r.text
+    assert r.json()["category"]["id"] == root.id
+
+
+async def test_category_required_for_shop_without_categories(client, session):
+    h = auth_headers(await make_admin(session))
+    bare = await make_shop(session, "Bare", mall=await make_mall(session), floor=1)
+    body = _body(bare.id, None)
+    del body["category_id"]
+    r = await client.post("/api/v1/admin/promotions", json=body, headers=h)
+    assert (r.status_code, r.json()["detail"]) == (422, "category_required")
+
+
+async def test_admin_patch_title(client, session):
+    h = auth_headers(await make_admin(session))
+    *_, zamana, _, _ = await _world(session)
+    promo = await make_promotion(session, zamana)
+    url = f"/api/v1/admin/promotions/{promo.id}"
+    r = await client.patch(url, json={"title": " Новогодняя распродажа "}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["title"] == "Новогодняя распродажа"
+    for title in ("a" * 41, "  ", None):
+        r = await client.patch(url, json={"title": title}, headers=h)
+        assert r.status_code == 422, (title, r.text)

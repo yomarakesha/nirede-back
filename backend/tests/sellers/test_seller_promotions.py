@@ -93,6 +93,18 @@ async def test_seller_edit_goes_back_to_review(client, session, seller_world):
     assert public["discount_percent"] == 50
 
 
+async def test_seller_edits_title(client, session, seller_world):
+    w = seller_world
+    promo = await make_promotion(session, w.shop)
+    r = await client.patch(
+        PROMO_URL.format(promo.id), json={"title": "1+1 на пальто"}, headers=w.sh
+    )
+    assert r.status_code == 200, r.text
+    assert (r.json()["title"], r.json()["status"]) == ("1+1 на пальто", "pending")
+    r = await client.patch(PROMO_URL.format(promo.id), json={"title": "a" * 41}, headers=w.sh)
+    assert r.status_code == 422
+
+
 async def test_edited_promotion_is_not_announced_again(client, session, seller_world):
     w = seller_world
     fan = await make_user(session, phone="+99365000099")
