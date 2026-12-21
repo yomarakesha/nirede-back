@@ -10,3 +10,5 @@ class MyShopOut(ShopBrief):
     status: ModerationStatus
     admin_comment: str | None
     subscription_ends_at: datetime | None
+    # False: "Нет подписки", the shop cannot add or change promotions.
+    subscription_active: bool

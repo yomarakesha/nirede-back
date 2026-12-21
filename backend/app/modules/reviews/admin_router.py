@@ -7,7 +7,7 @@ from app.deps import AdminUser, SessionDep
 from app.enums import ModerationStatus
 from app.modules.reviews import service
 from app.modules.reviews.models import ShopReview
-from app.modules.reviews.schemas import MyReviewOut, ReviewApproveIn
+from app.modules.reviews.schemas import MyReviewOut
 from app.modules.shops.schemas import ReviewIn
 from app.pagination import Page, PageDep
 
@@ -31,21 +31,14 @@ async def list_reviews(
     return Page(items=await service.to_full(session, reviews), total=total)
 
 
-@router.post("/{review_id}/approve")
-async def approve(
-    review_id: int, body: ReviewApproveIn, _: AdminUser, session: SessionDep
-) -> MyReviewOut:
-    """Publish the review the admin read; `409 review_changed` if it was rewritten since."""
-    review = await service.get_review_or_404(session, review_id, lock=True)
-    service.check_unchanged(review, body.written_at)
-    await service.set_status(session, review, ModerationStatus.approved)
-    return (await service.to_full(session, [review]))[0]
-
-
 @router.post("/{review_id}/reject")
 async def reject(review_id: int, body: ReviewIn, _: AdminUser, session: SessionDep) -> MyReviewOut:
+    """Hide a published review, e.g. an abusive one; `409 already_reviewed` if hidden already.
+
+    If the author rewrites it, the new text is public again.
+    """
     review = await service.get_review_or_404(session, review_id, lock=True)
-    await service.set_status(session, review, ModerationStatus.rejected, body.comment)
+    await service.hide(session, review, body.comment)
     return (await service.to_full(session, [review]))[0]
 
 

@@ -421,13 +421,14 @@ SHOPS = [
 
 SHOP_TEXT_FIELDS = ("description", "instagram", "tiktok")
 
-# (shop, kind, percent, category slug, description, starts in days, lasts days, status)
+# (shop, kind, percent, category slug, title, description, starts in days, lasts days, status)
 PROMOTIONS = [
     (
         "Lady Style",
         PromotionKind.discount,
         30,
         "women-coats",
+        "Зимняя распродажа",
         "Зимняя распродажа: скидка 30% на все пальто и куртки новой коллекции.",
         -2,
         14,
@@ -438,6 +439,7 @@ PROMOTIONS = [
         PromotionKind.promo,
         None,
         "smartphones",
+        "Чехол в подарок",
         "При покупке любого смартфона — чехол в подарок.",
         -1,
         7,
@@ -448,6 +450,7 @@ PROMOTIONS = [
         PromotionKind.discount,
         50,
         "clothes-kids",
+        "К Новому году",
         "Скидки до 50% на детскую одежду к Новому году.",
         3,
         10,
@@ -458,6 +461,7 @@ PROMOTIONS = [
         PromotionKind.discount,
         20,
         "perfume",
+        "Неделя парфюмерии",
         "Неделя парфюмерии: скидка 20% на все ароматы.",
         0,
         7,
@@ -468,6 +472,7 @@ PROMOTIONS = [
         PromotionKind.promo,
         None,
         "laptops",
+        "Рассрочка без переплаты",
         "Ноутбуки в рассрочку без переплаты на 6 месяцев.",
         -30,
         10,
@@ -595,7 +600,7 @@ async def seed(session: AsyncSession, storage: Storage | None = None) -> None:
                 session.add(ShopPhoto(shop_id=shop.id, path=await save(image), position=position))
         shops[shop.name] = shop
 
-    for shop_name, kind, percent, category, description, start, days, status in PROMOTIONS:
+    for shop_name, kind, percent, category, title, description, start, days, status in PROMOTIONS:
         starts_at = now + timedelta(days=start)
         await _get_or_add(
             session,
@@ -603,6 +608,7 @@ async def seed(session: AsyncSession, storage: Storage | None = None) -> None:
             {"shop_id": shops[shop_name].id, "description": description},
             kind=kind,
             discount_percent=percent,
+            title=title,
             category_id=categories[category].id,
             starts_at=starts_at,
             ends_at=starts_at + timedelta(days=days),

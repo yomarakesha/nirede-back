@@ -1,7 +1,7 @@
-"""Texts built from a promotion's four fields: badge, card title, push line.
+"""Labels built from a promotion's kind, percent and category: badge, label, push line.
 
-The owner enters only kind, percent, category and description, so every label the app shows
-comes from here and reads the same in the feed, on the shop page and in pushes.
+The owner writes only the title and the description, in one language; every label in both
+languages comes from here and reads the same in the feed, on the shop page and in pushes.
 """
 
 from datetime import datetime
@@ -36,13 +36,16 @@ def badge(promo: Promotion, lang: Language) -> str:
     return _PROMO[lang]
 
 
+def _head(promo: Promotion, lang: Language) -> str:
+    """ "Скидка −30%" / "Акция"."""
+    if promo.kind == PromotionKind.discount:
+        return f"{_DISCOUNT[lang]} −{promo.discount_percent}%"
+    return _PROMO[lang]
+
+
 def title(promo: Promotion, category: str, lang: Language) -> str:
     """ "Скидка −30% · Пальто" / "Акция · Пальто"."""
-    if promo.kind == PromotionKind.discount:
-        head = f"{_DISCOUNT[lang]} −{promo.discount_percent}%"
-    else:
-        head = _PROMO[lang]
-    return f"{head} · {category}"
+    return f"{_head(promo, lang)} · {category}"
 
 
 def until(ends_at: datetime, lang: Language) -> str:
@@ -53,6 +56,6 @@ def until(ends_at: datetime, lang: Language) -> str:
     return f"{local:%d.%m} çenli"
 
 
-def push_body(shop: str, promo: Promotion, category: str, lang: Language) -> str:
-    """ "Elegance: Скидка −30% · Пальто, до 31 декабря"."""
-    return f"{shop}: {title(promo, category, lang)}, {until(promo.ends_at, lang)}"
+def push_body(shop: str, promo: Promotion, lang: Language) -> str:
+    """ "Elegance: Скидка −30% · Зимняя коллекция, до 31 декабря", with the owner's title."""
+    return f"{shop}: {_head(promo, lang)} · {promo.title}, {until(promo.ends_at, lang)}"

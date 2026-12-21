@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from app.modules.search.models import SearchHistory
 from app.timeutil import utcnow
-from tests.factories import make_user
+from tests.factories import auth_headers, make_user
 
 URL = "/api/v1/search/popular"
 
@@ -28,3 +28,21 @@ async def test_most_searched_first(client, session):
 
 async def test_empty_at_the_start(client):
     assert (await client.get(URL)).json() == []
+
+
+async def test_imported_guest_queries_do_not_count(client, session):
+    users = [await make_user(session, phone=f"+9936510000{i}") for i in range(3)]
+    for user in users:
+        r = await client.post(
+            "/api/v1/me/search-history/import",
+            json={"queries": ["пальто"]},
+            headers=auth_headers(user),
+        )
+        assert r.status_code in (200, 204), r.text
+    assert (await client.get(URL)).json() == []
+    for user in users:
+        r = await client.post(
+            "/api/v1/me/search-history", json={"queries": ["пальто"]}, headers=auth_headers(user)
+        )
+        assert r.status_code in (200, 204), r.text
+    assert [p["query"] for p in (await client.get(URL)).json()] == ["пальто"]

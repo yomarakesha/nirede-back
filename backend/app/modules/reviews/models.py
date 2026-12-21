@@ -16,7 +16,10 @@ from app.enums import ModerationStatus
 
 
 class ShopReview(TimestampMixin, Base):
-    """A user's rating of a shop, one per shop; public once an admin approves it."""
+    """A user's rating of a shop, one per shop; public at once.
+
+    An admin hides an abusive one (`rejected`) or deletes it.
+    """
 
     __tablename__ = "shop_reviews"
     __table_args__ = (
@@ -33,6 +36,6 @@ class ShopReview(TimestampMixin, Base):
     # When the user wrote or last changed it.
     written_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[ModerationStatus] = mapped_column(
-        str_enum(ModerationStatus), default=ModerationStatus.pending, index=True
+        str_enum(ModerationStatus), default=ModerationStatus.approved, index=True
     )
     admin_comment: Mapped[str | None] = mapped_column(Text)

@@ -2166,7 +2166,7 @@
           "me"
         ],
         "summary": "Save Review",
-        "description": "Write or change the review of a shop; it is shown after an admin approves it.",
+        "description": "Write or change the review of a shop; it is shown at once.",
         "operationId": "save_review_api_v1_me_reviews__shop_id__put",
         "security": [
           {
@@ -2349,70 +2349,13 @@
         }
       }
     },
-    "/api/v1/admin/reviews/{review_id}/approve": {
-      "post": {
-        "tags": [
-          "admin: reviews"
-        ],
-        "summary": "Approve",
-        "description": "Publish the review the admin read; `409 review_changed` if it was rewritten since.",
-        "operationId": "approve_api_v1_admin_reviews__review_id__approve_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "review_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "title": "Review Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ReviewApproveIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MyReviewOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/admin/reviews/{review_id}/reject": {
       "post": {
         "tags": [
           "admin: reviews"
         ],
         "summary": "Reject",
+        "description": "Hide a published review, e.g. an abusive one; `409 already_reviewed` if hidden already.\n\nIf the author rewrites it, the new text is public again.",
         "operationId": "reject_api_v1_admin_reviews__review_id__reject_post",
         "security": [
           {
@@ -4112,28 +4055,57 @@
           "seller"
         ],
         "summary": "My Promotions",
+        "description": "All promotions of the owner's shops, newest first, whatever their `status`:\n`pending` \"На проверке\", `rejected` \"Отклонено\" with `admin_comment`, `approved`.",
         "operationId": "my_promotions_api_v1_seller_promotions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "shop_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Shop Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/PromotionOut"
                   },
-                  "type": "array",
                   "title": "Response My Promotions Api V1 Seller Promotions Get"
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/seller/promotions/{promo_id}": {
@@ -4426,7 +4398,7 @@
           "videos"
         ],
         "summary": "Video Feed",
-        "description": "The \"Видео\" tab: one video per item with its shop, newest first.",
+        "description": "Every video with its shop, newest first. The design's feed is `GET /videos/shops`.",
         "operationId": "video_feed_api_v1_videos_get",
         "parameters": [
           {
@@ -4460,6 +4432,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Page_VideoFeedItem_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/videos/shops": {
+      "get": {
+        "tags": [
+          "videos"
+        ],
+        "summary": "Video Feed By Shop",
+        "description": "The \"Видео\" tab as in the design: one item per shop with all its videos.\n\nShops go newest video first; `total` is the number of shops. One page is one request:\nthe sideways swipe needs no `/shops/{id}/videos`.",
+        "operationId": "video_feed_by_shop_api_v1_videos_shops_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ShopVideosItem_"
                 }
               }
             }
@@ -6913,7 +6942,7 @@
           "admin_comment"
         ],
         "title": "MyReviewOut",
-        "description": "The user's own review with its moderation status; also what admins see."
+        "description": "The user's own review with its status (`rejected`: hidden by an admin); also what\nadmins see."
       },
       "MyShopOut": {
         "properties": {
@@ -7016,6 +7045,10 @@
             ],
             "title": "Subscription Ends At"
           },
+          "subscription_active": {
+            "type": "boolean",
+            "title": "Subscription Active"
+          },
           "logo_url": {
             "anyOf": [
               {
@@ -7041,6 +7074,7 @@
           "status",
           "admin_comment",
           "subscription_ends_at",
+          "subscription_active",
           "logo_url"
         ],
         "title": "MyShopOut",
@@ -7169,7 +7203,7 @@
           },
           "code": {
             "type": "string",
-            "pattern": "^\\d{4,6}$",
+            "pattern": "^\\d{5}$",
             "title": "Code"
           },
           "link_token": {
@@ -7338,6 +7372,27 @@
         ],
         "title": "Page[ShopVideoOut]"
       },
+      "Page_ShopVideosItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShopVideosItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[ShopVideosItem]"
+      },
       "Page_UserOut_": {
         "properties": {
           "items": {
@@ -7471,15 +7526,28 @@
             ],
             "title": "Discount Percent"
           },
-          "category_id": {
-            "type": "integer",
-            "title": "Category Id"
+          "title": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Title"
           },
           "description": {
             "type": "string",
-            "maxLength": 2000,
+            "maxLength": 500,
             "minLength": 1,
             "title": "Description"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
           },
           "starts_at": {
             "type": "string",
@@ -7500,7 +7568,7 @@
         "type": "object",
         "required": [
           "kind",
-          "category_id",
+          "title",
           "description",
           "starts_at",
           "ends_at",
@@ -7526,15 +7594,28 @@
             ],
             "title": "Discount Percent"
           },
-          "category_id": {
-            "type": "integer",
-            "title": "Category Id"
+          "title": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Title"
           },
           "description": {
             "type": "string",
-            "maxLength": 2000,
+            "maxLength": 500,
             "minLength": 1,
             "title": "Description"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
           },
           "starts_at": {
             "type": "string",
@@ -7551,13 +7632,13 @@
         "type": "object",
         "required": [
           "kind",
-          "category_id",
+          "title",
           "description",
           "starts_at",
           "ends_at"
         ],
         "title": "PromotionFields",
-        "description": "The four things the owner fills in, plus the period."
+        "description": "What the owner fills in, plus the period."
       },
       "PromotionKind": {
         "type": "string",
@@ -7592,6 +7673,10 @@
           },
           "root_category": {
             "$ref": "#/components/schemas/CategoryBrief"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
           },
           "description": {
             "type": "string",
@@ -7648,6 +7733,7 @@
           "discount_percent",
           "category",
           "root_category",
+          "title",
           "description",
           "badge_ru",
           "badge_tk",
@@ -7697,11 +7783,24 @@
             ],
             "title": "Category Id"
           },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
           "description": {
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 2000,
+                "maxLength": 500,
                 "minLength": 1
               },
               {
@@ -7778,22 +7877,6 @@
           "refresh_token"
         ],
         "title": "RefreshIn"
-      },
-      "ReviewApproveIn": {
-        "properties": {
-          "written_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Written At"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "written_at"
-        ],
-        "title": "ReviewApproveIn",
-        "description": "`written_at` of the review the admin read, sent back exactly as received."
       },
       "ReviewIn": {
         "properties": {
@@ -9327,6 +9410,27 @@
           "cover_url"
         ],
         "title": "ShopVideoOut"
+      },
+      "ShopVideosItem": {
+        "properties": {
+          "shop": {
+            "$ref": "#/components/schemas/ShopBrief"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/ShopVideoOut"
+            },
+            "type": "array",
+            "title": "Videos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shop",
+          "videos"
+        ],
+        "title": "ShopVideosItem",
+        "description": "One shop of the feed with all its videos, newest first: a swipe up or down goes to the\nnext shop, a swipe left or right goes through `videos` (\"1 / 3\")."
       },
       "SocialIn": {
         "properties": {

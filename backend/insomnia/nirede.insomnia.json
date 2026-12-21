@@ -1461,6 +1461,39 @@
       "metaSortKey": 0
     },
     {
+      "_id": "req_2afc19ba27d451aa",
+      "_type": "request",
+      "parentId": "fld_f2944cf701359e2f",
+      "name": "GET /videos/shops",
+      "description": "Video Feed By Shop",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/api/v1/videos/shops",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        }
+      ],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 1
+    },
+    {
       "_id": "fld_7c0b045cd5d5f8db",
       "_type": "request_group",
       "parentId": "wrk_nirede",
@@ -1595,7 +1628,14 @@
       "description": "My Promotions",
       "method": "GET",
       "url": "{{ _.baseUrl }}/api/v1/seller/promotions",
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "shop_id",
+          "value": "{{ _.shop_id }}",
+          "disabled": true,
+          "description": ""
+        }
+      ],
       "headers": [
         {
           "name": "Accept",
@@ -2313,33 +2353,6 @@
       "metaSortKey": 17
     },
     {
-      "_id": "req_5f4cb43f66619a96",
-      "_type": "request",
-      "parentId": "fld_ca415833ef230803",
-      "name": "POST /admin/reviews/{review_id}/approve",
-      "description": "Approve",
-      "method": "POST",
-      "url": "{{ _.baseUrl }}/api/v1/admin/reviews/{{ _.review_id }}/approve",
-      "parameters": [],
-      "headers": [
-        {
-          "name": "Accept",
-          "value": "application/json"
-        },
-        {
-          "name": "Content-Type",
-          "value": "application/json"
-        }
-      ],
-      "body": {
-        "mimeType": "application/json",
-        "text": "{\n  \"written_at\": \"2026-11-23T10:00:00+05:00\"\n}"
-      },
-      "authentication": {},
-      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 18
-    },
-    {
       "_id": "req_343d2ab60e8fddd5",
       "_type": "request",
       "parentId": "fld_ca415833ef230803",
@@ -2364,7 +2377,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 19
+      "metaSortKey": 18
     },
     {
       "_id": "req_32522554a0336b75",
@@ -2384,7 +2397,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 20
+      "metaSortKey": 19
     },
     {
       "_id": "req_5d7f109c218e83a9",
@@ -2429,7 +2442,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 21
+      "metaSortKey": 20
     },
     {
       "_id": "req_0135fba1fdddc9e0",
@@ -2456,7 +2469,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"promotion_id\", insomnia.response.json().id);\n}",
-      "metaSortKey": 22
+      "metaSortKey": 21
     },
     {
       "_id": "req_fe96ec5405effb1a",
@@ -2476,7 +2489,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 23
+      "metaSortKey": 22
     },
     {
       "_id": "req_c16a20c37942ca88",
@@ -2503,7 +2516,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 24
+      "metaSortKey": 23
     },
     {
       "_id": "req_9907916778d3f580",
@@ -2523,7 +2536,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 25
+      "metaSortKey": 24
     },
     {
       "_id": "req_70e7bbae030c134e",
@@ -2543,7 +2556,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 26
+      "metaSortKey": 25
     },
     {
       "_id": "req_7bd26d1d8922557e",
@@ -2570,7 +2583,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 27
+      "metaSortKey": 26
     },
     {
       "_id": "req_2c338866f9521ccb",
@@ -2597,7 +2610,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 28
+      "metaSortKey": 27
     },
     {
       "_id": "req_215db3212c3829fc",
@@ -2617,7 +2630,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 29
+      "metaSortKey": 28
     },
     {
       "_id": "req_4a6de58da6ae05e8",
@@ -2662,7 +2675,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 30
+      "metaSortKey": 29
     },
     {
       "_id": "req_f7bb0dbbc983b42a",
@@ -2689,7 +2702,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 31
+      "metaSortKey": 30
     },
     {
       "_id": "req_2dc7049f148b8441",
@@ -2718,7 +2731,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 32
+      "metaSortKey": 31
     },
     {
       "_id": "req_654ecf83988c6f94",
@@ -2747,7 +2760,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 33
+      "metaSortKey": 32
     },
     {
       "_id": "req_a3b2bff4410e796c",
@@ -2786,7 +2799,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 34
+      "metaSortKey": 33
     },
     {
       "_id": "req_633b8d1991695b1f",
@@ -2806,7 +2819,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 35
+      "metaSortKey": 34
     },
     {
       "_id": "req_586db6bbd02415f8",
@@ -2835,7 +2848,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"video_id\", insomnia.response.json().id);\n}",
-      "metaSortKey": 36
+      "metaSortKey": 35
     }
   ]
 }

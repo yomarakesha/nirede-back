@@ -1,4 +1,5 @@
 import asyncio
+from collections import defaultdict
 
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import Select, func, select
@@ -9,7 +10,7 @@ from app.modules.shops.models import Shop
 from app.modules.shops.service import load_briefs_by_ids, visible_shop_clause
 from app.modules.videos.models import ShopVideo
 from app.modules.videos.probe import UnreadableVideo, probe, whole_seconds
-from app.modules.videos.schemas import ShopVideoOut, VideoFeedItem
+from app.modules.videos.schemas import ShopVideoOut, ShopVideosItem, VideoFeedItem
 from app.pagination import PageParams
 from app.storage import Storage, read_video, to_webp
 
@@ -106,3 +107,23 @@ async def feed(session: AsyncSession, page: PageParams) -> tuple[list[VideoFeedI
     )
     videos, total = await paginate(session, stmt, page)
     return await _with_shops(session, videos, public=True), total
+
+
+async def feed_by_shop(session: AsyncSession, page: PageParams) -> tuple[list[ShopVideosItem], int]:
+    """Public shops with videos, the shop with the newest video first."""
+    latest = func.max(ShopVideo.created_at)
+    stmt = (
+        select(ShopVideo.shop_id)
+        .join(Shop, Shop.id == ShopVideo.shop_id)
+        .where(visible_shop_clause())
+        .group_by(ShopVideo.shop_id)
+        .order_by(latest.desc(), ShopVideo.shop_id.desc())
+    )
+    shop_ids, total = await paginate(session, stmt, page)
+    videos: dict[int, list[ShopVideoOut]] = defaultdict(list)
+    for v in await session.scalars(
+        _newest_first(select(ShopVideo).where(ShopVideo.shop_id.in_(shop_ids)))
+    ):
+        videos[v.shop_id].append(ShopVideoOut.model_validate(v))
+    briefs = await load_briefs_by_ids(session, set(shop_ids), public=True)
+    return [ShopVideosItem(shop=briefs[i], videos=videos[i]) for i in shop_ids], total

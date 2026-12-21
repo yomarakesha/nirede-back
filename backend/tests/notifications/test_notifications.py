@@ -70,8 +70,8 @@ async def test_fanout_favorites_and_malls(session):
     assert n.promotion_id == promo.id
     [out] = await to_out(session, [n])
     assert (out.place_ru, out.place_tk) == ("Беркарар", "Berkarar")
-    assert out.text_ru == "Moda Line: Скидка −30% · Пальто, до 31 декабря"
-    assert out.text_tk == "Moda Line: Arzanladyş −30% · Palto, 31.12 çenli"
+    assert out.text_ru == "Moda Line: Скидка −30% · Зимняя коллекция, до 31 декабря"
+    assert out.text_tk == "Moda Line: Arzanladyş −30% · Зимняя коллекция, 31.12 çenli"
 
 
 async def test_user_with_both_gets_one(session):
@@ -132,7 +132,7 @@ async def test_admin_approve_triggers_notification(client, session, push):
     tokens, title, body, data = push.calls[0]
     assert tokens == ["tok-1"]
     assert title == "Berkarar"
-    assert body == "Moda Line: Arzanladyş −30% · Palto, 31.12 çenli"
+    assert body == "Moda Line: Arzanladyş −30% · Зимняя коллекция, 31.12 çenli"
     assert data["promotion_id"] == promo.id
 
 
@@ -149,6 +149,7 @@ async def test_admin_create_triggers_notification(client, session, push):
             "shop_id": shop.id,
             "kind": "promo",
             "category_id": promo_cat_id,
+            "title": "Подарок",
             "description": "Подарок",
             "starts_at": (now - timedelta(minutes=1)).isoformat(),
             "ends_at": (now + timedelta(days=1)).isoformat(),
@@ -171,7 +172,7 @@ async def test_feed_read_flow(client, session):
     h = auth_headers(user)
     feed = (await client.get("/api/v1/me/notifications", headers=h)).json()
     assert feed["total"] == 2
-    assert feed["items"][0]["text_ru"].startswith("Moda Line: Акция · Пальто, до ")
+    assert feed["items"][0]["text_ru"].startswith("Moda Line: Акция · Зимняя коллекция, до ")
     assert feed["items"][0]["shop_id"] == shop.id
     assert feed["items"][0]["read_at"] is None
     count = lambda: client.get("/api/v1/me/notifications/unread-count", headers=h)  # noqa: E731

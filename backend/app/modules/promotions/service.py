@@ -15,7 +15,14 @@ from app.modules.promotions.schemas import (
     PromotionUpdate,
 )
 from app.modules.shops.models import Shop, premium_clause, shop_categories
-from app.modules.shops.service import get_shop_or_404, load_briefs, located, public_shops
+from app.modules.shops.service import (
+    get_shop_or_404,
+    load_briefs,
+    located,
+    promotion_categories,
+    public_shops,
+    shown_main_category_id,
+)
 from app.modules.users.models import User
 from app.timeutil import utcnow
 
@@ -39,11 +46,7 @@ def is_active(promo: Promotion) -> bool:
 
 async def _check_category(session: AsyncSession, shop_id: int, category_id: int) -> None:
     """The category must be one of the shop's own categories or a parent of one."""
-    own = await session.scalars(
-        select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop_id)
-    )
-    paths = await ancestors_map(session, list(own))
-    if category_id not in {c.id for path in paths.values() for c in path}:
+    if category_id not in await promotion_categories(session, shop_id):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "category_not_sold_by_shop")
 
 
@@ -55,10 +58,15 @@ async def create_promotion(
     *,
     approved: bool,
 ) -> Promotion:
-    await _check_category(session, shop.id, data.category_id)
+    category_id = data.category_id or await shown_main_category_id(session, shop)
+    if category_id is None:
+        # Only a shop without categories has no main one.
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "category_required")
+    await _check_category(session, shop.id, category_id)
     promo = Promotion(
-        **data.model_dump(exclude={"shop_id"}),
+        **data.model_dump(exclude={"shop_id", "category_id"}),
         shop_id=shop.id,
+        category_id=category_id,
         created_by=author.id,
         status=ModerationStatus.approved if approved else ModerationStatus.pending,
     )
@@ -145,6 +153,7 @@ async def to_out(session: AsyncSession, promos: list[Promotion]) -> list[Promoti
                 discount_percent=p.discount_percent,
                 category=CategoryBrief.model_validate(cat),
                 root_category=CategoryBrief.model_validate(path[0]),
+                title=p.title,
                 description=p.description,
                 starts_at=p.starts_at,
                 ends_at=p.ends_at,

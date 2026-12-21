@@ -13,6 +13,7 @@ def _promo(category_id, **kw):
         "kind": "discount",
         "discount_percent": 30,
         "category_id": category_id,
+        "title": "Пальто",
         "description": "Скидка на все пальто",
         "starts_at": (now - timedelta(minutes=5)).isoformat(),
         "ends_at": (now + timedelta(days=7)).isoformat(),
@@ -154,3 +155,21 @@ async def test_seller_edit_requires_subscription(client, session, seller_world):
     promo = await make_promotion(session, free)
     r = await client.patch(PROMO_URL.format(promo.id), json={"description": "x"}, headers=w.sh)
     assert (r.status_code, r.json()["detail"]) == (403, "subscription_required")
+
+
+async def test_owner_sees_statuses_and_subscription(client, session, seller_world):
+    w = seller_world
+    free = await make_shop(
+        session, "Free", mall=w.mall, floor=1, owner_id=w.seller.id, categories=[w.coat]
+    )
+    await make_promotion(session, free, status="rejected", admin_comment="нет фото")
+    pending = await make_promotion(session, w.shop, status="pending")
+    shops = (await client.get("/api/v1/me/shops", headers=w.sh)).json()
+    assert {s["name"]: s["subscription_active"] for s in shops} == {
+        "Moda Line": True,
+        "Free": False,
+    }
+    mine = await client.get("/api/v1/seller/promotions", params={"shop_id": free.id}, headers=w.sh)
+    assert [(p["status"], p["admin_comment"]) for p in mine.json()] == [("rejected", "нет фото")]
+    all_mine = (await client.get("/api/v1/seller/promotions", headers=w.sh)).json()
+    assert pending.id in {p["id"] for p in all_mine}

@@ -32,6 +32,7 @@ def _body(shop_id, category_id, **kw):
         "kind": "discount",
         "discount_percent": 25,
         "category_id": category_id,
+        "title": "Зимняя коллекция",
         "description": "Шубы и пальто со скидкой",
         "starts_at": (now - timedelta(hours=1)).isoformat(),
         "ends_at": (now + timedelta(days=7)).isoformat(),
@@ -52,6 +53,7 @@ async def test_admin_created_is_public_with_built_texts(client, session):
     [item] = (await client.get("/api/v1/promotions")).json()["items"]
     assert item["shop"]["name"] == "Zamana"
     assert (item["badge_ru"], item["badge_tk"]) == ("−25%", "−25%")
+    assert item["title"] == "Зимняя коллекция"
     assert item["title_ru"] == "Скидка −25% · Пальто"
     assert item["title_tk"] == "Arzanladyş −25% · Palto"
     assert item["category"]["id"] == coat.id
@@ -248,3 +250,49 @@ async def test_admin_patch_promotion_null_start_422(client, session, seller_worl
         f"/api/v1/admin/promotions/{promo.id}", json={"starts_at": None}, headers=w.ah
     )
     assert r.status_code == 422
+
+
+async def test_title_and_description_limits(client, session):
+    h = auth_headers(await make_admin(session))
+    *_, zamana, _, coat = await _world(session)
+    url = "/api/v1/admin/promotions"
+    for kw, code in (
+        ({"title": " 1+1 = 3 на свитера "}, 201),
+        ({"title": "a" * 40, "description": "b" * 500}, 201),
+        ({"title": "a" * 41}, 422),
+        ({"title": "  "}, 422),
+        ({"description": "b" * 501}, 422),
+        ({"title": None}, 422),
+    ):
+        r = await client.post(url, json=_body(zamana.id, coat.id, **kw), headers=h)
+        assert r.status_code == code, (kw, r.text)
+    body = _body(zamana.id, coat.id)
+    del body["title"]
+    assert (await client.post(url, json=body, headers=h)).status_code == 422
+    titles = [p["title"] for p in (await client.get("/api/v1/promotions")).json()["items"]]
+    assert "1+1 = 3 на свитера" in titles
+
+
+async def test_category_defaults_to_main_category(client, session, seller_world):
+    w = seller_world
+    root = (await client.get(f"/api/v1/shops/{w.shop.id}")).json()["main_category"]
+    body = _body(None, None)
+    del body["shop_id"], body["category_id"]
+    r = await client.post(f"/api/v1/seller/shops/{w.shop.id}/promotions", json=body, headers=w.sh)
+    assert r.status_code == 201, r.text
+    assert r.json()["category"]["id"] == root["id"]
+
+
+async def test_category_change_moves_promotions_to_main_category(client, session, seller_world):
+    w = seller_world
+    shoes_root = await make_category(session, "Обувь")
+    boots = await make_category(session, "Сапоги", parent=shoes_root)
+    on_coat = await make_promotion(session, w.shop, w.coat)
+    r = await client.patch(
+        f"/api/v1/seller/shops/{w.shop.id}",
+        json={"category_ids": [boots.id]},
+        headers=w.sh,
+    )
+    assert r.status_code == 200, r.text
+    await session.refresh(on_coat)
+    assert on_coat.category_id == shoes_root.id

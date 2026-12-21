@@ -5,7 +5,7 @@ from app.modules.sellers.service import owned_approved_shop
 from app.modules.shops.models import Shop
 from app.modules.shops.service import get_shop_or_404
 from app.modules.videos import service
-from app.modules.videos.schemas import ShopVideoOut, VideoFeedItem
+from app.modules.videos.schemas import ShopVideoOut, ShopVideosItem, VideoFeedItem
 from app.pagination import Page, PageDep
 from app.storage import StorageDep
 
@@ -16,8 +16,19 @@ seller_router = APIRouter(prefix="/seller", tags=["seller"])
 
 @router.get("")
 async def video_feed(session: SessionDep, page: PageDep) -> Page[VideoFeedItem]:
-    """The "Видео" tab: one video per item with its shop, newest first."""
+    """Every video with its shop, newest first. The design's feed is `GET /videos/shops`."""
     items, total = await service.feed(session, page)
+    return Page(items=items, total=total)
+
+
+@router.get("/shops")
+async def video_feed_by_shop(session: SessionDep, page: PageDep) -> Page[ShopVideosItem]:
+    """The "Видео" tab as in the design: one item per shop with all its videos.
+
+    Shops go newest video first; `total` is the number of shops. One page is one request:
+    the sideways swipe needs no `/shops/{id}/videos`.
+    """
+    items, total = await service.feed_by_shop(session, page)
     return Page(items=items, total=total)
 
 

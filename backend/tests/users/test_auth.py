@@ -218,3 +218,9 @@ async def test_otp_cap_counts_an_ipv6_network_as_one(app, sms, ip_limits):
 async def test_otp_cap_ignores_a_proxy_address(app, sms, ip_limits, ip):
     """A proxy that does not pass X-Forwarded-For must not lock everyone out."""
     assert await _request_codes(app, ip, range(5)) == [204] * 5
+
+
+@pytest.mark.parametrize("code", ["1234", "123456", "12a45"])
+async def test_code_must_be_five_digits(client, code):
+    r = await client.post("/api/v1/auth/otp/verify", json={"phone": "+99365123456", "code": code})
+    assert r.status_code == 422

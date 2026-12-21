@@ -8,6 +8,7 @@ from PIL import Image
 from app.modules.videos import service
 from app.modules.videos.models import ShopVideo
 from app.storage import LocalStorage, get_storage
+from app.timeutil import utcnow
 from tests.factories import auth_headers, make_promotion, make_shop, make_user
 
 
@@ -274,3 +275,29 @@ async def test_shop_videos_of_hidden_shop_404(client, session, seller_world, hid
     r = await client.get(f"/api/v1/shops/{shop.id}/videos")
     assert r.status_code == 404
     assert r.json()["detail"] == "shop_not_found"
+
+
+async def test_feed_by_shop(client, session, seller_world):
+    w = seller_world
+    other = await make_shop(session, "Other", mall=w.mall)
+    hidden = await make_shop(session, "Hidden", is_active=False)
+    await make_shop(session, "No videos")
+    now = utcnow()
+    for shop, name, minutes_ago in (
+        (w.shop, "moda-old", 30),
+        (other, "other", 20),
+        (w.shop, "moda-new", 10),
+        (hidden, "hidden", 1),
+    ):
+        video = await add(session, shop, name)
+        video.created_at = now - timedelta(minutes=minutes_ago)
+    await session.flush()
+
+    body = (await client.get("/api/v1/videos/shops")).json()
+    assert body["total"] == 2
+    assert [(i["shop"]["name"], [v["path"] for v in i["videos"]]) for i in body["items"]] == [
+        ("Moda Line", ["moda-new.mp4", "moda-old.mp4"]),
+        ("Other", ["other.mp4"]),
+    ]
+    page = (await client.get("/api/v1/videos/shops", params={"limit": 1, "offset": 1})).json()
+    assert ([i["shop"]["name"] for i in page["items"]], page["total"]) == (["Other"], 2)

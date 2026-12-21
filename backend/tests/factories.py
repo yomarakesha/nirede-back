@@ -169,6 +169,7 @@ async def make_promotion(
         category_id=category_id,
         kind=kind,
         discount_percent=percent if kind == "discount" else None,
+        title=kw.pop("title", "Зимняя коллекция"),
         description=kw.pop("description", "Скидка на пальто"),
         starts_at=kw.pop("starts_at", now - timedelta(days=1)),
         ends_at=kw.pop("ends_at", now + timedelta(days=10)),

@@ -38,14 +38,20 @@ async def create_promotion(
 
 
 @router.get("/promotions")
-async def my_promotions(user: SellerUser, session: SessionDep) -> list[PromotionOut]:
-    rows = await session.scalars(
+async def my_promotions(
+    user: SellerUser, session: SessionDep, shop_id: int | None = None
+) -> list[PromotionOut]:
+    """All promotions of the owner's shops, newest first, whatever their `status`:
+    `pending` "На проверке", `rejected` "Отклонено" with `admin_comment`, `approved`."""
+    stmt = (
         select(Promotion)
         .join(Shop, Shop.id == Promotion.shop_id)
         .where(Shop.owner_id == user.id)
         .order_by(Promotion.id.desc())
     )
-    return await promotions.to_out(session, list(rows))
+    if shop_id is not None:
+        stmt = stmt.where(Promotion.shop_id == shop_id)
+    return await promotions.to_out(session, list(await session.scalars(stmt)))
 
 
 @router.patch("/promotions/{promo_id}")

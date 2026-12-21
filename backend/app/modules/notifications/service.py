@@ -9,7 +9,6 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app import promo_text
 from app.crud import rows_by_id
 from app.enums import Language
-from app.modules.categories.models import Category
 from app.modules.malls.models import Mall
 from app.modules.notifications.models import DeviceToken, Notification
 from app.modules.notifications.push import PushMessage, PushSender, send_all
@@ -37,7 +36,7 @@ async def _shop_malls(session: AsyncSession, shop_ids: list[int]) -> dict[int, l
     return result
 
 
-def _name(row: Mall | Category, lang: Language) -> str:
+def _name(row: Mall, lang: Language) -> str:
     return row.name_ru if lang == Language.ru else row.name_tk
 
 
@@ -46,26 +45,25 @@ def _place(malls: list[Mall], lang: Language) -> str | None:
     return _name(malls[0], lang) if len(malls) == 1 else None
 
 
-def _text(promo: Promotion, shop: Shop, category: Category, lang: Language) -> str:
-    return promo_text.push_body(shop.name, promo, _name(category, lang), lang)
+def _text(promo: Promotion, shop: Shop, lang: Language) -> str:
+    return promo_text.push_body(shop.name, promo, lang)
 
 
 async def to_out(session: AsyncSession, notifications: list[Notification]) -> list[NotificationOut]:
     promos = await rows_by_id(session, Promotion, {n.promotion_id for n in notifications})
     shops = await rows_by_id(session, Shop, {p.shop_id for p in promos.values()})
-    cats = await rows_by_id(session, Category, {p.category_id for p in promos.values()})
     malls = await _shop_malls(session, list(shops))
     out = []
     for n in notifications:
         promo = promos[n.promotion_id]
-        shop, cat = shops[promo.shop_id], cats[promo.category_id]
+        shop = shops[promo.shop_id]
         out.append(
             NotificationOut(
                 id=n.id,
                 promotion_id=promo.id,
                 shop_id=shop.id,
-                text_ru=_text(promo, shop, cat, Language.ru),
-                text_tk=_text(promo, shop, cat, Language.tk),
+                text_ru=_text(promo, shop, Language.ru),
+                text_tk=_text(promo, shop, Language.tk),
                 place_ru=_place(malls[shop.id], Language.ru),
                 place_tk=_place(malls[shop.id], Language.tk),
                 image=shop.logo,
@@ -156,13 +154,12 @@ async def push_messages(
     if not by_language:
         return []
     shop = await session.get(Shop, promo.shop_id)
-    category = await session.get(Category, promo.category_id)
     malls = (await _shop_malls(session, [shop.id]))[shop.id]
     return [
         PushMessage(
             tokens,
             _place(malls, lang) or shop.name,
-            _text(promo, shop, category, lang),
+            _text(promo, shop, lang),
             {"promotion_id": promo.id},
         )
         for lang, tokens in by_language.items()

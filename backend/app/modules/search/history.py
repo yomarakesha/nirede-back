@@ -25,13 +25,20 @@ async def list_history(session: AsyncSession, user: User) -> list[SearchHistory]
     return list(await session.scalars(stmt, execution_options={"populate_existing": True}))
 
 
-def _rows(user: User, queries: list[str], newest: datetime) -> list[dict]:
+def _rows(
+    user: User, queries: list[str], newest: datetime, *, imported: bool = False
+) -> list[dict]:
     """Rows for `queries` (newest first), a microsecond apart to keep their order."""
     # Lower-casing can lengthen a string ("İ"), so cut to the column size, then drop repeats:
     # ON CONFLICT cannot touch one row twice.
     unique = dict.fromkeys(q[:QUERY_MAX] for q in queries)
     return [
-        {"user_id": user.id, "query": q, "searched_at": newest - timedelta(microseconds=i)}
+        {
+            "user_id": user.id,
+            "query": q,
+            "searched_at": newest - timedelta(microseconds=i),
+            "imported": imported,
+        }
         for i, q in enumerate(unique)
     ]
 
@@ -57,7 +64,11 @@ async def add_queries(session: AsyncSession, user: User, queries: list[str]) -> 
         stmt.on_conflict_do_update(
             index_elements=["user_id", "query"],
             # An upsert bypasses the ORM's onupdate.
-            set_={"searched_at": stmt.excluded.searched_at, "updated_at": func.now()},
+            set_={
+                "searched_at": stmt.excluded.searched_at,
+                "imported": False,
+                "updated_at": func.now(),
+            },
         )
     )
     await _trim(session, user)
@@ -71,7 +82,9 @@ async def import_queries(session: AsyncSession, user: User, queries: list[str]) 
     )
     newest = oldest - timedelta(microseconds=1) if oldest else utcnow()
     await session.execute(
-        insert(SearchHistory).values(_rows(user, queries, newest)).on_conflict_do_nothing()
+        insert(SearchHistory)
+        .values(_rows(user, queries, newest, imported=True))
+        .on_conflict_do_nothing()
     )
     await _trim(session, user)
     await session.commit()
@@ -96,7 +109,10 @@ async def popular_queries(session: AsyncSession, limit: int) -> list[str]:
     users = func.count()
     stmt = (
         select(SearchHistory.query)
-        .where(SearchHistory.searched_at > utcnow() - timedelta(days=settings.popular_days))
+        .where(
+            SearchHistory.searched_at > utcnow() - timedelta(days=settings.popular_days),
+            SearchHistory.imported.is_(False),
+        )
         .group_by(SearchHistory.query)
         .having(users >= settings.popular_min_users)
         .order_by(users.desc(), SearchHistory.query)

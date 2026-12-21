@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from fastapi import HTTPException, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -24,7 +22,10 @@ async def get_review_or_404(
 async def save_review(
     session: AsyncSession, user: User, shop_id: int, data: ShopReviewIn
 ) -> ShopReview:
-    """Create or replace the user's review; either way it goes to moderation."""
+    """Create or replace the user's review; either way it is public at once.
+
+    A rewritten review that an admin hid is shown again: its text is new.
+    """
     shop = await get_shop_or_404(session, shop_id, public=True)
     if shop.owner_id == user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "own_shop")
@@ -32,7 +33,7 @@ async def save_review(
         "rating": data.rating,
         "text": data.text,
         "written_at": utcnow(),
-        "status": ModerationStatus.pending,
+        "status": ModerationStatus.approved,
         "admin_comment": None,
     }
     review = await session.scalar(
@@ -57,21 +58,11 @@ async def delete_own_review(session: AsyncSession, user: User, shop_id: int) -> 
     await session.commit()
 
 
-def check_unchanged(review: ShopReview, written_at: datetime) -> None:
-    """The author may rewrite a pending review while the admin is reading it."""
-    if review.written_at != written_at:
-        raise HTTPException(status.HTTP_409_CONFLICT, "review_changed")
-
-
-async def set_status(
-    session: AsyncSession,
-    review: ShopReview,
-    new_status: ModerationStatus,
-    comment: str | None = None,
-) -> None:
-    if review.status != ModerationStatus.pending:
+async def hide(session: AsyncSession, review: ShopReview, comment: str | None) -> None:
+    """Take a published review off the shop page; the author sees it with the comment."""
+    if review.status == ModerationStatus.rejected:
         raise HTTPException(status.HTTP_409_CONFLICT, "already_reviewed")
-    review.status = new_status
+    review.status = ModerationStatus.rejected
     review.admin_comment = comment
     await session.commit()
 

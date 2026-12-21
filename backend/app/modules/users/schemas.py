@@ -15,7 +15,7 @@ class OtpRequest(BaseModel):
 
 class OtpVerify(BaseModel):
     phone: Phone
-    code: str = Field(pattern=r"^\d{4,6}$")
+    code: str = Field(pattern=r"^\d{5}$")
     # From `POST /auth/social`: connects the Google / Apple account to this phone.
     link_token: str | None = None
 

@@ -2,7 +2,7 @@ from collections import defaultdict
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import Select, delete, distinct, exists, func, insert, or_, select
+from sqlalchemy import Select, delete, distinct, exists, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.common import PhotoOut
@@ -12,6 +12,7 @@ from app.modules.categories.schemas import CategoryBrief
 from app.modules.categories.service import ancestors_map, subtree_ids
 from app.modules.malls.models import Mall
 from app.modules.malls.schemas import MallRef
+from app.modules.promotions.models import Promotion
 from app.modules.reviews.models import ShopReview
 from app.modules.shops.models import (
     Shop,
@@ -161,6 +162,37 @@ async def _set_main_category(session: AsyncSession, shop: Shop, main_id: int | N
     shop.main_category_id = main_id
 
 
+async def promotion_categories(session: AsyncSession, shop_id: int) -> set[int]:
+    """Where the shop's promotions may go: its own categories and every parent of them."""
+    own = await session.scalars(
+        select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop_id)
+    )
+    paths = await ancestors_map(session, list(own))
+    return {c.id for path in paths.values() for c in path}
+
+
+async def shown_main_category_id(session: AsyncSession, shop: Shop) -> int | None:
+    """The main category the app shows for the shop; None for a shop without categories."""
+    cats = await _categories_by_shop(session, [shop.id])
+    main = (await _main_categories(session, [shop], cats)).get(shop.id)
+    return main.id if main else None
+
+
+async def _repoint_promotions(session: AsyncSession, shop: Shop) -> None:
+    """After a change of categories: promotions on a category the shop no longer sells move to
+    its main category, the one the app's form uses."""
+    main_id = await shown_main_category_id(session, shop)
+    if main_id is None:
+        return
+    allowed = await promotion_categories(session, shop.id)
+    await session.execute(
+        update(Promotion)
+        .where(Promotion.shop_id == shop.id, Promotion.category_id.not_in(allowed))
+        .values(category_id=main_id)
+        .execution_options(synchronize_session="fetch")
+    )
+
+
 async def _refresh_main_category(session: AsyncSession, shop: Shop) -> None:
     """After a change of categories: keep the main one while the shop still sells under it."""
     cats = await _categories_by_shop(session, [shop.id])
@@ -193,6 +225,8 @@ async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> N
         await _set_main_category(session, shop, main_category_id)
     elif category_ids is not None:
         await _refresh_main_category(session, shop)
+    if category_ids is not None:
+        await _repoint_promotions(session, shop)
     if photos is not None:
         await _set_photos(session, shop, photos)
     if locations is not None:

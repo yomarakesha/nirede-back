@@ -1,17 +1,28 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, SmallInteger, Text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    SmallInteger,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin, str_enum
 from app.enums import ModerationStatus, PromotionKind
 
+TITLE_MAX = 40
+DESCRIPTION_MAX = 500
+
 
 class Promotion(TimestampMixin, Base):
     """A discount or a promo of a shop for one of its categories or a parent of one.
 
-    The owner fills in four things: kind, percent (discounts only), category and description.
-    The badge, the card title and the push text are built from them.
+    The owner fills in kind, percent (discounts only), title and description; the category
+    defaults to the shop's main one. The badge and the category label are built from them.
     """
 
     __tablename__ = "promotions"
@@ -32,6 +43,8 @@ class Promotion(TimestampMixin, Base):
     )
     kind: Mapped[PromotionKind] = mapped_column(str_enum(PromotionKind))
     discount_percent: Mapped[int | None] = mapped_column(SmallInteger)
+    # The headline of the card, in the owner's language: "Зимняя коллекция".
+    title: Mapped[str] = mapped_column(String(TITLE_MAX))
     description: Mapped[str] = mapped_column(Text)
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

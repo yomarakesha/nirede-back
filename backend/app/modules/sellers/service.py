@@ -93,12 +93,23 @@ async def my_shops(session: AsyncSession, user: User) -> list[MyShopOut]:
             )
         ).all()
     )
+    now = utcnow()
+    active = set(
+        await session.scalars(
+            select(Subscription.shop_id).where(
+                Subscription.shop_id.in_(by_id),
+                Subscription.starts_at <= now,
+                Subscription.ends_at > now,
+            )
+        )
+    )
     return [
         MyShopOut(
             **brief.model_dump(exclude={"logo_url"}),
             status=by_id[brief.id].status,
             admin_comment=by_id[brief.id].admin_comment,
             subscription_ends_at=ends.get(brief.id),
+            subscription_active=brief.id in active,
         )
         for brief in await load_briefs(session, shops, public=False)
     ]

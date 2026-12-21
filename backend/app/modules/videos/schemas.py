@@ -31,3 +31,11 @@ class VideoFeedItem(ShopVideoOut):
     """One video of the feed with the shop it belongs to."""
 
     shop: ShopBrief
+
+
+class ShopVideosItem(BaseModel):
+    """One shop of the feed with all its videos, newest first: a swipe up or down goes to the
+    next shop, a swipe left or right goes through `videos` ("1 / 3")."""
+
+    shop: ShopBrief
+    videos: list[ShopVideoOut]

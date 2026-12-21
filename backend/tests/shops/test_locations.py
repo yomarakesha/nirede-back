@@ -98,4 +98,4 @@ async def test_promotion_reaches_followers_of_every_mall(session):
     [out] = await to_out(session, [n])
     # A shop in several places has no single place to name.
     assert out.place_ru is None
-    assert out.text_ru.startswith("Moda Line: Скидка −30% · Пальто, до ")
+    assert out.text_ru.startswith("Moda Line: Скидка −30% · Зимняя коллекция, до ")
