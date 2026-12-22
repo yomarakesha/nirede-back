@@ -345,3 +345,28 @@ async def test_phones_cannot_be_null(client, seller_world):
     w = seller_world
     r = await client.patch(f"/api/v1/admin/shops/{w.shop.id}", json={"phones": None}, headers=w.ah)
     assert r.status_code == 422
+
+
+async def test_approved_shop_needs_an_active_category(client, session, seller_world):
+    """A hidden category does not count, even under an active root."""
+    w = seller_world
+    root = await make_category(session, "Аксессуары")
+    hidden = await make_category(session, "Шарфы", root, is_active=False)
+    refused = (409, "shop_has_no_categories")
+    for url, h in (
+        (f"/api/v1/admin/shops/{w.shop.id}", w.ah),
+        (f"/api/v1/seller/shops/{w.shop.id}", w.sh),
+    ):
+        r = await client.patch(url, json={"category_ids": [hidden.id]}, headers=h)
+        assert (r.status_code, r.json()["detail"]) == refused
+    body = {"name": "X", "locations": [_in_mall(w.mall)], "category_ids": [hidden.id]}
+    r = await client.post("/api/v1/admin/shops", json=body, headers=w.ah)
+    assert (r.status_code, r.json()["detail"]) == refused
+    # One shown category is enough.
+    r = await client.patch(
+        f"/api/v1/admin/shops/{w.shop.id}",
+        json={"category_ids": [hidden.id, root.id]},
+        headers=w.ah,
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["main_category"]["id"] == root.id

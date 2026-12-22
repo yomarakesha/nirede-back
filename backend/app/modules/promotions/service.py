@@ -60,7 +60,7 @@ async def create_promotion(
 ) -> Promotion:
     category_id = data.category_id or await shown_main_category_id(session, shop)
     if category_id is None:
-        # Only a shop without categories has no main one.
+        # The shop has no categories, or the catalog hides all of them.
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "category_required")
     await _check_category(session, shop.id, category_id)
     promo = Promotion(

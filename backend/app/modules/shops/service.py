@@ -176,7 +176,8 @@ async def promotion_categories(session: AsyncSession, shop_id: int) -> set[int]:
 
 
 async def shown_main_category_id(session: AsyncSession, shop: Shop) -> int | None:
-    """The main category the app shows for the shop; None for a shop without categories."""
+    """The main category the app shows for the shop; None when it has no
+    category under an active root that is active itself."""
     cats = await _categories_by_shop(session, [shop.id])
     main = (await _main_categories(session, [shop], cats)).get(shop.id)
     return main.id if main else None
@@ -211,12 +212,15 @@ async def _set_photos(session: AsyncSession, shop: Shop, paths: list[str]) -> No
 
 
 async def _check_shown_category(session: AsyncSession, shop: Shop, ids: list[int]) -> None:
-    """A published shop keeps a category the app shows, one under an active root: its
-    promotions sit on it. Unknown ids are left to `_set_categories`."""
+    """A published shop keeps a category the app shows, an active one under an active root:
+    its promotions sit on it. Unknown ids are left to `_set_categories`."""
     if shop.status != ModerationStatus.approved:
         return
     paths = await ancestors_map(session, ids)
-    if all(paths.values()) and not any(path[0].is_active for path in paths.values()):
+    if not all(paths.values()):
+        return
+    # The same rule as `shown_main_category_id`, before anything is written.
+    if not any(path[0].is_active and path[-1].is_active for path in paths.values()):
         raise _no_categories()
 
 

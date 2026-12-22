@@ -1,5 +1,5 @@
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,9 +22,10 @@ async def get_review_or_404(
 async def save_review(
     session: AsyncSession, user: User, shop_id: int, data: ShopReviewIn
 ) -> ShopReview:
-    """Create or replace the user's review; either way it is public at once.
+    """Create or replace the user's review; it is public at once.
 
-    A rewritten review that an admin hid is shown again: its text is new.
+    A review that an admin hid is shown again only with a new text; with the same one it
+    stays hidden and keeps the admin's comment, whatever the rating.
     """
     shop = await get_shop_or_404(session, shop_id, public=True)
     if shop.owner_id == user.id:
@@ -36,13 +37,22 @@ async def save_review(
         "status": ModerationStatus.approved,
         "admin_comment": None,
     }
+    stmt = insert(ShopReview).values(shop_id=shop_id, user_id=user.id, **values)
+    new = stmt.excluded
+    # In the update, `ShopReview` is the stored row.
+    still_hidden = (ShopReview.status == ModerationStatus.rejected) & (ShopReview.text == new.text)
     review = await session.scalar(
-        insert(ShopReview)
-        .values(shop_id=shop_id, user_id=user.id, **values)
-        .on_conflict_do_update(
+        stmt.on_conflict_do_update(
             index_elements=["shop_id", "user_id"],
-            # An upsert bypasses the ORM's onupdate.
-            set_={**values, "updated_at": func.now()},
+            set_={
+                **values,
+                "status": case((still_hidden, ShopReview.status), else_=new.status),
+                "admin_comment": case(
+                    (still_hidden, ShopReview.admin_comment), else_=new.admin_comment
+                ),
+                # An upsert bypasses the ORM's onupdate.
+                "updated_at": func.now(),
+            },
         )
         .returning(ShopReview)
         .execution_options(populate_existing=True)

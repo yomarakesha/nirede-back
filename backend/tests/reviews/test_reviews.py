@@ -82,6 +82,17 @@ async def test_hidden_review_rewritten_is_public_again(client, session, seller_w
     assert (await _public(client, w.shop))[0]["total"] == 1
 
 
+async def test_hidden_review_with_same_text_stays_hidden(client, session, seller_world):
+    w = seller_world
+    user = await make_user(session)
+    review = await _write(client, w.shop, user, 1, "Брань и ругань")
+    await _hide(client, w, review)
+    for rating, text in ((1, "Брань и ругань"), (3, "  Брань и ругань ")):
+        again = await _write(client, w.shop, user, rating, text)
+        assert (again["status"], again["admin_comment"]) == ("rejected", "брань")
+    assert (await _public(client, w.shop)) == (EMPTY, (None, 0))
+
+
 async def test_phone_is_never_shown(client, session, seller_world):
     w = seller_world
     user = await make_user(session)

@@ -60,7 +60,9 @@ async def my_reviews(user: CurrentUser, session: SessionDep, page: PageDep) -> P
 async def save_review(
     shop_id: int, body: ShopReviewIn, user: CurrentUser, session: SessionDep
 ) -> MyReviewOut:
-    """Write or change the review of a shop; it is shown at once."""
+    """Write or change the review of a shop; it is shown at once.
+
+    One hidden by an admin stays `rejected` until its text changes."""
     review = await service.save_review(session, user, shop_id, body)
     return (await service.to_full(session, [review]))[0]
 
