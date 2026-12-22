@@ -27,3 +27,10 @@ def test_test_login_phone_is_normalized():
 def test_test_login_needs_both_phone_and_code():
     with pytest.raises(ValidationError):
         Settings(test_login_phone="99361111111")
+
+
+@pytest.mark.parametrize("code", ["1111", "111111", "1111a"])
+def test_test_login_code_is_five_digits(code):
+    """`/auth/otp/verify` takes exactly 5 digits, so another code could never sign in."""
+    with pytest.raises(ValidationError):
+        Settings(test_login_phone="99361111111", test_login_code=code)

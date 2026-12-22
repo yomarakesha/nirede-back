@@ -189,6 +189,29 @@ async def test_feed_read_flow(client, session):
     assert r.status_code == 404
 
 
+@pytest.mark.parametrize("status", ["pending", "rejected"])
+async def test_feed_hides_promotion_waiting_for_review(client, session, status):
+    """An owner's edit is not shown before the admin approves it, in the feed too."""
+    _, shop = await _world(session)
+    user = await make_user(session)
+    await _fav(session, user, shop)
+    promo = await make_promotion(session, shop, percent=10)
+    await notify_promotion_published(session, promo)
+    h = auth_headers(user)
+    feed = lambda: client.get("/api/v1/me/notifications", headers=h)  # noqa: E731
+    count = lambda: client.get("/api/v1/me/notifications/unread-count", headers=h)  # noqa: E731
+    assert (await feed()).json()["total"] == 1
+    promo.title, promo.status = "Не одобрено", status
+    await session.flush()
+    assert (await feed()).json() == {"items": [], "total": 0}
+    assert (await count()).json() == {"count": 0}
+    promo.status = "approved"
+    await session.flush()
+    [item] = (await feed()).json()["items"]
+    assert "Не одобрено" in item["text_ru"]
+    assert (await count()).json() == {"count": 1}
+
+
 async def test_device_token_moves_between_users(client, session):
     a = auth_headers(await make_user(session, phone="+99365000001"))
     b_user = await make_user(session, phone="+99365000002")

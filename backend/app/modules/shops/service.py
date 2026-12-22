@@ -148,6 +148,10 @@ async def _set_categories(session: AsyncSession, shop: Shop, ids: list[int]) -> 
         )
 
 
+def _no_categories() -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, "shop_has_no_categories")
+
+
 async def _set_main_category(session: AsyncSession, shop: Shop, main_id: int | None) -> None:
     """Call after the categories are set. `None` picks the root of the first category.
 
@@ -206,6 +210,16 @@ async def _set_photos(session: AsyncSession, shop: Shop, paths: list[str]) -> No
     session.add_all(ShopPhoto(shop_id=shop.id, path=p, position=i) for i, p in enumerate(paths))
 
 
+async def _check_shown_category(session: AsyncSession, shop: Shop, ids: list[int]) -> None:
+    """A published shop keeps a category the app shows, one under an active root: its
+    promotions sit on it. Unknown ids are left to `_set_categories`."""
+    if shop.status != ModerationStatus.approved:
+        return
+    paths = await ancestors_map(session, ids)
+    if all(paths.values()) and not any(path[0].is_active for path in paths.values()):
+        raise _no_categories()
+
+
 async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> None:
     category_ids = values.pop("category_ids", None)
     set_main = "main_category_id" in values
@@ -215,6 +229,8 @@ async def _apply(session: AsyncSession, shop: Shop, values: dict[str, Any]) -> N
     locations = None
     if items is not None:
         locations = [await _to_location(session, item, i) for i, item in enumerate(items)]
+    if category_ids is not None:
+        await _check_shown_category(session, shop, category_ids)
     for field, value in values.items():
         setattr(shop, field, value)
     session.add(shop)
@@ -245,9 +261,6 @@ async def update_shop(
     session: AsyncSession, shop: Shop, data: ShopUpdate, *, commit: bool = True
 ) -> Shop:
     values = data.model_dump(exclude_unset=True)
-    if values.get("category_ids") == [] and shop.status == ModerationStatus.approved:
-        # A published shop keeps at least one category: its promotions need one to sit on.
-        raise HTTPException(status.HTTP_409_CONFLICT, "shop_has_no_categories")
     if "locations" in values:
         values["locations"] = data.locations
     await _apply(session, shop, values)
@@ -279,14 +292,12 @@ def _ensure_pending(shop: Shop) -> None:
 async def approve_shop(session: AsyncSession, shop: Shop, *, commit: bool = True) -> None:
     """Publish an application; its author becomes a seller.
 
-    A shop without categories cannot be found or post promotions, so it is refused.
+    A shop without a category the app shows cannot be found or post promotions, so it is
+    refused.
     """
     _ensure_pending(shop)
-    has_category = await session.scalar(
-        select(shop_categories.c.category_id).where(shop_categories.c.shop_id == shop.id).limit(1)
-    )
-    if has_category is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "shop_has_no_categories")
+    if await shown_main_category_id(session, shop) is None:
+        raise _no_categories()
     shop.status = ModerationStatus.approved
     shop.admin_comment = None
     shop.reviewed_at = utcnow()

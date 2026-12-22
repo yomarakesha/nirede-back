@@ -1,12 +1,10 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy import select
 
 from app.crud import paginate
 from app.deps import CurrentUser, SessionDep
 from app.modules.notifications import service
-from app.modules.notifications.models import Notification
 from app.modules.notifications.push import PushSender, get_push_sender
 from app.modules.notifications.schemas import (
     DeviceIn,
@@ -26,12 +24,7 @@ PushDep = Annotated[PushSender, Depends(get_push_sender)]
 async def list_notifications(
     user: CurrentUser, session: SessionDep, page: PageDep
 ) -> Page[NotificationOut]:
-    stmt = (
-        select(Notification)
-        .where(Notification.user_id == user.id)
-        .order_by(Notification.created_at.desc(), Notification.id.desc())
-    )
-    items, total = await paginate(session, stmt, page)
+    items, total = await paginate(session, service.feed_query(user), page)
     return Page(items=await service.to_out(session, items), total=total)
 
 

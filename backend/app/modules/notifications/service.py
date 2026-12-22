@@ -1,14 +1,14 @@
 from collections import defaultdict
 
 from fastapi import BackgroundTasks, HTTPException, status
-from sqlalchemy import delete, func, select, union, update
+from sqlalchemy import Select, delete, func, select, union, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app import promo_text
 from app.crud import rows_by_id
-from app.enums import Language
+from app.enums import Language, ModerationStatus
 from app.modules.malls.models import Mall
 from app.modules.notifications.models import DeviceToken, Notification
 from app.modules.notifications.push import PushMessage, PushSender, send_all
@@ -215,11 +215,23 @@ async def mark_all_read(session: AsyncSession, user: User) -> None:
     await session.commit()
 
 
-async def unread_count(session: AsyncSession, user: User) -> int:
-    stmt = select(func.count()).where(
-        Notification.user_id == user.id, Notification.read_at.is_(None)
+def _shown(stmt: Select, user: User) -> Select:
+    """The user's feed. An entry hides while its promotion waits for review or was rejected:
+    the text is built from the promotion, and an owner's edit is not public before approval."""
+    return stmt.join(Promotion, Promotion.id == Notification.promotion_id).where(
+        Notification.user_id == user.id, Promotion.status == ModerationStatus.approved
     )
-    return await session.scalar(stmt) or 0
+
+
+def feed_query(user: User) -> Select:
+    return _shown(select(Notification), user).order_by(
+        Notification.created_at.desc(), Notification.id.desc()
+    )
+
+
+async def unread_count(session: AsyncSession, user: User) -> int:
+    stmt = _shown(select(func.count()).select_from(Notification), user)
+    return await session.scalar(stmt.where(Notification.read_at.is_(None))) or 0
 
 
 async def register_device(session: AsyncSession, user: User, token: str, platform: str) -> None:

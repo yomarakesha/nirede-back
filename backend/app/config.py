@@ -1,3 +1,4 @@
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -54,6 +55,9 @@ class Settings(BaseSettings):
     def _test_login_pair(self) -> "Settings":
         if (self.test_login_phone is None) != (self.test_login_code is None):
             raise ValueError("TEST_LOGIN_PHONE and TEST_LOGIN_CODE must be set together")
+        if self.test_login_code is not None and not re.fullmatch(r"\d{5}", self.test_login_code):
+            # /auth/otp/verify takes exactly 5 digits; another code could never sign in.
+            raise ValueError("TEST_LOGIN_CODE must be 5 digits")
         if self.test_login_phone is not None:
             self.test_login_phone = normalize_phone(self.test_login_phone)
         return self

@@ -1,6 +1,13 @@
 """'Добавить магазин': a shop sent from the app is an application until an admin approves it."""
 
-from tests.factories import auth_headers, make_mall, make_shop, make_user, make_women_tree
+from tests.factories import (
+    auth_headers,
+    make_category,
+    make_mall,
+    make_shop,
+    make_user,
+    make_women_tree,
+)
 
 
 async def _setup(session):
@@ -185,6 +192,27 @@ async def test_approve_refuses_shop_without_categories(client, session, seller_w
     owner = await make_user(session, phone="+99365000013")
     shop = await make_shop(
         session, "Пусто", mall=w.mall, floor=1, number="9", owner_id=owner.id, status="pending"
+    )
+    r = await client.post(f"/api/v1/admin/shops/{shop.id}/approve", headers=w.ah)
+    assert r.status_code == 409
+    assert r.json()["detail"] == "shop_has_no_categories"
+
+
+async def test_approve_refuses_shop_under_hidden_root(client, session, seller_world):
+    w = seller_world
+    owner = await make_user(session, phone="+99365000013")
+    hidden = await make_category(
+        session, "Шарфы", await make_category(session, "Скр", is_active=False)
+    )
+    shop = await make_shop(
+        session,
+        "Шарфы",
+        mall=w.mall,
+        floor=1,
+        number="9",
+        owner_id=owner.id,
+        status="pending",
+        categories=[hidden],
     )
     r = await client.post(f"/api/v1/admin/shops/{shop.id}/approve", headers=w.ah)
     assert r.status_code == 409

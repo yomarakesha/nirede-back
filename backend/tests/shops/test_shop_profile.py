@@ -13,7 +13,12 @@ from tests.factories import (
 async def _create(client, session, **fields):
     h = auth_headers(await make_admin(session))
     mall = await make_mall(session)
-    body = {"name": "Elegance", "locations": [{"mall_id": mall.id, "floor": 2, "number": "214"}]}
+    coat = await make_category(session, "Пальто")
+    body = {
+        "name": "Elegance",
+        "locations": [{"mall_id": mall.id, "floor": 2, "number": "214"}],
+        "category_ids": [coat.id],
+    }
     return await client.post("/api/v1/admin/shops", json={**body, **fields}, headers=h)
 
 

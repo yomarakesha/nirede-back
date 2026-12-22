@@ -60,7 +60,7 @@ async def test_create_in_mall_shop(client, session):
 
 
 async def test_create_with_several_locations(client, session):
-    h, mall, rows, _ = await _setup(session)
+    h, mall, rows, coat = await _setup(session)
     body = {
         "name": "Moda Line",
         "locations": [
@@ -68,6 +68,7 @@ async def test_create_with_several_locations(client, session):
             {"mall_id": rows.id, "floor": 1, "number": "14-32"},
             STANDALONE,
         ],
+        "category_ids": [coat.id],
     }
     r = await client.post("/api/v1/admin/shops", json=body, headers=h)
     assert r.status_code == 201, r.text
@@ -121,7 +122,7 @@ async def test_any_bad_location_rejects_shop(client, session):
 
 
 async def test_standalone_requires_address(client, session):
-    h, *_ = await _setup(session)
+    h, _, _, coat = await _setup(session)
     r = await client.post(
         "/api/v1/admin/shops", json={"name": "X", "locations": [{"lat": "37.9"}]}, headers=h
     )
@@ -133,7 +134,8 @@ async def test_standalone_requires_address(client, session):
     assert r.status_code == 422
     assert r.json()["detail"] == "pin_required"
     loc = {"address": "ул. 1", "lat": "37.9", "lng": "58.38"}
-    r = await client.post("/api/v1/admin/shops", json={"name": "X", "locations": [loc]}, headers=h)
+    body = {"name": "X", "locations": [loc], "category_ids": [coat.id]}
+    r = await client.post("/api/v1/admin/shops", json=body, headers=h)
     assert r.status_code == 201, r.text
     assert r.json()["locations"][0]["mall"] is None
 
@@ -212,6 +214,28 @@ async def test_approved_shop_keeps_a_category(client, session, seller_world):
         f"/api/v1/admin/shops/{pending.id}", json={"category_ids": []}, headers=w.ah
     )
     assert r.status_code == 200, r.text
+
+
+@pytest.mark.parametrize("category_ids", [None, []])
+async def test_admin_create_needs_a_category(client, session, category_ids):
+    h, mall, _, _ = await _setup(session)
+    body = {"name": "X", "locations": [_in_mall(mall)]}
+    if category_ids is not None:
+        body["category_ids"] = category_ids
+    r = await client.post("/api/v1/admin/shops", json=body, headers=h)
+    assert (r.status_code, r.json()["detail"]) == (409, "shop_has_no_categories")
+
+
+async def test_approved_shop_keeps_a_shown_category(client, session, seller_world):
+    """Only categories under a hidden root leave the shop without a main category."""
+    w = seller_world
+    hidden_root = await make_category(session, "Скрытая", is_active=False)
+    hidden = await make_category(session, "Шарфы", hidden_root)
+    url = f"/api/v1/seller/shops/{w.shop.id}"
+    r = await client.patch(url, json={"category_ids": [hidden.id]}, headers=w.sh)
+    assert (r.status_code, r.json()["detail"]) == (409, "shop_has_no_categories")
+    r = await client.get(f"/api/v1/admin/shops/{w.shop.id}", headers=w.ah)
+    assert [c["id"] for c in r.json()["categories"]] == [w.coat.id]
 
 
 async def test_check_constraint_blocks_mixed_location(session):
