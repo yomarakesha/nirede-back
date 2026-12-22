@@ -1,14 +1,15 @@
 """Demo data for local development: python -m app.cli seed
 
 Idempotent: every record is looked up by a natural key (mall name, category slug, shop name,
-user phone, promotion description) and created only when missing, so the command can run
-again on a database that already holds data. On records that already exist it only fills
-empty fields (texts, logo, icon, photo) and adds a gallery when there is none, so admin edits
-are kept.
+user phone, promotion description, review author) and created only when missing, so the
+command can run again on a database that already holds data. On records that already exist it
+only fills empty fields (texts, logo, icon, photo) and adds a gallery and videos when there
+are none, so admin edits are kept.
 
-Pictures are placeholders drawn by app.seed_images and saved through the media storage.
+Pictures and videos are placeholders drawn by app.seed_images and saved through the media storage.
 """
 
+import asyncio
 from datetime import timedelta
 from decimal import Decimal
 
@@ -21,8 +22,10 @@ from app.enums import ModerationStatus, PromotionKind, UserRole
 from app.modules.categories.models import Category
 from app.modules.malls.models import Mall
 from app.modules.promotions.models import Promotion
+from app.modules.reviews.models import ShopReview
 from app.modules.shops.models import Shop, ShopLocation, ShopPhoto, Subscription, shop_categories
 from app.modules.users.models import User, favorite_shops, user_malls
+from app.modules.videos.models import ShopVideo
 from app.storage import Storage, get_storage
 from app.timeutil import utcnow
 
@@ -417,6 +420,99 @@ SHOPS = [
             ("mall", "Толкучка", 1, "B-8"),
         ],
     },
+    {
+        "name": "Ak Pamyk",
+        "phones": ["+99365100100"],
+        "description": "Платки, шарфы и лёгкие блузки из туркменского хлопка.",
+        "categories": ["women-scarves", "women-blouses"],
+        "locations": [("mall", "Беркарар", 3, "24")],
+        "premium": True,
+    },
+    {
+        "name": "Kids City",
+        "phones": ["+99365100101"],
+        "description": "Одежда и обувь для детей от 0 до 12 лет.",
+        "categories": ["clothes-kids", "shoes-kids"],
+        "locations": [("mall", "Аркач", 2, "11")],
+        "premium": True,
+    },
+    {
+        "name": "Altyn Köwüş",
+        "phones": ["+99365100102"],
+        "description": "Мужская и женская обувь из натуральной кожи.",
+        "categories": ["shoes-men", "shoes-women-boots"],
+        "locations": [("mall", "Ашхабад Молл", 1, "8")],
+        "premium": True,
+    },
+    {
+        "name": "Sagat Studio",
+        "phones": ["+99365100103"],
+        "description": "Умные часы, наушники и аксессуары к ним.",
+        "categories": ["smartwatches", "headphones"],
+        "locations": [("mall", "Беркарар", 2, "33"), ("mall", "Ашхабад Молл", 2, "4")],
+        "premium": True,
+    },
+    {
+        "name": "Tehno Öý",
+        "phones": ["+99365100104"],
+        "description": "Бытовая техника для дома: холодильники, стиральные машины, кондиционеры.",
+        "categories": ["large-appliances", "cleaning", "climate"],
+        "locations": [("address", "пр. Гарашсызлык, 48", 37.9105, 58.392)],
+        "premium": True,
+    },
+    {
+        "name": "Miwe Bagy",
+        "phones": ["+99365100105"],
+        "description": "Свежие фрукты, овощи и сухофрукты каждый день.",
+        "categories": ["fruits-vegetables"],
+        "locations": [("address", "ул. Гёроглы, 31", 37.9432, 58.3761)],
+    },
+    {
+        "name": "Süýji Dünýä",
+        "phones": ["+99365100106"],
+        "description": "Торты, восточные сладости и шоколад.",
+        "categories": ["sweets"],
+        "locations": [("mall", "Аркач", 1, "3")],
+        "premium": True,
+    },
+    {
+        "name": "Mekdep",
+        "phones": ["+99365100107"],
+        "description": "Тетради, ручки, рюкзаки и всё для школы.",
+        "categories": ["school", "writing", "paper"],
+        "locations": [("mall", "Чандыбиль", 1, "17")],
+        "premium": True,
+    },
+    {
+        "name": "Dostum",
+        "phones": ["+99365100108"],
+        "description": "Корма и товары для кошек, собак, птиц и рыбок.",
+        "categories": ["pets-cats", "pets-dogs", "pets-birds", "pets-fish"],
+        "locations": [("address", "ул. Андалиб, 90", 37.9268, 58.3557)],
+    },
+    {
+        "name": "Gamer Zone",
+        "phones": ["+99365100109"],
+        "description": "Приставки, игры и игровая периферия.",
+        "categories": ["games", "peripherals"],
+        "locations": [("mall", "Ашхабад Молл", 3, "15")],
+        "premium": True,
+    },
+    {
+        "name": "Bahar Beauty",
+        "phones": ["+99365100110"],
+        "description": "Корейская косметика и уход за кожей.",
+        "categories": ["skincare", "makeup"],
+        "locations": [("mall", "Беркарар", 1, "27")],
+        "premium": True,
+    },
+    {
+        "name": "Çaý Köşgi",
+        "phones": ["+99365100111"],
+        "description": "Чай, кофе, чайники и сервизы.",
+        "categories": ["tea-coffee", "tableware"],
+        "locations": [("mall", "Аркач", 1, "14")],
+    },
 ]
 
 SHOP_TEXT_FIELDS = ("description", "instagram", "tiktok")
@@ -478,13 +574,163 @@ PROMOTIONS = [
         10,
         ModerationStatus.approved,
     ),
+    (
+        "Ak Pamyk",
+        PromotionKind.discount,
+        25,
+        "women-scarves",
+        "Платки из хлопка",
+        "Скидка на платки и шарфы из хлопка.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
+    (
+        "Kids City",
+        PromotionKind.discount,
+        40,
+        "clothes-kids",
+        "Тёплая зима",
+        "Скидка на зимние комбинезоны и куртки.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
+    (
+        "Altyn Köwüş",
+        PromotionKind.discount,
+        35,
+        "shoes-women-boots",
+        "Зимние сапоги",
+        "Скидка на зимние сапоги.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
+    (
+        "Sagat Studio",
+        PromotionKind.discount,
+        15,
+        "headphones",
+        "Беспроводные наушники",
+        "Скидка на беспроводные наушники.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
+    (
+        "Tehno Öý",
+        PromotionKind.promo,
+        None,
+        "climate",
+        "Установка бесплатно",
+        "При покупке кондиционера установка бесплатно.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
+    (
+        "Süýji Dünýä",
+        PromotionKind.discount,
+        20,
+        "sweets",
+        "Новогодние наборы",
+        "Скидка на новогодние подарочные наборы.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
+    (
+        "Mekdep",
+        PromotionKind.promo,
+        None,
+        "school",
+        "Пенал в подарок",
+        "При покупке рюкзака пенал в подарок.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
+    (
+        "Gamer Zone",
+        PromotionKind.discount,
+        10,
+        "games",
+        "Игры дешевле",
+        "Скидка на игры для приставок.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
+    (
+        "Bahar Beauty",
+        PromotionKind.discount,
+        30,
+        "skincare",
+        "Уход за кожей",
+        "Скидка на кремы и сыворотки.",
+        -1,
+        22,
+        ModerationStatus.approved,
+    ),
 ]
 
 SELLER_PHONE = "+99365200001"
 SELLER_SHOP = "Lady Style"
 DEMO_USER_PHONE = "+99365200002"
+DEMO_USER_NAME = "Мерген"
 DEMO_USER_FAVORITES = ["Lady Style", "Mobile World", "Gözel"]
 DEMO_USER_MALLS = ["Беркарар"]
+
+# Shop -> captions of its videos, newest first.
+VIDEOS = {
+    "Lady Style": ["Новая коллекция", "Пальто сезона", "Платья на праздник"],
+    "Mobile World": ["Новые смартфоны", "Обзор недели"],
+    "Kids City": ["Зимняя одежда для детей", "Комбинезоны"],
+    "Ak Pamyk": ["Платки из хлопка"],
+    "Süýji Dünýä": ["Новогодние наборы", "Торты на заказ"],
+    "Bahar Beauty": ["Уход за кожей зимой"],
+    "Gamer Zone": ["Игры месяца", "Новые приставки"],
+    "Altyn Köwüş": ["Зимние сапоги"],
+}
+
+# Users who only write reviews: phone -> name.
+REVIEWERS = {
+    "+99365300001": "Огулджан",
+    "+99365300002": "Батыр",
+    "+99365300003": "Джерен",
+    "+99365300004": "Сердар",
+    "+99365300005": "Майса",
+    "+99365300006": "Арслан",
+}
+
+# (shop, author's phone, stars, text), newest first.
+REVIEWS = [
+    ("Lady Style", "+99365300001", 5, "Очень красивые пальто, качество отличное."),
+    ("Lady Style", "+99365300003", 4, "Хороший выбор, но в выходные очередь на примерку."),
+    ("Lady Style", "+99365300005", 5, "Продавцы помогли подобрать размер, спасибо!"),
+    ("Mobile World", "+99365300002", 5, "Купил телефон, всё работает, гарантию дали."),
+    ("Mobile World", "+99365300004", 3, "Цены нормальные, но нужного цвета не было."),
+    ("Mobile World", DEMO_USER_PHONE, 4, "Быстро наклеили стекло и всё настроили."),
+    ("Kids City", "+99365300003", 5, "Тёплый комбинезон, ребёнок доволен."),
+    ("Kids City", "+99365300001", 4, "Много размеров, удобно выбирать."),
+    ("Ak Pamyk", "+99365300005", 5, "Платок мягкий, после стирки не линяет."),
+    ("Ak Pamyk", "+99365300001", 5, "Шарфы очень хорошие, взяла ещё один в подарок."),
+    ("Süýji Dünýä", DEMO_USER_PHONE, 5, "Торт на день рождения был очень вкусный."),
+    ("Süýji Dünýä", "+99365300006", 4, "Вкусный шоколад, красивая упаковка."),
+    ("Süýji Dünýä", "+99365300003", 2, "Заказ пришлось ждать дольше, чем обещали."),
+    ("Bahar Beauty", "+99365300001", 5, "Крем подошёл, кожа стала мягче."),
+    ("Bahar Beauty", "+99365300005", 4, "Большой выбор косметики, есть пробники."),
+    ("Gamer Zone", "+99365300004", 5, "Нашёл игру, которую давно искал."),
+    ("Gamer Zone", "+99365300006", 4, "Можно попробовать приставку перед покупкой."),
+    ("Altyn Köwüş", "+99365300002", 4, "Крепкая обувь, ношу вторую зиму."),
+    ("Altyn Köwüş", "+99365300005", 1, "Молния сломалась через неделю, меняли долго."),
+    ("Tehno Öý", "+99365300004", 5, "Привезли холодильник в тот же день."),
+    ("Tehno Öý", "+99365300002", 3, "Доставка хорошая, установку пришлось ждать."),
+    ("Gözel", "+99365300003", 5, "Любимый магазин, всегда свежий товар."),
+    ("Dostum", DEMO_USER_PHONE, 5, "Всегда есть корм для нашей кошки."),
+    ("Sagat Studio", "+99365300006", 4, "Хорошие часы, ремешок поменяли на месте."),
+]
 
 
 async def _get_or_add(session: AsyncSession, model, lookup: dict, **values):
@@ -508,6 +754,44 @@ async def _has_rows(session: AsyncSession, model, **filters) -> bool:
 
 
 SHOP_GALLERY_SIZE = 3
+
+
+async def _seed_videos(session: AsyncSession, storage: Storage, shops: dict[str, Shop]) -> None:
+    now = utcnow()
+    missing = [
+        (shop_name, caption)
+        for shop_name, captions in VIDEOS.items()
+        if not await _has_rows(session, ShopVideo, shop_id=shops[shop_name].id)
+        for caption in captions
+    ]
+    clips = await asyncio.gather(*(asyncio.to_thread(seed_images.clip, *job) for job in missing))
+    for order, ((shop_name, _), clip) in enumerate(zip(missing, clips, strict=True)):
+        session.add(
+            ShopVideo(
+                shop_id=shops[shop_name].id,
+                path=await storage.save(clip.video, "mp4"),
+                cover=await storage.save(clip.cover, "webp"),
+                duration_seconds=seed_images.CLIP_SECONDS,
+                created_at=now - timedelta(hours=5 * order),
+            )
+        )
+
+
+async def _seed_reviews(session: AsyncSession, shops: dict[str, Shop]) -> None:
+    now = utcnow()
+    authors = {
+        phone: await _get_or_add(session, User, {"phone": phone}, name=name)
+        for phone, name in {DEMO_USER_PHONE: DEMO_USER_NAME, **REVIEWERS}.items()
+    }
+    for days, (shop_name, phone, rating, text) in enumerate(REVIEWS):
+        await _get_or_add(
+            session,
+            ShopReview,
+            {"shop_id": shops[shop_name].id, "user_id": authors[phone].id},
+            rating=rating,
+            text=text,
+            written_at=now - timedelta(days=days),
+        )
 
 
 async def seed(session: AsyncSession, storage: Storage | None = None) -> None:
@@ -622,7 +906,7 @@ async def seed(session: AsyncSession, storage: Storage | None = None) -> None:
     )
     shops[SELLER_SHOP].owner_id = seller.id
 
-    user = await _get_or_add(session, User, {"phone": DEMO_USER_PHONE}, name="Мерген")
+    user = await _get_or_add(session, User, {"phone": DEMO_USER_PHONE}, name=DEMO_USER_NAME)
     for name in DEMO_USER_FAVORITES:
         await session.execute(
             insert(favorite_shops)
@@ -635,5 +919,8 @@ async def seed(session: AsyncSession, storage: Storage | None = None) -> None:
             .values(user_id=user.id, mall_id=malls[name].id)
             .on_conflict_do_nothing()
         )
+
+    await _seed_videos(session, storage, shops)
+    await _seed_reviews(session, shops)
 
     await session.commit()

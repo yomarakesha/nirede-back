@@ -4,8 +4,21 @@ from sqlalchemy import func, select
 from app.modules.categories.models import Category
 from app.modules.malls.models import Mall
 from app.modules.promotions.models import Promotion
+from app.modules.reviews.models import ShopReview
 from app.modules.shops.models import Shop, ShopLocation, ShopPhoto
-from app.seed import MALLS, PROMOTIONS, SHOP_GALLERY_SIZE, SHOPS, seed
+from app.modules.users.models import User
+from app.modules.videos.models import ShopVideo
+from app.modules.videos.probe import probe, whole_seconds
+from app.seed import (
+    MALLS,
+    PROMOTIONS,
+    REVIEWERS,
+    REVIEWS,
+    SHOP_GALLERY_SIZE,
+    SHOPS,
+    VIDEOS,
+    seed,
+)
 from app.storage import LocalStorage
 
 
@@ -28,6 +41,9 @@ async def test_seed_fills_data_and_is_idempotent(session, storage):
     locations = sum(len(s["locations"]) for s in SHOPS)
     assert await count(session, ShopLocation) == locations
     assert await count(session, ShopPhoto) == len(SHOPS) * SHOP_GALLERY_SIZE
+    assert await count(session, ShopVideo) == sum(map(len, VIDEOS.values()))
+    assert await count(session, ShopReview) == len(REVIEWS)
+    assert await count(session, User) == len(REVIEWERS) + 2  # the seller and the demo user
 
 
 async def test_seed_adds_pictures_and_redesign_fields(session, storage, tmp_path):
@@ -66,3 +82,20 @@ async def test_seeded_shops_are_public(session, client, storage):
     assert "Mobile World" in names
     feed = (await client.get("/api/v1/promotions")).json()
     assert feed["items"] or feed["featured"]
+
+
+async def test_seeded_videos_and_reviews_are_public(session, client, storage, tmp_path):
+    await seed(session, storage)
+
+    feed = (await client.get("/api/v1/videos/shops")).json()
+    assert [(i["shop"]["name"], len(i["videos"])) for i in feed["items"]] == [
+        (name, len(captions)) for name, captions in VIDEOS.items()
+    ]
+    for video in (await session.scalars(select(ShopVideo))).all():
+        info = probe((tmp_path / video.path).read_bytes(), "mp4")
+        assert info.width < info.height
+        assert whole_seconds(info.duration) == video.duration_seconds
+        assert (tmp_path / video.cover).is_file()
+    shop_id = feed["items"][0]["shop"]["id"]
+    reviews = (await client.get(f"/api/v1/shops/{shop_id}/reviews")).json()
+    assert reviews["total"] == sum(r[0] == feed["items"][0]["shop"]["name"] for r in REVIEWS)

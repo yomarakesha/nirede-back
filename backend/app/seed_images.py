@@ -1,13 +1,17 @@
-"""Placeholder pictures for the demo seed, drawn with Pillow so seeding needs no network.
+"""Placeholder pictures and videos for the demo seed, made locally: seeding needs no network.
 
-Every function returns WEBP bytes, the format uploads are stored in.
+Pictures are WEBP bytes, the format uploads are stored in; videos are vertical MP4 files.
 """
 
 import colorsys
 import hashlib
 import io
+import tempfile
+from dataclasses import dataclass
 from functools import cache
+from pathlib import Path
 
+import av
 from PIL import Image, ImageDraw, ImageFont
 
 FONT_PATHS = (
@@ -125,3 +129,44 @@ def icon(key: str, label: str) -> bytes:
     img.paste(_gradient((size, size), key), mask=mask)
     _center_text(ImageDraw.Draw(img), label[:1].upper(), size / 2, size, 140)
     return _webp(img)
+
+
+CLIP_SECONDS = 5
+_CLIP_FPS = 12
+
+
+@dataclass(frozen=True)
+class Clip:
+    video: bytes  # MP4, H.264
+    cover: bytes  # WEBP, the first frame
+
+
+@cache
+def clip(title: str, caption: str) -> Clip:
+    """Vertical video: title and caption over a gradient, slowly zoomed in. Blocking."""
+    width, height = 360, 640
+    still = _gradient((width * 2, height * 2), f"{title}:{caption}")
+    draw = ImageDraw.Draw(still)
+    _center_text(draw, title, height * 0.9, width * 2, 100)
+    _center_text(draw, caption, height * 1.08, width * 2, 48)
+
+    frames = CLIP_SECONDS * _CLIP_FPS
+    # A real file: with "faststart" FFmpeg opens the output again by its name.
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder, "clip.mp4")
+        with av.open(path, "w", options={"movflags": "+faststart"}) as container:
+            stream = container.add_stream("libx264", rate=_CLIP_FPS, options={"preset": "veryfast"})
+            stream.width, stream.height, stream.pix_fmt = width, height, "yuv420p"
+            for i in range(frames):
+                inset = 0.07 * i / frames
+                box = (
+                    still.width * inset,
+                    still.height * inset,
+                    still.width * (1 - inset),
+                    still.height * (1 - inset),
+                )
+                frame = still.resize((width, height), Image.Resampling.BILINEAR, box=box)
+                container.mux(stream.encode(av.VideoFrame.from_image(frame)))
+            container.mux(stream.encode())
+        video = path.read_bytes()
+    return Clip(video, _webp(still.resize((width, height))))
