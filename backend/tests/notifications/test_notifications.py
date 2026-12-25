@@ -24,9 +24,11 @@ from tests.factories import (
 class FakePush:
     def __init__(self):
         self.calls = []
+        self.dead = []
 
     async def send(self, tokens, title, body, data):
         self.calls.append((tokens, title, body, data))
+        return [t for t in tokens if t in self.dead]
 
 
 @pytest.fixture
@@ -339,3 +341,27 @@ async def test_device_moves_between_guest_and_user(client, session):
     assert (await client.post(GUEST, json=device)).status_code == 204
     owner = await session.scalar(select(DeviceToken.user_id).where(DeviceToken.token == "t"))
     assert owner is None
+
+
+async def test_dead_tokens_are_forgotten(client, session, push):
+    h = auth_headers(await make_admin(session))
+    _, shop = await _world(session)
+    for token in ("gone", "alive"):
+        await client.post(GUEST, json={"token": token, "platform": "android"})
+    push.dead = ["gone"]
+    promo = await make_promotion(session, shop, status="pending")
+    r = await client.post(f"/api/v1/admin/promotions/{promo.id}/approve", headers=h)
+    assert r.status_code == 200
+    assert list(await session.scalars(select(DeviceToken.token))) == ["alive"]
+
+
+async def test_failed_delivery_keeps_tokens(client, session):
+    class BrokenPush:
+        async def send(self, tokens, title, body, data):
+            raise RuntimeError("no network")
+
+    _, shop = await _world(session)
+    await client.post(GUEST, json={"token": "t", "platform": "ios"})
+    await make_promotion(session, shop)
+    assert await announce_due(session, BrokenPush()) == 1
+    assert list(await session.scalars(select(DeviceToken.token))) == ["t"]

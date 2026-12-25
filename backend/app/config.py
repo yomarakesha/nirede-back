@@ -2,7 +2,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.phone import normalize_phone
@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     apple_client_ids: list[str] = []
     # Time to confirm the phone after the first sign-in with Google / Apple.
     social_link_ttl_minutes: int = 30
+    # Pushes: the service account key (JSON) of the Firebase project. Unset: only logged.
+    fcm_credentials_file: Path | None = None
     # "Часто ищут": a query is shown once this many different users have searched for it.
     popular_min_users: int = 3
     popular_days: int = 30
@@ -49,6 +51,17 @@ class Settings(BaseSettings):
             self.jwt_secret == PLACEHOLDER_SECRET or len(self.jwt_secret) < 32
         ):
             raise ValueError("JWT_SECRET must be set to a random value of 32+ bytes in prod")
+        return self
+
+    @field_validator("fcm_credentials_file", mode="before")
+    @classmethod
+    def _empty_is_unset(cls, value: object) -> object:
+        return value or None  # Path("") would be the current directory
+
+    @model_validator(mode="after")
+    def _fcm_credentials_exist(self) -> "Settings":
+        if self.fcm_credentials_file and not self.fcm_credentials_file.is_file():
+            raise ValueError(f"FCM_CREDENTIALS_FILE not found: {self.fcm_credentials_file}")
         return self
 
     @model_validator(mode="after")

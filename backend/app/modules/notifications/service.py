@@ -1,3 +1,4 @@
+import logging
 from collections import defaultdict
 
 from fastapi import BackgroundTasks, HTTPException, status
@@ -11,7 +12,7 @@ from app.crud import rows_by_id
 from app.enums import Language, ModerationStatus
 from app.modules.malls.models import Mall
 from app.modules.notifications.models import DeviceToken, Notification
-from app.modules.notifications.push import PushMessage, PushSender, send_all
+from app.modules.notifications.push import PushMessage, PushSender
 from app.modules.notifications.schemas import GuestDeviceIn, NotificationOut
 from app.modules.promotions.models import Promotion, active_clause
 from app.modules.promotions.service import is_active
@@ -19,6 +20,8 @@ from app.modules.shops.models import Shop, ShopLocation
 from app.modules.shops.service import public_shops
 from app.modules.users.models import User, favorite_shops, user_malls
 from app.timeutil import utcnow
+
+logger = logging.getLogger(__name__)
 
 
 async def _shop_malls(session: AsyncSession, shop_ids: list[int]) -> dict[int, list[Mall]]:
@@ -162,6 +165,21 @@ async def push_messages(
     ]
 
 
+async def send_all(session: AsyncSession, messages: list[PushMessage], push: PushSender) -> None:
+    """Deliver the messages and forget the devices that no longer exist."""
+    # Sending may take minutes: give the connection back to the pool first.
+    await session.commit()
+    for m in messages:
+        try:
+            dead = await push.send(m.tokens, m.title, m.body, m.data)
+        except Exception:
+            logger.exception("push delivery failed")
+            continue
+        if dead:
+            await session.execute(delete(DeviceToken).where(DeviceToken.token.in_(dead)))
+            await session.commit()
+
+
 async def announce_promotion(
     session: AsyncSession, promotion: Promotion, background: BackgroundTasks, push: PushSender
 ) -> None:
@@ -170,7 +188,7 @@ async def announce_promotion(
         return
     messages = await push_messages(session, promotion, notifications)
     if messages:
-        background.add_task(send_all, messages, push)
+        background.add_task(send_all, session, messages, push)
 
 
 async def announce_due(session: AsyncSession, push: PushSender) -> int:
@@ -191,7 +209,7 @@ async def announce_due(session: AsyncSession, push: PushSender) -> int:
         if notifications is None:
             continue
         announced += 1
-        await send_all(await push_messages(session, promo, notifications), push)
+        await send_all(session, await push_messages(session, promo, notifications), push)
     return announced
 
 

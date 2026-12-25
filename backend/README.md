@@ -24,7 +24,8 @@ uv run uvicorn app.main:app --reload
   `docs/api/openapi.json`; после изменения API пересоберите его:
   `uv run python -c "import json; from app.main import create_app; print(json.dumps(create_app().openapi(), ensure_ascii=False, indent=2))" > docs/api/openapi.json`.
 - Фото отдаются из `/media` (папка `media/`).
-- SMS и push пока заглушки: при `SMS_DEBUG_LOG=true` код входа виден в логе сервера.
+- SMS пока заглушка: при `SMS_DEBUG_LOG=true` код входа виден в логе сервера. Push без
+  `FCM_CREDENTIALS_FILE` только пишутся в лог.
 - Тестовый вход на время разработки: `TEST_LOGIN_PHONE` + `TEST_LOGIN_CODE` в `.env` — этот номер входит
   с фиксированным кодом (ровно 5 цифр), без SMS и лимитов. На проде с реальными пользователями уберите.
 
@@ -110,6 +111,8 @@ uv run ruff check . && uv run ruff format --check .
 - Списки магазинов по месту: в ТЦ — `GET /malls/{id}/shops?floor=&category_id=`;
   отдельные магазины (в доме или своём здании) — `GET /shops/standalone?category_id=&q=&limit=&offset=`.
   В обоих в `locations` только точки этого места; премиум первыми.
+- Push-токен в `POST /me/devices` и `POST /devices` — FCM registration token (на iOS тоже, не APNs и
+  не Expo). В push приходит `data.promotion_id` строкой, канал Android — `default`.
 - Гость: `POST /devices` с push-токеном, языком и переключателем `notify_promotions`. С включённым
   переключателем гость получает push о каждой новой акции. После входа телефон забирает
   `POST /me/devices`, после выхода приложение снова вызывает `POST /devices`.
@@ -194,5 +197,9 @@ uv run ruff check . && uv run ruff format --check .
   локального или частного адреса по IP не ограничиваются.
 - Вход через Google / Apple включают `GOOGLE_CLIENT_IDS` и `APPLE_CLIENT_IDS`. Серверу нужен доступ
   к `www.googleapis.com` и `appleid.apple.com` (открытые ключи, раз в час).
-- Перед запуском подключите реальные `SmsSender` (`app/modules/users/sms.py`) и
-  `PushSender` (`app/modules/notifications/push.py`).
+- Push: `FCM_CREDENTIALS_FILE` — путь к ключу service account (Firebase console › Project settings ›
+  Service accounts › Generate new private key). Файл держите вне репозитория, с правами только для
+  пользователя сервиса; в Docker подключите его volume. Для iOS загрузите в Firebase APNs key.
+  Серверу нужен доступ к `oauth2.googleapis.com` и `fcm.googleapis.com`. Токены удалённых
+  приложений сервер удаляет сам.
+- Перед запуском подключите реальный `SmsSender` (`app/modules/users/sms.py`).
