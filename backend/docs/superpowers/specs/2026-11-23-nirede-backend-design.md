@@ -118,7 +118,7 @@ Subtree queries use a recursive CTE.
 - `ShopPhoto`: `shop_id`, `path`, `position` ("1 / 6 фото"). Gallery items may be videos
   (`.mp4`/`.webm`/`.mov`); responses carry `kind: photo | video`, derived from the extension.
 - `ShopVideo`: `shop_id`, `path`, `cover`, `duration_seconds`. The "Видео" feed, separate from the
-  gallery: vertical, up to 60 s, public at once; see `docs/changes/2026-12-17-videos.md`.
+  gallery: vertical, up to 60 s, public once approved; see `docs/changes/2026-12-26-video-moderation.md`.
 - `shop_categories`: M2M `shop_id`, `category_id`. A shop should link the most specific
   categories ("Пальто"); search matches subtrees, so a shop under "Пальто" is found under
   "Верхняя одежда" and "Женщинам".

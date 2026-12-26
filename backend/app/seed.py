@@ -772,6 +772,7 @@ async def _seed_videos(session: AsyncSession, storage: Storage, shops: dict[str,
                 path=await storage.save(clip.video, "mp4"),
                 cover=await storage.save(clip.cover, "webp"),
                 duration_seconds=seed_images.CLIP_SECONDS,
+                status=ModerationStatus.approved,
                 created_at=now - timedelta(hours=5 * order),
             )
         )

@@ -1,11 +1,12 @@
-from sqlalchemy import BigInteger, ForeignKey, Index, Integer, String
+from sqlalchemy import BigInteger, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db import Base, TimestampMixin
+from app.db import Base, TimestampMixin, str_enum
+from app.enums import ModerationStatus
 
 
 class ShopVideo(TimestampMixin, Base):
-    """A short vertical video in the "Видео" feed; public as soon as the owner posts it.
+    """A short vertical video in the "Видео" feed; public once an admin approves it.
 
     Separate from the shop gallery (`shop_photos`), which may hold videos too.
     """
@@ -21,3 +22,7 @@ class ShopVideo(TimestampMixin, Base):
     # The first frame, shown in "Мои видео" and while the video loads.
     cover: Mapped[str] = mapped_column(String(255))
     duration_seconds: Mapped[int] = mapped_column(Integer)
+    status: Mapped[ModerationStatus] = mapped_column(
+        str_enum(ModerationStatus), default=ModerationStatus.pending, index=True
+    )
+    admin_comment: Mapped[str | None] = mapped_column(Text)

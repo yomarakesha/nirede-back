@@ -2772,6 +2772,12 @@
       "url": "{{ _.baseUrl }}/api/v1/admin/videos",
       "parameters": [
         {
+          "name": "status",
+          "value": "",
+          "disabled": true,
+          "description": ""
+        },
+        {
           "name": "shop_id",
           "value": "{{ _.shop_id }}",
           "disabled": true,
@@ -2802,6 +2808,53 @@
       "metaSortKey": 33
     },
     {
+      "_id": "req_00d507c330c23507",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/videos/{video_id}/approve",
+      "description": "Approve",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/videos/{{ _.video_id }}/approve",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 34
+    },
+    {
+      "_id": "req_23fcad67db3c2bec",
+      "_type": "request",
+      "parentId": "fld_ca415833ef230803",
+      "name": "POST /admin/videos/{video_id}/reject",
+      "description": "Reject",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/api/v1/admin/videos/{{ _.video_id }}/reject",
+      "parameters": [],
+      "headers": [
+        {
+          "name": "Accept",
+          "value": "application/json"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"comment\": \"string\"\n}"
+      },
+      "authentication": {},
+      "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
+      "metaSortKey": 35
+    },
+    {
       "_id": "req_633b8d1991695b1f",
       "_type": "request",
       "parentId": "fld_ca415833ef230803",
@@ -2819,7 +2872,7 @@
       "body": {},
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));",
-      "metaSortKey": 34
+      "metaSortKey": 36
     },
     {
       "_id": "req_586db6bbd02415f8",
@@ -2848,7 +2901,7 @@
       },
       "authentication": {},
       "afterResponseScript": "insomnia.test(\"status 2xx\", () => insomnia.expect(insomnia.response.code).to.be.within(200, 299));\nif (insomnia.response.code === 201) {\n  insomnia.collectionVariables.set(\"video_id\", insomnia.response.json().id);\n}",
-      "metaSortKey": 35
+      "metaSortKey": 37
     }
   ]
 }

@@ -5,6 +5,7 @@ import av
 import pytest
 from PIL import Image
 
+from app.enums import ModerationStatus
 from app.modules.videos import service
 from app.modules.videos.models import ShopVideo
 from app.storage import LocalStorage, get_storage
@@ -50,8 +51,14 @@ async def publish(client, world, data: bytes, content_type: str = "video/mp4", s
     )
 
 
-async def add(session, shop, name: str = "a") -> ShopVideo:
-    video = ShopVideo(shop_id=shop.id, path=f"{name}.mp4", cover=f"{name}.webp", duration_seconds=9)
+async def add(session, shop, name: str = "a", status: str = "approved") -> ShopVideo:
+    video = ShopVideo(
+        shop_id=shop.id,
+        path=f"{name}.mp4",
+        cover=f"{name}.webp",
+        duration_seconds=9,
+        status=ModerationStatus(status),
+    )
     session.add(video)
     await session.flush()
     return video
@@ -71,12 +78,19 @@ async def test_publish_list_delete(client, seller_world, storage, tmp_path):
     with Image.open(tmp_path / video["cover"]) as cover:
         assert cover.size == (72, 128)
 
-    # In the feed at once, without moderation.
+    # Waits for an admin; the owner sees the status.
+    assert (video["status"], video["admin_comment"]) == ("pending", None)
+    assert (await client.get("/api/v1/videos")).json()["total"] == 0
+    r = await client.post(f"/api/v1/admin/videos/{video['id']}/approve", headers=w.ah)
+    assert r.status_code == 200, r.text
+    assert (r.json()["status"], r.json()["shop"]["name"]) == ("approved", "Moda Line")
+    video["status"] = "approved"
+
     feed = (await client.get("/api/v1/videos")).json()
     assert feed["total"] == 1
     item = feed["items"][0]
     assert item.pop("shop")["name"] == "Moda Line"
-    assert item == video
+    assert item == {k: v for k, v in video.items() if k not in ("status", "admin_comment")}
 
     url = f"/api/v1/seller/shops/{w.shop.id}/videos"
     assert (await client.get(url, headers=w.sh)).json() == {"items": [video], "total": 1}
@@ -232,6 +246,7 @@ async def test_admin_publishes(client, session, seller_world, storage):
     r = await client.post(url, files=files, headers=w.ah)
     assert r.status_code == 201, r.text
     assert r.json()["shop_id"] == pending.id
+    assert r.json()["status"] == "approved"
     # Not in the public feed until the shop is approved; the admin sees it.
     assert (await client.get("/api/v1/videos")).json()["total"] == 0
     body = (await client.get(f"/api/v1/admin/videos?shop_id={pending.id}", headers=w.ah)).json()
@@ -301,3 +316,46 @@ async def test_feed_by_shop(client, session, seller_world):
     ]
     page = (await client.get("/api/v1/videos/shops", params={"limit": 1, "offset": 1})).json()
     assert ([i["shop"]["name"] for i in page["items"]], page["total"]) == (["Other"], 2)
+
+
+@pytest.mark.parametrize("status", ["pending", "rejected"])
+async def test_unapproved_is_not_public(client, session, seller_world, status):
+    w = seller_world
+    await add(session, w.shop, "shown")
+    await add(session, w.shop, "waiting", status)
+    await add(session, await make_shop(session, "Other"), "only", status)
+
+    for url in ("/api/v1/videos", f"/api/v1/shops/{w.shop.id}/videos"):
+        body = (await client.get(url)).json()
+        assert ([v["path"] for v in body["items"]], body["total"]) == (["shown.mp4"], 1)
+    body = (await client.get("/api/v1/videos/shops")).json()
+    assert body["total"] == 1
+    assert [v["path"] for v in body["items"][0]["videos"]] == ["shown.mp4"]
+
+    mine = (await client.get(f"/api/v1/seller/shops/{w.shop.id}/videos", headers=w.sh)).json()
+    assert [v["status"] for v in mine["items"]] == [status, "approved"]
+
+
+async def test_admin_rejects(client, session, seller_world):
+    w = seller_world
+    video = await add(session, w.shop, status="pending")
+    await add(session, w.shop, "shown")
+    queue = (await client.get("/api/v1/admin/videos?status=pending", headers=w.ah)).json()
+    assert ([v["id"] for v in queue["items"]], queue["total"]) == ([video.id], 1)
+
+    url = f"/api/v1/admin/videos/{video.id}"
+    body = {"comment": "чужой логотип"}
+    assert (await client.post(f"{url}/reject", json=body, headers=w.sh)).status_code == 403
+    assert (await client.post(f"{url}/approve", headers=w.sh)).status_code == 403
+    assert (await client.post(f"{url}/reject", json={}, headers=w.ah)).status_code == 422
+    r = await client.post(f"{url}/reject", json=body, headers=w.ah)
+    assert r.status_code == 200, r.text
+    assert (r.json()["status"], r.json()["admin_comment"]) == ("rejected", "чужой логотип")
+
+    mine = (await client.get(f"/api/v1/seller/shops/{w.shop.id}/videos", headers=w.sh)).json()
+    assert mine["items"][1]["admin_comment"] == "чужой логотип"
+
+    r = await client.post(f"{url}/approve", headers=w.ah)
+    assert (r.status_code, r.json()["detail"]) == (409, "already_reviewed")
+    r = await client.post("/api/v1/admin/videos/999999/approve", headers=w.ah)
+    assert (r.status_code, r.json()["detail"]) == (404, "video_not_found")

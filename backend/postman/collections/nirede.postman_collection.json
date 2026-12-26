@@ -4841,6 +4841,12 @@
               ],
               "query": [
                 {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
                   "key": "shop_id",
                   "value": "{{shop_id}}",
                   "disabled": true,
@@ -4861,6 +4867,107 @@
               ]
             },
             "description": "List Videos"
+          }
+        },
+        {
+          "name": "POST /admin/videos/{video_id}/approve",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/videos/:video_id/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "videos",
+                ":video_id",
+                "approve"
+              ],
+              "variable": [
+                {
+                  "key": "video_id",
+                  "value": "{{video_id}}"
+                }
+              ]
+            },
+            "description": "Approve"
+          }
+        },
+        {
+          "name": "POST /admin/videos/{video_id}/reject",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/videos/:video_id/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "videos",
+                ":video_id",
+                "reject"
+              ],
+              "variable": [
+                {
+                  "key": "video_id",
+                  "value": "{{video_id}}"
+                }
+              ]
+            },
+            "description": "Reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"comment\": \"string\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {

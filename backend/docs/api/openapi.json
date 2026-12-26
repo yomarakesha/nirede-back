@@ -4579,7 +4579,7 @@
           "seller"
         ],
         "summary": "My Videos",
-        "description": "\"Мои видео\", newest first.",
+        "description": "\"Мои видео\", newest first: also `pending` ones and `rejected` ones with `admin_comment`.",
         "operationId": "my_videos_api_v1_seller_shops__shop_id__videos_get",
         "security": [
           {
@@ -4626,7 +4626,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_ShopVideoOut_"
+                  "$ref": "#/components/schemas/Page_ReviewedVideoOut_"
                 }
               }
             }
@@ -4648,7 +4648,7 @@
           "seller"
         ],
         "summary": "Publish Video",
-        "description": "Publish a vertical MP4, WebM or MOV: up to 60 seconds and 50 MB, 30 per shop.\n\nIt is shown in the feed at once. Needs an approved shop, not a subscription.",
+        "description": "Send a vertical MP4, WebM or MOV for review: up to 60 seconds and 50 MB, 30 per shop.\n\nIt is `pending` and shows in the feed once an admin approves it.\nNeeds an approved shop, not a subscription.",
         "operationId": "publish_video_api_v1_seller_shops__shop_id__videos_post",
         "security": [
           {
@@ -4682,7 +4682,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShopVideoOut"
+                  "$ref": "#/components/schemas/ReviewedVideoOut"
                 }
               }
             }
@@ -4746,7 +4746,7 @@
           "admin: videos"
         ],
         "summary": "List Videos",
-        "description": "All videos with their shops, hidden ones included, newest first.",
+        "description": "All videos with their shops, hidden ones included, newest first.\n\n`status=pending` is the review queue.",
         "operationId": "list_videos_api_v1_admin_videos_get",
         "security": [
           {
@@ -4754,6 +4754,22 @@
           }
         ],
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ModerationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
           {
             "name": "shop_id",
             "in": "query",
@@ -4800,7 +4816,113 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_VideoFeedItem_"
+                  "$ref": "#/components/schemas/Page_AdminVideoOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/videos/{video_id}/approve": {
+      "post": {
+        "tags": [
+          "admin: videos"
+        ],
+        "summary": "Approve",
+        "description": "Publish a pending video; `409 already_reviewed` if it is not pending.",
+        "operationId": "approve_api_v1_admin_videos__video_id__approve_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVideoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/videos/{video_id}/reject": {
+      "post": {
+        "tags": [
+          "admin: videos"
+        ],
+        "summary": "Reject",
+        "description": "Turn down a pending video; the owner sees it with the comment.\n\n`409 already_reviewed` if it is not pending: a published video is removed with `DELETE`.",
+        "operationId": "reject_api_v1_admin_videos__video_id__reject_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminVideoOut"
                 }
               }
             }
@@ -4824,7 +4946,7 @@
           "admin: videos"
         ],
         "summary": "Delete Video",
-        "description": "Videos are published without review, so this is how an unwanted one is removed.",
+        "description": "Remove a video with its files, whatever its status.",
         "operationId": "delete_video_api_v1_admin_videos__video_id__delete",
         "security": [
           {
@@ -4865,7 +4987,7 @@
           "admin: videos"
         ],
         "summary": "Admin Publish Video",
-        "description": "Publish a video for any shop, with the same checks as the owner's upload.\n\nIt shows in the feed once the shop is approved and visible.",
+        "description": "Publish a video for any shop without review, with the same checks as the owner's upload.\n\nIt shows in the feed once the shop is approved and visible.",
         "operationId": "admin_publish_video_api_v1_admin_shops__shop_id__videos_post",
         "security": [
           {
@@ -4899,7 +5021,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ShopVideoOut"
+                  "$ref": "#/components/schemas/ReviewedVideoOut"
                 }
               }
             }
@@ -4920,6 +5042,77 @@
   },
   "components": {
     "schemas": {
+      "AdminVideoOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "shop_id": {
+            "type": "integer",
+            "title": "Shop Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "cover": {
+            "type": "string",
+            "title": "Cover"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "title": "Duration Seconds"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ModerationStatus"
+          },
+          "admin_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Comment"
+          },
+          "shop": {
+            "$ref": "#/components/schemas/ShopBrief"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "readOnly": true
+          },
+          "cover_url": {
+            "type": "string",
+            "title": "Cover Url",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "shop_id",
+          "path",
+          "cover",
+          "duration_seconds",
+          "created_at",
+          "status",
+          "admin_comment",
+          "shop",
+          "url",
+          "cover_url"
+        ],
+        "title": "AdminVideoOut"
+      },
       "ApproveIn": {
         "properties": {
           "subscription": {
@@ -7226,6 +7419,27 @@
         ],
         "title": "OtpVerify"
       },
+      "Page_AdminVideoOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminVideoOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[AdminVideoOut]"
+      },
       "Page_CategoryAdminOut_": {
         "properties": {
           "items": {
@@ -7330,6 +7544,27 @@
           "total"
         ],
         "title": "Page[PromotionOut]"
+      },
+      "Page_ReviewedVideoOut_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewedVideoOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "Page[ReviewedVideoOut]"
       },
       "Page_ShopBrief_": {
         "properties": {
@@ -7893,6 +8128,74 @@
           "comment"
         ],
         "title": "ReviewIn"
+      },
+      "ReviewedVideoOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "shop_id": {
+            "type": "integer",
+            "title": "Shop Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "cover": {
+            "type": "string",
+            "title": "Cover"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "title": "Duration Seconds"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ModerationStatus"
+          },
+          "admin_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Comment"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "readOnly": true
+          },
+          "cover_url": {
+            "type": "string",
+            "title": "Cover Url",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "shop_id",
+          "path",
+          "cover",
+          "duration_seconds",
+          "created_at",
+          "status",
+          "admin_comment",
+          "url",
+          "cover_url"
+        ],
+        "title": "ReviewedVideoOut",
+        "description": "A video as its owner and the admin see it: with the review result."
       },
       "RoleIn": {
         "properties": {

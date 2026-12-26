@@ -5,7 +5,12 @@ from app.modules.sellers.service import owned_approved_shop
 from app.modules.shops.models import Shop
 from app.modules.shops.service import get_shop_or_404
 from app.modules.videos import service
-from app.modules.videos.schemas import ShopVideoOut, ShopVideosItem, VideoFeedItem
+from app.modules.videos.schemas import (
+    ReviewedVideoOut,
+    ShopVideoOut,
+    ShopVideosItem,
+    VideoFeedItem,
+)
 from app.pagination import Page, PageDep
 from app.storage import StorageDep
 
@@ -43,23 +48,25 @@ async def shop_videos(shop_id: int, session: SessionDep, page: PageDep) -> Page[
 @seller_router.get("/shops/{shop_id}/videos")
 async def my_videos(
     shop_id: int, user: SellerUser, session: SessionDep, page: PageDep
-) -> Page[ShopVideoOut]:
-    """ "Мои видео", newest first."""
+) -> Page[ReviewedVideoOut]:
+    """ "Мои видео", newest first: also `pending` ones and `rejected` ones with `admin_comment`."""
     shop = await owned_approved_shop(session, user, shop_id)
-    items, total = await service.shop_videos(session, shop, page)
+    items, total = await service.own_videos(session, shop, page)
     return Page(items=items, total=total)
 
 
 @seller_router.post("/shops/{shop_id}/videos", status_code=status.HTTP_201_CREATED)
 async def publish_video(
     shop_id: int, file: UploadFile, user: SellerUser, session: SessionDep, storage: StorageDep
-) -> ShopVideoOut:
-    """Publish a vertical MP4, WebM or MOV: up to 60 seconds and 50 MB, 30 per shop.
+) -> ReviewedVideoOut:
+    """Send a vertical MP4, WebM or MOV for review: up to 60 seconds and 50 MB, 30 per shop.
 
-    It is shown in the feed at once. Needs an approved shop, not a subscription.
+    It is `pending` and shows in the feed once an admin approves it.
+    Needs an approved shop, not a subscription.
     """
     shop = await owned_approved_shop(session, user, shop_id)
-    return ShopVideoOut.model_validate(await service.add_video(session, shop, file, storage))
+    video = await service.add_video(session, shop, file, storage, approved=False)
+    return ReviewedVideoOut.model_validate(video)
 
 
 @seller_router.delete("/videos/{video_id}", status_code=status.HTTP_204_NO_CONTENT)

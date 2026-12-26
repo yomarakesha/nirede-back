@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
+from app.enums import ModerationStatus
 from app.modules.shops.schemas import ShopBrief
 from app.storage import media_url
 
@@ -25,6 +26,17 @@ class ShopVideoOut(BaseModel):
     @property
     def cover_url(self) -> str:
         return media_url(self.cover) or ""
+
+
+class ReviewedVideoOut(ShopVideoOut):
+    """A video as its owner and the admin see it: with the review result."""
+
+    status: ModerationStatus
+    admin_comment: str | None
+
+
+class AdminVideoOut(ReviewedVideoOut):
+    shop: ShopBrief
 
 
 class VideoFeedItem(ShopVideoOut):
